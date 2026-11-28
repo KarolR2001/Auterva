@@ -744,9 +744,9 @@ Każdy komponent musi mieć wariant mobilny i desktopowy, jeżeli sposób prezen
 | `DS-AVL-005` | `CalendarLegend` | public, admin | wrap | inline | dostępny dla screen readera |
 | `DS-AVL-006` | `AvailabilityResult` | available, unavailable, invalid, stale | full panel | inline/sticky panel | CTA, disclaimer, alternative action |
 | `DS-AVL-007` | `AvailabilityDisclaimer` | compact, full | pod wynikiem | pod wynikiem | zawsze przy pozytywnym wyniku |
-| `DS-AVL-008` | `AdminVehicleCalendar` | month, month+list | month + list | month + side panel | loading, empty, conflict, editing |
-| `DS-AVL-009` | `AdminDayCell` | free, reserved, maintenance, blocked, other, today, selected | 44 px | 36–44 px | typ + ikona/label w szczegółach |
-| `DS-AVL-010` | `BlockEvent` | reserved, maintenance, blocked, other | list row/chip | calendar bar | hover, selected, truncated |
+| `DS-AVL-008` | `AdminVehicleCalendar` | month, month+list | month + list | month + side panel | loading, empty |
+| `DS-AVL-009` | `AdminDayCell` | free, reserved, maintenance, blocked, other, past, inactive, unknown, today, selected | 48 px | 48 px | typ + ikona/label w szczegółach |
+| `DS-AVL-010` | `BlockEvent` | reserved, maintenance, blocked, other × list, bar, bar-day, card | list / card | list / bar | default |
 | `DS-AVL-011` | `BlockTypeBadge` | 4 typy | text+icon | text+icon | prywatny, tylko admin |
 | `DS-AVL-012` | `BlockForm` | create, edit, quick | full-screen sheet | dialog/side panel | valid, conflict, saving, delete confirm |
 | `DS-AVL-013` | `QuickBlockFlow` | 4 kroki, single screen | stepper/one-column | compact dialog | vehicle, dates, type, save |

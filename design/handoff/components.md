@@ -2385,7 +2385,7 @@ type CalendarLegendProps = {
 ```
 
 - Publiczny wariant zawiera wyłącznie: „Dostępny”, „Niedostępny”, „Dzisiaj” i „Wybrany zakres”. Nie pokazuje typu ani powodu blokady.
-- Wariant administratora może nazwać prywatne typy: „Wolny”, „Rezerwacja”, „Serwis”, „Blokada” i „Inne”. Nie wolno używać go na publicznej trasie.
+- Wariant administratora (od 28.11.2026 według `vehicle-calendar.tsx`) ma siedem pozycji: „Wolny”, „Zablokowane”, „Zarezerwowane”, „Serwis”, „Inne”, „Poza aktywnością pojazdu” i „Dzisiaj”; znacznik 20 px, odstępy 8/16 px, zawijanie. Nie wolno używać go na publicznej trasie.
 - Każda pozycja składa znacznik z tekstową etykietą. Znaczniki są dekoracyjne (`aria-hidden=true`), a całość jest semantyczną listą z dostępnymi nazwami.
 - Szerokość elementu to 152 px. Przy 320 px dwa elementy i przerwa 16 px mieszczą się dokładnie w jednym wierszu; publiczna legenda ma dwa wiersze, administracyjna trzy. Desktop pozostaje inline.
 - Rzeczywiste instancje public/admin przy 320 px oraz oba układy desktopowe przeszły kontrolę bez overflow, błędów wariantów, automatycznych nazw, tekstów poniżej 12 px i kolorów spoza palety. Oś `context` ma dokładnie dwie unikalne wartości.
@@ -2464,15 +2464,15 @@ Domyślna treść `compact` brzmi dokładnie:
 |---|---|
 | `viewport` | `mobile`, `desktop` |
 | `layout` | `month`, `month+list` |
-| `state` | `default`, `loading`, `empty`, `conflict`, `editing` |
+| `state` | `default`, `loading`, `empty` |
 
-Variant Set ma siedem celowych kombinacji zamiast pełnego iloczynu 20. Mobile udostępnia sam miesiąc albo miesiąc z listą pod spodem; desktop łączy miesiąc z panelem bocznym. Każdy wariant używa 42 rzeczywistych instancji `DS-AVL-009 AdminDayCell`. Lista i stany szczegółowe reużywają istniejące `BlockEvent`, `CalendarLegend`, `BlockConflictCard` i `Button`.
+Variant Set ma pięć kombinacji według `src/components/admin/vehicle-calendar.tsx` (28.11.2026): mobile `month/default`, `month+list/default`, `month+list/loading`, `month+list/empty` oraz desktop `month+list/default` (1120 px, miesiąc 1.2fr i panel „Nadchodzące blokady” 1fr, odstęp 20 px). Warianty `conflict` i `editing` usunięto: konflikt i edycja są w nakładkach `OVR-06`/`OVR-07` (`BlockForm`), a panel „Wybrana blokada” nie istnieje w aplikacji. Siatka używa instancji `DS-AVL-009 AdminDayCell` 48 px, legenda `DS-AVL-005 admin`, lista `DS-AVL-010 BlockEvent layout=list` i przyciski `Button`.
 
 ```ts
 type AdminVehicleCalendarProps = {
   viewport: "mobile" | "desktop";
   layout?: "month" | "month+list";
-  state?: "default" | "loading" | "empty" | "conflict" | "editing";
+  state?: "default" | "loading" | "empty";
   vehicle: { id: string; name: string; registration?: string };
   month: LocalDate;
   blocks: AvailabilityBlock[];
@@ -2485,11 +2485,10 @@ type AdminVehicleCalendarProps = {
 ```
 
 - Tydzień zaczyna się w poniedziałek, a zakresy dat są domknięte.
-- Mobile mieści pełną siatkę 7 × 44 px w 320 px i zachowuje główną akcję „Dodaj niedostępność”. Desktop dodaje skróty „Dzisiaj” i „Następny”.
-- `empty` nie ukrywa akcji dodania blokady; `loading` ma jawny komunikat; `conflict` używa istniejącej karty konfliktu; `editing` pokazuje typ, daty, prywatną notatkę i źródło wyłącznie administratorowi.
-- Typy `reserved`, `maintenance`, `blocked` i `other` mają marker tekstowy lub geometryczny oprócz koloru. Cele dni pozostają 44 px.
-- Trzy warianty desktopowe mają 1120×610 px: miesiąc ma 472 px, siatka 472×404 px, a 42 pola dnia po 64×64 px. `ADM-09 desktop` używa jednej instancji źródła zamiast luźnych pól wewnątrz pustej karty.
-- Podgląd zawiera rzeczywiste instancje dla 320, 390, 768, 1024, 1440 i 1920 px. Audyt: 7/7 kombinacji, zero `variantError`, overflow, automatycznych nazw, kolorów spoza palety i treści użytkowej poniżej 12 px. Dekoracyjny `Type mark` w `AdminDayCell` ma 9 px; metadane `BlockEvent` podniesiono z 10 do 12 px we wszystkich 16 wariantach.
+- Pasek miesiąca: przyciski ikon 44 px (poprzedni/następny miesiąc), tytuł miesiąca 16/600 i `Button secondary sm` „Dzisiaj”. Dni tygodnia 12/600, pola dnia 48 px wysokości.
+- Panel: „Nadchodzące blokady”, `Button` z ikoną `CalendarPlus` „Dodaj okres niedostępności” (od 1024 px; poniżej jako przyklejony pasek na dole ekranu), lista blokad z „Edytuj”/„Usuń”, opis „Lista obejmuje najbliższe 12 miesięcy; dalsze terminy zobaczysz w kalendarzu miesiąca.” i `tertiary` „Pokaż wcześniejsze okresy”.
+- `loading` pokazuje „Ładujemy stany dni…” i „Ładujemy listę blokad…”; `empty` — „Brak blokad w tym miesiącu.” oraz „Brak blokad w najbliższych 12 miesiącach. Pojazd jest niedostępny tylko poza okresem aktywności.” i nie ukrywa akcji dodania.
+- Typy `reserved`, `maintenance`, `blocked` i `other` mają etykiety D-15 („Zarezerwowane”, „Serwis”, „Zablokowane”, „Inne”) i ikonę oprócz koloru.
 - Komponent nie tworzy rezerwacji online, płatności ani kont klienta.
 
 ## DS-NAV-007 — AdminSidebar
@@ -2569,10 +2568,10 @@ type AdminBottomNavigationProps = {
 
 | Oś | Wartości w katalogu |
 |---|---|
-| `status` | `free`, `reserved`, `maintenance`, `blocked`, `other` |
-| `state` | `default`, `today`, `selected` |
+| `status` | `free`, `reserved`, `maintenance`, `blocked`, `other`, `inactive`, `unknown` |
+| `state` | `default`, `past`, `today`, `selected` |
 
-Komórka ma 44 px i nie komunikuje stanu wyłącznie kolorem: typ niedostępności ma znak tekstowy, a today/selected korzystają także z obramowania i symbolu.
+Dziesięć kombinacji 48×48 px według `vehicle-calendar.tsx`: pięć statusów `default`, `free/past`, `inactive` (poza aktywnością pojazdu), `unknown` (stan dnia nieznany), `free/today` i `free/selected`. Komórka nie komunikuje stanu wyłącznie kolorem: typ niedostępności ma ikonę, a today/selected korzystają także z obramowania.
 
 ## DS-AVL-010 — BlockEvent
 
@@ -2582,9 +2581,17 @@ Komórka ma 44 px i nie komunikuje stanu wyłącznie kolorem: typ niedostępnoś
 | Oś | Wartości w katalogu |
 |---|---|
 | `type` | `reserved`, `maintenance`, `blocked`, `other` |
-| `state` | `default`, `hover`, `selected`, `truncated` |
+| `state` | `default` |
+| `layout` | `list`, `bar`, `bar-day`, `card` |
 
-Warianty zawierają typ, zakres i numer referencyjny przeznaczone wyłącznie dla administratora. Publiczna warstwa nie może używać tego komponentu ani ujawniać jego prywatnych metadanych.
+Szesnaście kombinacji (28.11.2026), każda według kodu aplikacji:
+
+- `list` (358 px) — pozycja listy „Nadchodzące blokady” z `vehicle-calendar.tsx`: znacznik typu (ikona 16 + etykieta 14/600, tło `status-unavailable-surface`, przerywane obramowanie), zakres 16/700 z liczbą dni, „Nr: …” albo „Ma prywatną notatkę” 14 px oraz `Button` „Edytuj” i `tertiary` „Usuń”.
+- `bar` (176×44) — pasek w siatce floty z `fleet-calendar.tsx` (`.block`): ikona 16, etykieta 12/600 i krótki zakres 12 px („12–14.10”), obramowanie 1 px `border-strong` i 4 px z lewej, promień 12. Szerokość instancji wynika z liczby dni.
+- `bar-day` (56×44) — pasek jednodniowy: sama ikona, jak w aplikacji przy blokadzie na jeden dzień.
+- `card` (326 px) — blokada na karcie pojazdu w wąskim widoku floty (`.cardBlock`): ikona, etykieta 16/700 i krótki zakres, tło `status-unavailable-surface`, przerywane obramowanie.
+
+Stany `hover`, `selected` i `truncated` usunięto; obcięcie tekstu wynika z szerokości paska. Warianty zawierają typ, zakres i numer referencyjny przeznaczone wyłącznie dla administratora. Publiczna warstwa nie może używać tego komponentu ani ujawniać jego prywatnych metadanych.
 
 ## DS-AVL-011 — BlockTypeBadge
 
@@ -4920,7 +4927,7 @@ Kontrakt: lekka kompozycja istniejących elementów. Pobranie, sortowanie i odś
 | `context` | `dashboard`, `vehicle` |
 | `state` | `default`, `empty`, `loading` |
 
-Zestaw zawiera sześć celowych kombinacji zamiast pełnego iloczynu 12: dashboard i pojazd w stanie domyślnym na mobile i desktopie, pusty dashboard mobile oraz loading dashboardu desktop. Mobile używa kart 320 px, a desktop listy 720 px. Default składa trzy rzeczywiste `DS-AVL-010 BlockEvent` i istniejący `Button`; stany specjalne reużywają `DS-FBK-009 EmptyState` i `DS-FBK-008 Skeleton`.
+Zestaw zawiera sześć celowych kombinacji zamiast pełnego iloczynu 12: dashboard i pojazd w stanie domyślnym na mobile i desktopie, pusty dashboard mobile oraz loading dashboardu desktop. Mobile używa kart 320 px, a desktop listy 720 px. Default składa trzy rzeczywiste `DS-AVL-010 BlockEvent layout=list` w kolumnie (auto layout, odstęp 12 px, od najbliższej) i istniejący `Button`; stany specjalne reużywają `DS-FBK-009 EmptyState` i `DS-FBK-008 Skeleton`.
 
 Preview ma sześć rzeczywistych instancji w planszach 320, 390, 768, 1024, 1440 i 1920 px. Po uprzątnięciu roboczych kontenerów biblioteka ma dokładnie jeden head `DS-AVL-015` i jeden katalog.
 
@@ -4952,7 +4959,7 @@ Kontrakt: macierz floty dla tabletu i desktopu. Pobranie danych, wirtualizacja, 
 
 Zestaw zawiera cztery celowe kombinacje: `day/origin`, `week/origin`, `month/origin` i `month/middle`. Nie tworzy pełnego iloczynu sześciu stanów, ponieważ pośrednie pozycje scrolla nie zmieniają anatomii komponentu. Każdy wariant ma 1120×616 px, pięć wierszy pojazdów, sticky nagłówek dat, sticky pierwszą kolumnę, widoczny pasek poziomego przewijania i domknięty zakres dat.
 
-Każdy wariant składa jedną rzeczywistą instancję `DS-AVL-018 CalendarToolbar` i pięć rzeczywistych instancji `DS-AVL-010 BlockEvent`. Nie powstał osobny komponent wiersza, komórki ani wydarzenia. Typy blokad są prywatne i występują wyłącznie w adminie. Kliknięcie nazwy pojazdu jest kontraktem przejścia do `ADM-09`; komórka lub zakres uruchamia quick block.
+Każdy wariant składa jedną rzeczywistą instancję `DS-AVL-018 CalendarToolbar` i instancje `DS-AVL-010 BlockEvent layout=bar` / `bar-day` (44 px, wyśrodkowane w wierszu 72 px). W wariancie `day` paski są ukryte — żadna przykładowa blokada nie obejmuje 5 października. Aplikacja ma tylko zakresy „14 dni” i „Miesiąc”, oba z kolumnami dni co najmniej 44 px; warianty `day` i `month` z kolumnami tygodni są rozbieżne (rejestr makiet). Nie powstał osobny komponent wiersza, komórki ani wydarzenia. Typy blokad są prywatne i występują wyłącznie w adminie. Kliknięcie nazwy pojazdu jest kontraktem przejścia do `ADM-09`; komórka lub zakres uruchamia quick block.
 
 Końcowy render `ADM-10 desktop` używa jednej instancji 1120×616 px. Linie kolumn i wierszy są widoczną częścią macierzy, a nie warstwą zasłoniętą przez nieprzezroczyste wiersze.
 

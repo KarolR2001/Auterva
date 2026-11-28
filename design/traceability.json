@@ -5403,7 +5403,7 @@
       ],
       "originalPriority": "UNSPECIFIED",
       "variantsSpec": "month, month+list",
-      "statesSpec": "loading, empty, conflict, editing",
+      "statesSpec": "loading, empty",
       "penpot": {
         "pageId": "a4abf4c9-2e1f-80fd-8008-afc9717972ba",
         "boardIds": [
@@ -5438,7 +5438,7 @@
         "FR-ADM-058"
       ],
       "originalPriority": "UNSPECIFIED",
-      "variantsSpec": "free, reserved, maintenance, blocked, other, today, selected",
+      "variantsSpec": "free, reserved, maintenance, blocked, other, past, inactive, unknown, today, selected",
       "statesSpec": "typ + ikona/label w szczegółach",
       "penpot": {
         "pageId": "a4abf4c9-2e1f-80fd-8008-afc9717972ba",
@@ -5448,8 +5448,8 @@
         "componentId": "a4abf4c9-2e1f-80fd-8008-aff2244d9b8d"
       },
       "viewports": {
-        "mobile": "44 px",
-        "desktop": "36–44 px"
+        "mobile": "48 px",
+        "desktop": "48 px"
       },
       "contractRef": "design/handoff/components.md#ds-avl-009--admindaycell"
     },
@@ -5473,8 +5473,8 @@
         "FR-ADM-058"
       ],
       "originalPriority": "UNSPECIFIED",
-      "variantsSpec": "reserved, maintenance, blocked, other",
-      "statesSpec": "hover, selected, truncated",
+      "variantsSpec": "reserved, maintenance, blocked, other × list, bar, bar-day, card",
+      "statesSpec": "default",
       "penpot": {
         "pageId": "a4abf4c9-2e1f-80fd-8008-afc9717972ba",
         "boardIds": [
@@ -5483,8 +5483,8 @@
         "componentId": "a4abf4c9-2e1f-80fd-8008-aff284d9b0a4"
       },
       "viewports": {
-        "mobile": "list row/chip",
-        "desktop": "calendar bar"
+        "mobile": "list / card",
+        "desktop": "list / bar"
       },
       "contractRef": "design/handoff/components.md#ds-avl-010--blockevent"
     },
