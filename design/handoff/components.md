@@ -413,9 +413,13 @@ type InlineActionProps = Omit<
 | Oś | Wartości w katalogu |
 |---|---|
 | `viewport` | `mobile`, `desktop` |
-| `state` | `default`, `loading`, `invalid`, `rate-limited`, `session-expired` |
+| `state` | `default`, `loading`, `invalid`, `rate-limited`, `session-expired`, `recover-codes` |
+| `area` | `company`, `platform` |
 
-Macierz zawiera 6 celowych kombinacji: mobile/default potwierdza kompozycję full-width, a desktop pokazuje komplet stanów w karcie 480 px. Nie utworzono pełnego iloczynu 2×5, ponieważ zachowanie stanów nie zmienia się wraz z viewportem.
+Od 28.11.2026 jedenaście kombinacji według `LoginForm` w `src/components/auth/auth-flow.tsx`:
+
+- `company` — dotychczasowe stany oraz `mobile/invalid` (ogólny komunikat „Nie udało się zalogować. Sprawdź dane i spróbuj ponownie.”, także dla zarchiwizowanej firmy) i `recover-codes` (mobile, desktop) z `Alert` info „Po zalogowaniu wydasz nowe kody odzyskania.”;
+- `platform` (mobile, desktop) — logowanie superadmina: „PANEL AUTERVA”, „Zaloguj się”, „Dostęp dla operatorów Autervy • po haśle wymagany drugi składnik MFA.”, „Adres e-mail *” z podpowiedzią „Użyj adresu administratora.”, hasło z „Wpisz hasło” i „Wielkość liter ma znaczenie.”, link „Nie pamiętasz hasła?”, stopka „Chroniony panel Autervy”.
 
 ```ts
 type LoginFormState =
@@ -590,10 +594,21 @@ type PasswordStrengthProps = {
 | Oś | Wartości w katalogu |
 |---|---|
 | `viewport` | `mobile`, `desktop` |
-| `mode` | `totp`, `recovery` |
-| `state` | `default`, `error`, `retry` |
+| `mode` | `setup`, `totp`, `recovery`, `manual`, `password`, `codes`, `uncertain`, `restore-factor`, `restore-password`, `proof-expired` |
+| `state` | `default`, `error`, `retry`, `checking`, `rate-limited`, `after-recovery` |
 
-Macierz zawiera 6 celowych kombinacji: mobile/TOTP/default potwierdza natywną klawiaturę numeryczną, desktop pokazuje TOTP default/error/retry oraz recovery default/error. Nie utworzono pełnego iloczynu 2×2×3, ponieważ te same stany korzystają ze wspólnej responsywnej anatomii.
+Od 28.11.2026 kroki `MfaFlow` z `src/components/auth/auth-flow.tsx` mają warianty mobile i desktop (teksty dosłownie z aplikacji):
+
+- `manual/default` — „Nie masz dostępu do kodów?”, kontakt z pomocą Autervy, `Button` secondary „Wróć do kodu odzyskania”, „Wróć do logowania”, stopka MFA;
+- `recovery/default`, `error`, `checking`, `rate-limited` — „Użyj kodu odzyskania”, pole „Kod odzyskania *” („Kod jest jednorazowy”), „Potwierdź kod”, „Użyj kodu z aplikacji”, tertiary „Nie mam aplikacji ani kodów”; błąd „Kod jest nieprawidłowy lub został użyty. Wpisz inny kod.”, sprawdzanie „Trwa weryfikacja kodu. Nie wysyłaj go ponownie.” i „Sprawdzanie…”, limit „Limit prób. Odczekaj…” z „Ponów po limicie” (disabled);
+- `password/after-recovery` — „Potwierdź hasło” po przyjęciu kodu odzyskania, pole „Hasło” z „Hasło nie zastępuje drugiego składnika.”;
+- `codes/default` — „Zapisz kody odzyskania”, ramka „Jednorazowe kody odzyskania” z 10 kodami demonstracyjnymi, „Zapisałem kody”;
+- `uncertain/default` (warning „Stan niepotwierdzony.”, „Sprawdź stan”) i `uncertain/error` („Nie udało się sprawdzić sesji.”, „Ponów odczyt sesji”), oba z „Wróć do logowania”;
+- `restore-factor/default` — „Wydaj nowe kody”, pole „Nowy kod z aplikacji *”;
+- `restore-password/default` — „Potwierdź hasło”, „Po wydaniu nowej listy stare kody wygasną.”, „Wydaj nowe kody”, „Wróć do weryfikacji”;
+- `proof-expired/default` — „Weryfikacja wygasła”, błąd „Potwierdzenie wygasło lub zostało odrzucone.”, „Ponów weryfikację”.
+
+Etykieta „WERYFIKACJA MFA” jest widoczna tam, gdzie aplikacja pokazuje kontekst (poza `setup`, `manual` i hasłem przy pierwszej konfiguracji). Stopka „MFA wymagane dla kont administratorów • kod jednorazowy” i „Wróć do logowania” występują tylko w krokach, w których pokazuje je aplikacja. Alerty nie mają przycisków akcji.
 
 ```ts
 type TwoFactorMode = "totp" | "recovery";
@@ -5021,7 +5036,7 @@ Kontrakt: współdzielone sterowanie horyzontem floty. Zmiana zakresu, pobranie 
 | `viewport` | `compact`, `full` |
 | `state` | `default`, `horizon-start`, `horizon-end` |
 
-Zestaw zawiera cztery celowe kombinacje zamiast pełnego iloczynu sześciu: `compact/default`, `compact/horizon-start`, `full/default` i `full/horizon-end`. W compact sterowanie mieści się w 320×164 px i rozdziela nawigację, zakres oraz presety na dwa wiersze. Full ma 720×112 px i układa te same akcje w jednym wierszu. Nie utworzono osobnego wariantu dla każdego breakpointu.
+Zestaw zawiera cztery kombinacje: `compact/default`, `compact/horizon-start`, `full/default` i `full/horizon-end`. Od 28.11.2026 wygląda jak `.controls` w `fleet-calendar.module.css`: tło `surface-subtle`, obramowanie `border-default`, promień 12, padding i odstęp 12 px. Compact (320 px, auto layout) ma kolejno: strzałki obok siebie i zakres 16/600, tryby „Dzisiaj / 14 dni / Miesiąc”, filtr „Status pojazdu” (pole wyboru „Wszystkie poza archiwalnymi”) i opis 14 px. Full (1088 px) układa nawigację, tryby i filtr (min. 200 px, reszta szerokości) w jednym wierszu, a opis pod nim.
 
 Wszystkie akcje są rzeczywistymi instancjami istniejących `IconButton` i `Button`. Na początku horyzontu wyłączone jest wyłącznie „wstecz”, a na końcu wyłącznie „dalej”; kierunek ikony po podmianie wariantu disabled został sprawdzony na świeżym eksporcie. Widoczny opis `Europe/Warsaw · koniec zakresu wliczony` utrwala reguły LocalDate i domkniętego końca bez dodawania nowego komponentu daty.
 
