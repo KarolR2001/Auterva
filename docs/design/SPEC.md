@@ -752,8 +752,8 @@ Każdy komponent musi mieć wariant mobilny i desktopowy, jeżeli sposób prezen
 | `DS-AVL-013` | `QuickBlockFlow` | 4 kroki, single screen | stepper/one-column | compact dialog | vehicle, dates, type, save |
 | `DS-AVL-014` | `BlockConflictCard` | single, multiple conflicts | stack | panel/table | edit existing, cancel, optional merge |
 | `DS-AVL-015` | `UpcomingBlocksList` | dashboard, vehicle | cards | list/table | empty, loading |
-| `DS-AVL-016` | `FleetCalendarGrid` | day, week, month horizon | nie używać pełnej macierzy | pojazdy × dni/tygodnie | horizontal scroll, sticky axes |
-| `DS-AVL-017` | `FleetCalendarMobileList` | by vehicle, by date | podstawowy | optional | expand vehicle, quick block |
+| `DS-AVL-016` | `FleetCalendarGrid` | 14 dni, miesiąc | nie używać pełnej macierzy | pojazdy × dni | horizontal scroll, sticky axes |
+| `DS-AVL-017` | `FleetCalendarMobileList` | karty pojazdów | podstawowy | nie używać | default, loading, empty |
 | `DS-AVL-018` | `CalendarToolbar` | prev/next, today, month, range | compact | full | disabled at horizon |
 | `DS-AVL-019` | `DateRangePreset` | today, weekend, next week, custom | chips | buttons/menu | selected |
 | `DS-AVL-020` | `BlockDetailsPanel` (usunięty 27.11.2026 — edycja otwiera się bez panelu podglądu) | view, edit | sheet | side panel | delete, edit, audit metadata |

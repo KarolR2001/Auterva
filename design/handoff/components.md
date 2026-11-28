@@ -4954,10 +4954,10 @@ Kontrakt: macierz floty dla tabletu i desktopu. Pobranie danych, wirtualizacja, 
 
 | Oś | Wartości |
 |---|---|
-| `horizon` | `day`, `week`, `month` |
-| `scroll` | `origin`, `middle` |
+| `horizon` | `week` (widok „14 dni”), `month` |
+| `scroll` | `origin` |
 
-Zestaw zawiera cztery celowe kombinacje: `day/origin`, `week/origin`, `month/origin` i `month/middle`. Nie tworzy pełnego iloczynu sześciu stanów, ponieważ pośrednie pozycje scrolla nie zmieniają anatomii komponentu. Każdy wariant ma 1120×616 px, pięć wierszy pojazdów, sticky nagłówek dat, sticky pierwszą kolumnę, widoczny pasek poziomego przewijania i domknięty zakres dat.
+Dwie kombinacje według `src/components/admin/fleet-calendar.tsx` (28.11.2026): `week/origin` — 14 dni (5–18 października 2026, kolumny 60 px) i `month/origin` — „1–31 października 2026”, kolumna na każdy dzień 44 px (`minmax(44px, 1fr)`), widoczne dni 1–20 i pasek poziomego przewijania. Warianty `day` i `month/middle` oraz tygodniowe kolumny miesiąca usunięto, bo aplikacja ich nie ma. Każdy wariant ma 1120×688 px, sześć wierszy pojazdów, sticky nagłówek dat, sticky pierwszą kolumnę i podpis z aplikacji: „Wybierz blokadę, aby zobaczyć szczegóły. Kropkowane dni to okres poza aktywnością pojazdu. Dziś: …”.
 
 Każdy wariant składa jedną rzeczywistą instancję `DS-AVL-018 CalendarToolbar` i instancje `DS-AVL-010 BlockEvent layout=bar` / `bar-day` (44 px, wyśrodkowane w wierszu 72 px). W wariancie `day` paski są ukryte — żadna przykładowa blokada nie obejmuje 5 października. Aplikacja ma tylko zakresy „14 dni” i „Miesiąc”, oba z kolumnami dni co najmniej 44 px; warianty `day` i `month` z kolumnami tygodni są rozbieżne (rejestr makiet). Nie powstał osobny komponent wiersza, komórki ani wydarzenia. Typy blokad są prywatne i występują wyłącznie w adminie. Kliknięcie nazwy pojazdu jest kontraktem przejścia do `ADM-09`; komórka lub zakres uruchamia quick block.
 
@@ -4967,8 +4967,7 @@ Na 320 i 390 px macierz jest jawnie N/A i musi zostać zastąpiona przez `DS-AVL
 
 ```ts
 type FleetCalendarGridProps = {
-  horizon: "day" | "week" | "month";
-  scroll?: "origin" | "middle";
+  horizon: "week" | "month";
   vehicles: FleetCalendarVehicle[];
   visibleRange: { from: LocalDate; to: LocalDate };
   onRangeChange: (range: { from: LocalDate; to: LocalDate }) => void;
@@ -4988,30 +4987,24 @@ Kontrakt: mobilny odpowiednik macierzy floty. Rozwijanie, sterowanie fokusem, fi
 
 | Oś | Wartości |
 |---|---|
-| `grouping` | `vehicle`, `date` |
-| `state` | `default`, `expanded`, `loading`, `empty`, `filtered-empty` |
+| `grouping` | `vehicle` |
+| `state` | `default`, `loading`, `empty` |
 
-Zestaw zawiera sześć celowych kombinacji zamiast pełnego iloczynu dziesięciu: `vehicle/default`, `vehicle/expanded`, `date/default`, `vehicle/loading`, `vehicle/empty` oraz `date/filtered-empty`. Pojazd bez blokad jest rzeczywistym przypadkiem na liście `vehicle/default`, nie osobnym wariantem. Quick block jest akcją dostępną w odpowiednich stanach, a nie kolejną osią komponentu.
+Trzy kombinacje według wąskiego widoku `fleet-calendar.tsx` (28.11.2026). Warianty `vehicle/expanded`, `date/default` i `date/filtered-empty` oraz przełącznik „Według pojazdu / Według daty” usunięto, bo aplikacja ich nie ma; „Szybka blokada” jest w nagłówku strony, nie w liście.
 
-Źródło `vehicle/default` zawiera sześć demonstracyjnych pojazdów i szybką blokadę w jednym edytowalnym komponencie. `ADM-10 mobile` osadza jedną instancję źródła; nie utrzymuje równoległej ręcznej kopii listy.
-
-Każdy wariant składa istniejący `CalendarToolbar` i `SegmentedControl`. Defaulty i rozwinięcie reużywają prawdziwe `BlockEvent` oraz `Button`; loading korzysta z `Skeleton`, a oba puste wyniki z `EmptyState`. Nie powstał osobny komponent karty pojazdu, grupy daty ani wiersza. Rozwinięcie zawiera link „Otwórz kalendarz pojazdu” do `ADM-09`, a zakres utrzymuje regułę końca wliczonego w strefie Europe/Warsaw.
+`vehicle/default`: `CalendarToolbar` compact, karty pojazdów (padding 16, odstęp 8, obramowanie `border-default`, promień 12): nazwa 16/600, „N blokad w zakresie · dziś wolny” 14 px, blokady jako `DS-AVL-010 BlockEvent layout=card` (ikona, etykieta typu, krótki zakres „12–14.10”) i link „Kalendarz” z ikoną `CalendarDays` 18 (44 px, obramowanie `action-secondary-border`) do `ADM-09`; pod listą podpis „Wybierz blokadę, aby zobaczyć szczegóły. Kropkowane dni to okres poza aktywnością pojazdu. Dziś: …”. Loading korzysta z `Skeleton`, pusty stan z `EmptyState`.
 
 Dla 768, 1024, 1440 i 1920 px jawnie wskazuje `DS-AVL-016 FleetCalendarGrid`, ponieważ pełna macierz jest podstawowym układem tabletu i desktopu.
 
 ```ts
 type FleetCalendarMobileListProps = {
-  grouping: "vehicle" | "date";
-  state?: "default" | "loading" | "empty" | "filtered-empty";
-  expandedVehicleId?: string;
+  grouping: "vehicle";
+  state?: "default" | "loading" | "empty";
   vehicles: FleetCalendarVehicle[];
   blocks: AvailabilityBlockSummary[];
   visibleRange: { from: LocalDate; to: LocalDate };
-  onGroupingChange: (grouping: "vehicle" | "date") => void;
-  onToggleVehicle: (vehicleId: string) => void;
   onOpenVehicleCalendar: (vehicleId: string) => void;
-  onQuickBlock: () => void;
-  onClearFilters: () => void;
+  onOpenBlock: (vehicleId: string, blockId: string) => void;
 };
 ```
 

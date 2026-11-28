@@ -5706,7 +5706,7 @@
         "FR-ADM-058"
       ],
       "originalPriority": "UNSPECIFIED",
-      "variantsSpec": "day, week, month horizon",
+      "variantsSpec": "14 dni, miesiąc",
       "statesSpec": "horizontal scroll, sticky axes",
       "penpot": {
         "pageId": "a4abf4c9-2e1f-80fd-8008-afc9717972ba",
@@ -5718,7 +5718,7 @@
       },
       "viewports": {
         "mobile": "nie używać pełnej macierzy",
-        "desktop": "pojazdy × dni/tygodnie"
+        "desktop": "pojazdy × dni"
       },
       "contractRef": "design/handoff/components.md#ds-avl-016--fleetcalendargrid"
     },
@@ -5742,8 +5742,8 @@
         "FR-ADM-058"
       ],
       "originalPriority": "UNSPECIFIED",
-      "variantsSpec": "by vehicle, by date",
-      "statesSpec": "expand vehicle, quick block",
+      "variantsSpec": "karty pojazdów",
+      "statesSpec": "default, loading, empty",
       "penpot": {
         "pageId": "a4abf4c9-2e1f-80fd-8008-afc9717972ba",
         "boardIds": [
@@ -5754,7 +5754,7 @@
       },
       "viewports": {
         "mobile": "podstawowy",
-        "desktop": "optional"
+        "desktop": "nie używać"
       },
       "contractRef": "design/handoff/components.md#ds-avl-017--fleetcalendarmobilelist"
     },
