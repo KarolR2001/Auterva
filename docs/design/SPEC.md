@@ -2021,18 +2021,18 @@ Prototyp musi pokazać wariant mobile i desktop oraz oba wyniki.
 11. `OVR-09`,
 12. sukces i status `PUBLISHED`.
 
-### 11.4. Prototyp A-02 — szybka blokada na telefonie
+### 11.4. Prototyp A-02 — szybka blokada
 
-1. `ADM-04`,
-2. „Dodaj blokadę”,
-3. wybór pojazdu,
-4. wybór dat,
-5. typ blokady,
-6. zapis,
-7. toast,
-8. odświeżony `ADM-09`.
+Decyzja właściciela 29.11.2026: przepływ według aplikacji (`src/components/admin/fleet-calendar.tsx`); czterokrokowy kreator (pojazd → daty → typ → zapis) usunięty z makiet.
 
-Cel: zakończenie w maksymalnie kilku logicznych krokach bez utraty pełnej walidacji.
+1. `ADM-10`,
+2. „Szybka blokada”,
+3. okno wyboru pojazdu („Pojazd”, „Dalej” / „Anuluj”; na telefonie arkusz od dołu),
+4. `ADM-09` wybranego pojazdu,
+5. `OVR-06` — daty, typ i zapis,
+6. komunikat „Blokada została dodana.” i odświeżony `ADM-09`.
+
+Cel: zakończenie w kilku krokach bez utraty pełnej walidacji formularza blokady. Kolejność z `FR-ADM-056` (pojazd → daty → typ → zapis) realizują okno wyboru pojazdu i formularz `OVR-06`.
 
 ### 11.5. Prototyp A-03 — konflikt blokad
 

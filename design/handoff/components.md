@@ -4851,6 +4851,8 @@ type BlockFormProps = {
 
 ## DS-AVL-013 — QuickBlockFlow
 
+> **Nieaktualne (29.11.2026):** aplikacja nie ma czterokrokowego kreatora. Szybka blokada to okno wyboru pojazdu (`Dialog type=form-select`, na telefonie `size=sheet`) i przejście do `ADM-09` z formularzem `OVR-06` — patrz SPEC 11.4. Plansze A-02 z tym komponentem usunięto z Ekranów decyzją właściciela; komponent do usunięcia z Systemu.
+
 Kontrakt: projekt i kontrakt komponentu. Rzeczywisty zapis, autoryzacja, obsługa konfliktu i odświeżenie publicznej dostępności wymagają testów implementacji oraz prototypu `A-02`.
 
 - Variant Set `7cf0d39f-ce5c-80f6-8008-cf308979d98d`, głowa biblioteczna `9425204d-c5c4-807f-8008-b6aa574115b9`, strona `01 — System projektu / sekcja Admin`.

@@ -10,7 +10,7 @@ Reguły implementacji wynikają z [SPEC](../../docs/design/SPEC.md), [PRD 3.1](.
 - Dodanie firmy PLT-04: mobile jedna kolumna `viewport - 32px`, błędy i akcje na pełną szerokość. Podgląd po materiałach publicznych z odstępem 24 px, dolna nawigacja po formularzu z odstępem min. 32 px. Tablet używa reflow, a przy 1920 px shell jest wyśrodkowany i ma maks. 1600 px.
 - VehicleForm: mobile jedna kolumna, etykiety i upload płynne; desktop pola w powiązanych parach z nawigacją/statusami obok. Textarea ma min. 120 px i padding 12 px, rośnie wraz z treścią. Długą wartość jednoliniowego pola można przewijać podczas edycji; etykiety i błędy nie są przycinane.
 - Galeria w kompozycji VehicleForm ma jedną kolumnę M i dwie D; jest jawnym odstępstwem tej kompozycji od ogólnej galerii kafelków 2 kolumny M / 3–5 D. Zachować pełne akcje per zdjęcie, opisy i przyciski zmiany kolejności. Nie uogólniać układu formularza na cały DS.
-- QuickBlockFlow A-02 przy 320 px: nagłówek i akcje mają margines 24 px; akcje 272×48 px z odstępem 8 px. Formularz i podsumowanie mają margines 16 px. Krok dat przewija się pionowo przy małej wysokości; stopka pozostaje po treści, także przy klawiaturze.
+- (nieaktualne od 29.11.2026, kreator A-02 usunięty — SPEC 11.4) QuickBlockFlow A-02 przy 320 px: nagłówek i akcje mają margines 24 px; akcje 272×48 px z odstępem 8 px. Formularz i podsumowanie mają margines 16 px. Krok dat przewija się pionowo przy małej wysokości; stopka pozostaje po treści, także przy klawiaturze.
 
 ## Czat, platforma i podglądy
 

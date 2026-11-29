@@ -3125,13 +3125,13 @@
     {
       "id": "A-02",
       "itemIds": [
-        "ADM-04",
+        "ADM-10",
         "ADM-09",
         "OVR-06"
       ],
       "pageId": "a4abf4c9-2e1f-80fd-8008-afc9717d55df",
-      "mobileEntryBoardId": "1e066793-8858-8051-8008-cf441782ae10",
-      "desktopEntryBoardId": "1e066793-8858-8051-8008-cf441aefa504",
+      "mobileEntryBoardId": "1e066793-8858-8051-8008-cf3e8e94576a",
+      "desktopEntryBoardId": "a4abf4c9-2e1f-80fd-8008-aff53a38ed4e",
       "mobileFlowName": "A-02 Mobile — szybka blokada",
       "desktopFlowName": "A-02 Desktop — szybka blokada",
       "flowIdentity": "name+startingBoardId",
@@ -3949,8 +3949,7 @@
         "fleetCalendarScope": "SHOULD; bez wejścia w MVP"
       },
       "prototypeIds": [
-        "A-01",
-        "A-02"
+        "A-01"
       ]
     },
     {
@@ -4218,7 +4217,10 @@
           "mobile": "a4abf4c9-2e1f-80fd-8008-afc9717d55df",
           "desktop": "a4abf4c9-2e1f-80fd-8008-afc9717d55df"
         }
-      }
+      },
+      "prototypeIds": [
+        "A-02"
+      ]
     },
     {
       "id": "ADM-11",
@@ -5602,9 +5604,7 @@
         ],
         "componentId": "9425204d-c5c4-807f-8008-b6aa574115b9"
       },
-      "prototypeIds": [
-        "A-02"
-      ],
+      "prototypeIds": [],
       "viewports": {
         "mobile": "stepper/one-column",
         "desktop": "compact dialog"
