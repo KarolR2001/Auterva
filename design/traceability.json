@@ -5575,6 +5575,7 @@
       "id": "DS-AVL-013",
       "kind": "component",
       "name": "QuickBlockFlow",
+      "removed": "2026-11-29: usunięty z Penpota (System) — aplikacja nie ma czterokrokowego kreatora; szybka blokada to okno wyboru pojazdu (Dialog form-select) i formularz OVR-06; decyzja właściciela 29.11.2026; zob. design/REJESTR_MAKIET.md",
       "source": {
         "path": "docs/design/SPEC.md",
         "section": "6.8. Komponenty dostępności pojazdu i kalendarzy"

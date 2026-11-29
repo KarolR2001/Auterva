@@ -749,7 +749,7 @@ Każdy komponent musi mieć wariant mobilny i desktopowy, jeżeli sposób prezen
 | `DS-AVL-010` | `BlockEvent` | reserved, maintenance, blocked, other × list, bar, bar-day, card | list / card | list / bar | default |
 | `DS-AVL-011` | `BlockTypeBadge` | 4 typy | text+icon | text+icon | prywatny, tylko admin |
 | `DS-AVL-012` | `BlockForm` | create, edit, quick | full-screen sheet | dialog/side panel | valid, conflict, saving, delete confirm |
-| `DS-AVL-013` | `QuickBlockFlow` | 4 kroki, single screen | stepper/one-column | compact dialog | vehicle, dates, type, save |
+| `DS-AVL-013` | `QuickBlockFlow` (usunięty 29.11.2026 — szybka blokada to okno wyboru pojazdu i `OVR-06`, SPEC 11.4) | 4 kroki, single screen | stepper/one-column | compact dialog | vehicle, dates, type, save |
 | `DS-AVL-014` | `BlockConflictCard` | single, multiple conflicts | stack | panel/table | edit existing, cancel, optional merge |
 | `DS-AVL-015` | `UpcomingBlocksList` | dashboard, vehicle | cards | list/table | empty, loading |
 | `DS-AVL-016` | `FleetCalendarGrid` | 14 dni, miesiąc | nie używać pełnej macierzy | pojazdy × dni | horizontal scroll, sticky axes |
