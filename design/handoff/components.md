@@ -1403,10 +1403,12 @@ type DropdownMenuProps = {
 | Oś | Wartości w katalogu |
 |---|---|
 | `type` | `confirm`, `info`, `destructive`, `form`, `form-select` |
-| `size` | `md` |
+| `size` | `md`, `sheet` |
 | `actions` | `two`, `one` |
 
 `form-select` (29.11.2026) to okno „Szybka blokada” z `fleet-calendar.tsx`: pole wyboru „Pojazd” (etykieta 14/600, kontrolka 48 px z `ChevronDown`) zamiast pola tekstowego, akcje „Anuluj” / „Dalej”. W aplikacji `Dialog type="form"` z `Select` w `FormField`; osobny wariant istnieje tylko dlatego, że Penpot nie podmienia zawartości instancji.
+
+`size=sheet` (29.11.2026, na razie dla `form-select`) odpowiada `.dialogContent` poniżej 480 px: arkusz od dołu 390 px, padding 16, zaokrąglone tylko górne rogi (16), akcje w kolumnie na pełną szerokość z główną na górze („Dalej”, potem „Anuluj”).
 
 ### Kontrakt implementacyjny
 
