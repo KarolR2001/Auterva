@@ -406,6 +406,12 @@
      "screen": "ACC-07"
     },
     {
+     "id": "3d46b06d-038b-8047-8009-0520d462387f",
+     "name": "PLT-10 / M / A / platform",
+     "role": "stan",
+     "screen": "PLT-10"
+    },
+    {
      "id": "864f85f5-29a0-8019-8008-dbe14abda07f",
      "name": "PLT-10 / M / C / platform",
      "role": "stan",
@@ -1576,6 +1582,12 @@
      "name": "FLOW-MVP-02 / D / 07C — Odzyskanie dostępu do MFA",
      "role": "stan",
      "screen": "ACC-07"
+    },
+    {
+     "id": "3d46b06d-038b-8047-8009-05201583d2fc",
+     "name": "PLT-10 / D / A / platform",
+     "role": "stan",
+     "screen": "PLT-10"
     },
     {
      "id": "864f85f5-29a0-8019-8008-dbdf8b40da10",
