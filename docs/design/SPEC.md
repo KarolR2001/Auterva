@@ -637,7 +637,7 @@ Każdy komponent musi mieć wariant mobilny i desktopowy, jeżeli sposób prezen
 | `DS-FRM-005` | `Textarea` | short, long, autosize, markdown | min 120 px | 120–320 px | counter, error, disabled |
 | `DS-FRM-006` | `NumberInput` | integer, currency, year, order | native keypad | compact | min/max, step, error |
 | `DS-FRM-007` | `Select` | single, native fallback | bottom sheet/native | popover | open, selected, error, disabled |
-| `DS-FRM-008` | `Combobox` | searchable single | full-screen/sheet list | popover list | typing, loading, empty, selected |
+| `DS-FRM-008` | `Combobox` (usunięty 27.11.2026 — brak w aplikacji) | searchable single | full-screen/sheet list | popover list | typing, loading, empty, selected |
 | `DS-FRM-009` | `MultiSelect` | chips, checkbox list | sheet | popover | selected, max reached, empty |
 | `DS-FRM-010` | `Checkbox` | unchecked, checked, indeterminate | 44 px target | 40 px target | hover, focus, disabled, error |
 | `DS-FRM-011` | `RadioGroup` | vertical, cards, inline | vertical/cards | inline/cards | selected, focus, disabled |
@@ -744,19 +744,19 @@ Każdy komponent musi mieć wariant mobilny i desktopowy, jeżeli sposób prezen
 | `DS-AVL-005` | `CalendarLegend` | public, admin | wrap | inline | dostępny dla screen readera |
 | `DS-AVL-006` | `AvailabilityResult` | available, unavailable, invalid, stale | full panel | inline/sticky panel | CTA, disclaimer, alternative action |
 | `DS-AVL-007` | `AvailabilityDisclaimer` | compact, full | pod wynikiem | pod wynikiem | zawsze przy pozytywnym wyniku |
-| `DS-AVL-008` | `AdminVehicleCalendar` | month, month+list | month + list | month + side panel | loading, empty, conflict, editing |
-| `DS-AVL-009` | `AdminDayCell` | free, reserved, maintenance, blocked, other, today, selected | 44 px | 36–44 px | typ + ikona/label w szczegółach |
-| `DS-AVL-010` | `BlockEvent` | reserved, maintenance, blocked, other | list row/chip | calendar bar | hover, selected, truncated |
+| `DS-AVL-008` | `AdminVehicleCalendar` | month, month+list | month + list | month + side panel | loading, empty |
+| `DS-AVL-009` | `AdminDayCell` | free, reserved, maintenance, blocked, other, past, inactive, unknown, today, selected | 48 px | 48 px | typ + ikona/label w szczegółach |
+| `DS-AVL-010` | `BlockEvent` | reserved, maintenance, blocked, other × list, bar, bar-day, card | list / card | list / bar | default |
 | `DS-AVL-011` | `BlockTypeBadge` | 4 typy | text+icon | text+icon | prywatny, tylko admin |
 | `DS-AVL-012` | `BlockForm` | create, edit, quick | full-screen sheet | dialog/side panel | valid, conflict, saving, delete confirm |
-| `DS-AVL-013` | `QuickBlockFlow` | 4 kroki, single screen | stepper/one-column | compact dialog | vehicle, dates, type, save |
+| `DS-AVL-013` | `QuickBlockFlow` (usunięty 29.11.2026 — szybka blokada to okno wyboru pojazdu i `OVR-06`, SPEC 11.4) | 4 kroki, single screen | stepper/one-column | compact dialog | vehicle, dates, type, save |
 | `DS-AVL-014` | `BlockConflictCard` | single, multiple conflicts | stack | panel/table | edit existing, cancel, optional merge |
 | `DS-AVL-015` | `UpcomingBlocksList` | dashboard, vehicle | cards | list/table | empty, loading |
-| `DS-AVL-016` | `FleetCalendarGrid` | day, week, month horizon | nie używać pełnej macierzy | pojazdy × dni/tygodnie | horizontal scroll, sticky axes |
-| `DS-AVL-017` | `FleetCalendarMobileList` | by vehicle, by date | podstawowy | optional | expand vehicle, quick block |
+| `DS-AVL-016` | `FleetCalendarGrid` | 14 dni, miesiąc | nie używać pełnej macierzy | pojazdy × dni | horizontal scroll, sticky axes |
+| `DS-AVL-017` | `FleetCalendarMobileList` | karty pojazdów | podstawowy | nie używać | default, loading, empty |
 | `DS-AVL-018` | `CalendarToolbar` | prev/next, today, month, range | compact | full | disabled at horizon |
 | `DS-AVL-019` | `DateRangePreset` | today, weekend, next week, custom | chips | buttons/menu | selected |
-| `DS-AVL-020` | `BlockDetailsPanel` | view, edit | sheet | side panel | delete, edit, audit metadata |
+| `DS-AVL-020` | `BlockDetailsPanel` (usunięty 27.11.2026 — edycja otwiera się bez panelu podglądu) | view, edit | sheet | side panel | delete, edit, audit metadata |
 
 ### 6.9. Kontakt
 
@@ -806,7 +806,7 @@ Każdy komponent musi mieć wariant mobilny i desktopowy, jeżeli sposób prezen
 | `DS-SET-003` | `ContactChannelEditor` | phone/email/WhatsApp/custom | cards | rows/cards | add, reorder, default, remove |
 | `DS-SET-004` | `PresentationSettingsForm` | pricing, featured count, disclaimer | accordion | section | dependent fields |
 | `DS-SET-005` | `SEOFields` | default title/description | stack | 2 columns + preview | character limits, preview |
-| `DS-SET-006` | `SEOPreview` | desktop search snippet, social | card | card | truncation preview |
+| `DS-SET-006` | `SEOPreview` | search snippet (social usunięty 27.11.2026) | card | card | default, empty |
 | `DS-SET-007` | `LegalContentEditor` | privacy, terms, link/content | tabs | split view | draft, preview, validation |
 | `DS-SET-008` | `AuditFilters` | date, actor, action, entity | filter sheet | filter bar | applied, clear |
 | `DS-SET-009` | `AuditDetails` | safe diff/summary | accordion/sheet | expandable row/dialog | redacted secrets |
@@ -2021,18 +2021,18 @@ Prototyp musi pokazać wariant mobile i desktop oraz oba wyniki.
 11. `OVR-09`,
 12. sukces i status `PUBLISHED`.
 
-### 11.4. Prototyp A-02 — szybka blokada na telefonie
+### 11.4. Prototyp A-02 — szybka blokada
 
-1. `ADM-04`,
-2. „Dodaj blokadę”,
-3. wybór pojazdu,
-4. wybór dat,
-5. typ blokady,
-6. zapis,
-7. toast,
-8. odświeżony `ADM-09`.
+Decyzja właściciela 29.11.2026: przepływ według aplikacji (`src/components/admin/fleet-calendar.tsx`); czterokrokowy kreator (pojazd → daty → typ → zapis) usunięty z makiet.
 
-Cel: zakończenie w maksymalnie kilku logicznych krokach bez utraty pełnej walidacji.
+1. `ADM-10`,
+2. „Szybka blokada”,
+3. okno wyboru pojazdu („Pojazd”, „Dalej” / „Anuluj”; na telefonie arkusz od dołu),
+4. `ADM-09` wybranego pojazdu,
+5. `OVR-06` — daty, typ i zapis,
+6. komunikat „Blokada została dodana.” i odświeżony `ADM-09`.
+
+Cel: zakończenie w kilku krokach bez utraty pełnej walidacji formularza blokady. Kolejność z `FR-ADM-056` (pojazd → daty → typ → zapis) realizują okno wyboru pojazdu i formularz `OVR-06`.
 
 ### 11.5. Prototyp A-03 — konflikt blokad
 
@@ -2539,7 +2539,7 @@ Dla każdego komponentu w Storybooku lub równoważnej dokumentacji powinny istn
 | `FR-ADM-020`–`FR-ADM-022` | `ADM-05` | DataTable, VehicleRowAdmin, VehicleCardAdmin, FilterBar, reorder controls |
 | `FR-ADM-030`–`FR-ADM-035` | `ADM-06`, `ADM-07`, `ADM-08` | VehicleForm, FormSection, SlugField, ValidationSummary, FormActions, preview banner |
 | `FR-ADM-040`–`FR-ADM-046` | `ADM-06`, `ADM-07`, `OVR-12` | FileDropzone, UploadQueue, ReorderableGallery, ImageAltEditor, CoverMarker, ConfirmDialog |
-| `FR-ADM-050`–`FR-ADM-054` | `ADM-09`, `OVR-06`, `OVR-07` | AdminVehicleCalendar, BlockEvent, BlockForm, BlockDetailsPanel |
+| `FR-ADM-050`–`FR-ADM-054` | `ADM-09`, `OVR-06`, `OVR-07` | AdminVehicleCalendar, BlockEvent, BlockForm |
 | `FR-ADM-055` | `OVR-08` | ConflictPanel, BlockConflictCard |
 | `FR-ADM-056` | `ADM-04`, `ADM-09`, `OVR-06` | QuickBlockFlow, mobile sticky action |
 | `FR-ADM-057` | `ADM-10` | FleetCalendarGrid, FleetCalendarMobileList |

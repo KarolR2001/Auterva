@@ -413,9 +413,13 @@ type InlineActionProps = Omit<
 | Oś | Wartości w katalogu |
 |---|---|
 | `viewport` | `mobile`, `desktop` |
-| `state` | `default`, `loading`, `invalid`, `rate-limited`, `session-expired` |
+| `state` | `default`, `loading`, `invalid`, `rate-limited`, `session-expired`, `recover-codes` |
+| `area` | `company`, `platform` |
 
-Macierz zawiera 6 celowych kombinacji: mobile/default potwierdza kompozycję full-width, a desktop pokazuje komplet stanów w karcie 480 px. Nie utworzono pełnego iloczynu 2×5, ponieważ zachowanie stanów nie zmienia się wraz z viewportem.
+Od 28.11.2026 jedenaście kombinacji według `LoginForm` w `src/components/auth/auth-flow.tsx`:
+
+- `company` — dotychczasowe stany oraz `mobile/invalid` (ogólny komunikat „Nie udało się zalogować. Sprawdź dane i spróbuj ponownie.”, także dla zarchiwizowanej firmy) i `recover-codes` (mobile, desktop) z `Alert` info „Po zalogowaniu wydasz nowe kody odzyskania.”;
+- `platform` (mobile, desktop) — logowanie superadmina: „PANEL AUTERVA”, „Zaloguj się”, „Dostęp dla operatorów Autervy • po haśle wymagany drugi składnik MFA.”, „Adres e-mail *” z podpowiedzią „Użyj adresu administratora.”, hasło z „Wpisz hasło” i „Wielkość liter ma znaczenie.”, link „Nie pamiętasz hasła?”, stopka „Chroniony panel Autervy”.
 
 ```ts
 type LoginFormState =
@@ -590,10 +594,21 @@ type PasswordStrengthProps = {
 | Oś | Wartości w katalogu |
 |---|---|
 | `viewport` | `mobile`, `desktop` |
-| `mode` | `totp`, `recovery` |
-| `state` | `default`, `error`, `retry` |
+| `mode` | `setup`, `totp`, `recovery`, `manual`, `password`, `codes`, `uncertain`, `restore-factor`, `restore-password`, `proof-expired` |
+| `state` | `default`, `error`, `retry`, `checking`, `rate-limited`, `after-recovery` |
 
-Macierz zawiera 6 celowych kombinacji: mobile/TOTP/default potwierdza natywną klawiaturę numeryczną, desktop pokazuje TOTP default/error/retry oraz recovery default/error. Nie utworzono pełnego iloczynu 2×2×3, ponieważ te same stany korzystają ze wspólnej responsywnej anatomii.
+Od 28.11.2026 kroki `MfaFlow` z `src/components/auth/auth-flow.tsx` mają warianty mobile i desktop (teksty dosłownie z aplikacji):
+
+- `manual/default` — „Nie masz dostępu do kodów?”, kontakt z pomocą Autervy, `Button` secondary „Wróć do kodu odzyskania”, „Wróć do logowania”, stopka MFA;
+- `recovery/default`, `error`, `checking`, `rate-limited` — „Użyj kodu odzyskania”, pole „Kod odzyskania *” („Kod jest jednorazowy”), „Potwierdź kod”, „Użyj kodu z aplikacji”, tertiary „Nie mam aplikacji ani kodów”; błąd „Kod jest nieprawidłowy lub został użyty. Wpisz inny kod.”, sprawdzanie „Trwa weryfikacja kodu. Nie wysyłaj go ponownie.” i „Sprawdzanie…”, limit „Limit prób. Odczekaj…” z „Ponów po limicie” (disabled);
+- `password/after-recovery` — „Potwierdź hasło” po przyjęciu kodu odzyskania, pole „Hasło” z „Hasło nie zastępuje drugiego składnika.”;
+- `codes/default` — „Zapisz kody odzyskania”, ramka „Jednorazowe kody odzyskania” z 10 kodami demonstracyjnymi, „Zapisałem kody”;
+- `uncertain/default` (warning „Stan niepotwierdzony.”, „Sprawdź stan”) i `uncertain/error` („Nie udało się sprawdzić sesji.”, „Ponów odczyt sesji”), oba z „Wróć do logowania”;
+- `restore-factor/default` — „Wydaj nowe kody”, pole „Nowy kod z aplikacji *”;
+- `restore-password/default` — „Potwierdź hasło”, „Po wydaniu nowej listy stare kody wygasną.”, „Wydaj nowe kody”, „Wróć do weryfikacji”;
+- `proof-expired/default` — „Weryfikacja wygasła”, błąd „Potwierdzenie wygasło lub zostało odrzucone.”, „Ponów weryfikację”.
+
+Etykieta „WERYFIKACJA MFA” jest widoczna tam, gdzie aplikacja pokazuje kontekst (poza `setup`, `manual` i hasłem przy pierwszej konfiguracji). Stopka „MFA wymagane dla kont administratorów • kod jednorazowy” i „Wróć do logowania” występują tylko w krokach, w których pokazuje je aplikacja. Alerty nie mają przycisków akcji.
 
 ```ts
 type TwoFactorMode = "totp" | "recovery";
@@ -1387,9 +1402,13 @@ type DropdownMenuProps = {
 
 | Oś | Wartości w katalogu |
 |---|---|
-| `type` | `confirm`, `info`, `destructive`, `form` |
-| `size` | `md` |
+| `type` | `confirm`, `info`, `destructive`, `form`, `form-select` |
+| `size` | `md`, `sheet` |
 | `actions` | `two`, `one` |
+
+`form-select` (29.11.2026) to okno „Szybka blokada” z `fleet-calendar.tsx`: pole wyboru „Pojazd” (etykieta 14/600, kontrolka 48 px z `ChevronDown`) zamiast pola tekstowego, akcje „Anuluj” / „Dalej”. W aplikacji `Dialog type="form"` z `Select` w `FormField`; osobny wariant istnieje tylko dlatego, że Penpot nie podmienia zawartości instancji.
+
+`size=sheet` (29.11.2026, na razie dla `form-select`) odpowiada `.dialogContent` poniżej 480 px: arkusz od dołu 390 px, padding 16, zaokrąglone tylko górne rogi (16), akcje w kolumnie na pełną szerokość z główną na górze („Dalej”, potem „Anuluj”).
 
 ### Kontrakt implementacyjny
 
@@ -2385,7 +2404,7 @@ type CalendarLegendProps = {
 ```
 
 - Publiczny wariant zawiera wyłącznie: „Dostępny”, „Niedostępny”, „Dzisiaj” i „Wybrany zakres”. Nie pokazuje typu ani powodu blokady.
-- Wariant administratora może nazwać prywatne typy: „Wolny”, „Rezerwacja”, „Serwis”, „Blokada” i „Inne”. Nie wolno używać go na publicznej trasie.
+- Wariant administratora (od 28.11.2026 według `vehicle-calendar.tsx`) ma siedem pozycji: „Wolny”, „Zablokowane”, „Zarezerwowane”, „Serwis”, „Inne”, „Poza aktywnością pojazdu” i „Dzisiaj”; znacznik 20 px, odstępy 8/16 px, zawijanie. Nie wolno używać go na publicznej trasie.
 - Każda pozycja składa znacznik z tekstową etykietą. Znaczniki są dekoracyjne (`aria-hidden=true`), a całość jest semantyczną listą z dostępnymi nazwami.
 - Szerokość elementu to 152 px. Przy 320 px dwa elementy i przerwa 16 px mieszczą się dokładnie w jednym wierszu; publiczna legenda ma dwa wiersze, administracyjna trzy. Desktop pozostaje inline.
 - Rzeczywiste instancje public/admin przy 320 px oraz oba układy desktopowe przeszły kontrolę bez overflow, błędów wariantów, automatycznych nazw, tekstów poniżej 12 px i kolorów spoza palety. Oś `context` ma dokładnie dwie unikalne wartości.
@@ -2464,15 +2483,15 @@ Domyślna treść `compact` brzmi dokładnie:
 |---|---|
 | `viewport` | `mobile`, `desktop` |
 | `layout` | `month`, `month+list` |
-| `state` | `default`, `loading`, `empty`, `conflict`, `editing` |
+| `state` | `default`, `loading`, `empty` |
 
-Variant Set ma siedem celowych kombinacji zamiast pełnego iloczynu 20. Mobile udostępnia sam miesiąc albo miesiąc z listą pod spodem; desktop łączy miesiąc z panelem bocznym. Każdy wariant używa 42 rzeczywistych instancji `DS-AVL-009 AdminDayCell`. Lista i stany szczegółowe reużywają istniejące `BlockEvent`, `CalendarLegend`, `BlockConflictCard` i `Button`.
+Variant Set ma pięć kombinacji według `src/components/admin/vehicle-calendar.tsx` (28.11.2026): mobile `month/default`, `month+list/default`, `month+list/loading`, `month+list/empty` oraz desktop `month+list/default` (1120 px, miesiąc 1.2fr i panel „Nadchodzące blokady” 1fr, odstęp 20 px). Warianty `conflict` i `editing` usunięto: konflikt i edycja są w nakładkach `OVR-06`/`OVR-07` (`BlockForm`), a panel „Wybrana blokada” nie istnieje w aplikacji. Siatka używa instancji `DS-AVL-009 AdminDayCell` 48 px, legenda `DS-AVL-005 admin`, lista `DS-AVL-010 BlockEvent layout=list` i przyciski `Button`.
 
 ```ts
 type AdminVehicleCalendarProps = {
   viewport: "mobile" | "desktop";
   layout?: "month" | "month+list";
-  state?: "default" | "loading" | "empty" | "conflict" | "editing";
+  state?: "default" | "loading" | "empty";
   vehicle: { id: string; name: string; registration?: string };
   month: LocalDate;
   blocks: AvailabilityBlock[];
@@ -2485,11 +2504,10 @@ type AdminVehicleCalendarProps = {
 ```
 
 - Tydzień zaczyna się w poniedziałek, a zakresy dat są domknięte.
-- Mobile mieści pełną siatkę 7 × 44 px w 320 px i zachowuje główną akcję „Dodaj niedostępność”. Desktop dodaje skróty „Dzisiaj” i „Następny”.
-- `empty` nie ukrywa akcji dodania blokady; `loading` ma jawny komunikat; `conflict` używa istniejącej karty konfliktu; `editing` pokazuje typ, daty, prywatną notatkę i źródło wyłącznie administratorowi.
-- Typy `reserved`, `maintenance`, `blocked` i `other` mają marker tekstowy lub geometryczny oprócz koloru. Cele dni pozostają 44 px.
-- Trzy warianty desktopowe mają 1120×610 px: miesiąc ma 472 px, siatka 472×404 px, a 42 pola dnia po 64×64 px. `ADM-09 desktop` używa jednej instancji źródła zamiast luźnych pól wewnątrz pustej karty.
-- Podgląd zawiera rzeczywiste instancje dla 320, 390, 768, 1024, 1440 i 1920 px. Audyt: 7/7 kombinacji, zero `variantError`, overflow, automatycznych nazw, kolorów spoza palety i treści użytkowej poniżej 12 px. Dekoracyjny `Type mark` w `AdminDayCell` ma 9 px; metadane `BlockEvent` podniesiono z 10 do 12 px we wszystkich 16 wariantach.
+- Pasek miesiąca: przyciski ikon 44 px (poprzedni/następny miesiąc), tytuł miesiąca 16/600 i `Button secondary sm` „Dzisiaj”. Dni tygodnia 12/600, pola dnia 48 px wysokości.
+- Panel: „Nadchodzące blokady”, `Button` z ikoną `CalendarPlus` „Dodaj okres niedostępności” (od 1024 px; poniżej jako przyklejony pasek na dole ekranu), lista blokad z „Edytuj”/„Usuń”, opis „Lista obejmuje najbliższe 12 miesięcy; dalsze terminy zobaczysz w kalendarzu miesiąca.” i `tertiary` „Pokaż wcześniejsze okresy”.
+- `loading` pokazuje „Ładujemy stany dni…” i „Ładujemy listę blokad…”; `empty` — „Brak blokad w tym miesiącu.” oraz „Brak blokad w najbliższych 12 miesiącach. Pojazd jest niedostępny tylko poza okresem aktywności.” i nie ukrywa akcji dodania.
+- Typy `reserved`, `maintenance`, `blocked` i `other` mają etykiety D-15 („Zarezerwowane”, „Serwis”, „Zablokowane”, „Inne”) i ikonę oprócz koloru.
 - Komponent nie tworzy rezerwacji online, płatności ani kont klienta.
 
 ## DS-NAV-007 — AdminSidebar
@@ -2569,10 +2587,10 @@ type AdminBottomNavigationProps = {
 
 | Oś | Wartości w katalogu |
 |---|---|
-| `status` | `free`, `reserved`, `maintenance`, `blocked`, `other` |
-| `state` | `default`, `today`, `selected` |
+| `status` | `free`, `reserved`, `maintenance`, `blocked`, `other`, `inactive`, `unknown` |
+| `state` | `default`, `past`, `today`, `selected` |
 
-Komórka ma 44 px i nie komunikuje stanu wyłącznie kolorem: typ niedostępności ma znak tekstowy, a today/selected korzystają także z obramowania i symbolu.
+Dziesięć kombinacji 48×48 px według `vehicle-calendar.tsx`: pięć statusów `default`, `free/past`, `inactive` (poza aktywnością pojazdu), `unknown` (stan dnia nieznany), `free/today` i `free/selected`. Komórka nie komunikuje stanu wyłącznie kolorem: typ niedostępności ma ikonę, a today/selected korzystają także z obramowania.
 
 ## DS-AVL-010 — BlockEvent
 
@@ -2582,9 +2600,17 @@ Komórka ma 44 px i nie komunikuje stanu wyłącznie kolorem: typ niedostępnoś
 | Oś | Wartości w katalogu |
 |---|---|
 | `type` | `reserved`, `maintenance`, `blocked`, `other` |
-| `state` | `default`, `hover`, `selected`, `truncated` |
+| `state` | `default` |
+| `layout` | `list`, `bar`, `bar-day`, `card` |
 
-Warianty zawierają typ, zakres i numer referencyjny przeznaczone wyłącznie dla administratora. Publiczna warstwa nie może używać tego komponentu ani ujawniać jego prywatnych metadanych.
+Szesnaście kombinacji (28.11.2026), każda według kodu aplikacji:
+
+- `list` (358 px) — pozycja listy „Nadchodzące blokady” z `vehicle-calendar.tsx`: znacznik typu (ikona 16 + etykieta 14/600, tło `status-unavailable-surface`, przerywane obramowanie), zakres 16/700 z liczbą dni, „Nr: …” albo „Ma prywatną notatkę” 14 px oraz `Button` „Edytuj” i `tertiary` „Usuń”.
+- `bar` (176×44) — pasek w siatce floty z `fleet-calendar.tsx` (`.block`): ikona 16, etykieta 12/600 i krótki zakres 12 px („12–14.10”), obramowanie 1 px `border-strong` i 4 px z lewej, promień 12. Szerokość instancji wynika z liczby dni.
+- `bar-day` (56×44) — pasek jednodniowy: sama ikona, jak w aplikacji przy blokadzie na jeden dzień.
+- `card` (326 px) — blokada na karcie pojazdu w wąskim widoku floty (`.cardBlock`): ikona, etykieta 16/700 i krótki zakres, tło `status-unavailable-surface`, przerywane obramowanie.
+
+Stany `hover`, `selected` i `truncated` usunięto; obcięcie tekstu wynika z szerokości paska. Warianty zawierają typ, zakres i numer referencyjny przeznaczone wyłącznie dla administratora. Publiczna warstwa nie może używać tego komponentu ani ujawniać jego prywatnych metadanych.
 
 ## DS-AVL-011 — BlockTypeBadge
 
@@ -3342,6 +3368,8 @@ type RichDescriptionFieldProps = {
 - Pełny opis jest wymagany do publikacji według modelu danych PRD; szkic może pozostać niekompletny. Komponent nie rozszerza MVP o workflow CMS ani osobne wersjonowanie treści.
 
 ## DS-FRM-026 — FormSection
+
+> **Stan od 27.11.2026:** w Penpocie wszystkie `presentation` mają jedną anatomię z aplikacji (`admin/vehicle-form.tsx`): rozwijana karta z nagłówkiem, licznikiem „N do poprawy” i chevronem; `status=complete` oznacza sekcję zwiniętą. Statusy „Kompletna”/„Do uzupełnienia” są historyczne.
 
 - Penpot Variant Set: `7cf0d39f-ce5c-80f6-8008-cf2c7649114c`.
 - Library component head: `9425204d-c5c4-807f-8008-b167363eb815`.
@@ -4697,6 +4725,8 @@ type PresentationSettingsFormProps = {
 
 ## DS-SET-005 — SEOFields
 
+> **Stan od 27.11.2026:** komponent odpowiada sekcji „Prezentacja i SEO” z `settings/settings-form.tsx` (pola z „(opcjonalne)”, bez liczników znaków, `limit` = podsumowanie „Popraw zaznaczone pola” i „Najwyżej 120 znaków.”, instancja `SEOPreview`, „Podgląd publiczny”, „Zapisz zmiany”). Punkty poniżej o `CharacterCounter` i `UnsavedIndicator` są historyczne.
+
 Kontrakt: projekt i kontrakt komponentu; zapis ustawień, generowanie metadanych i rzeczywisty rendering preview wymagają testów implementacji.
 
 - Źródła Penpot: mobile/default `9425204d-c5c4-807f-8008-b5c5d144f7fb`, mobile/limit `9425204d-c5c4-807f-8008-b5c5d21707c3`, desktop/default `9425204d-c5c4-807f-8008-b5c5d3343504`, desktop/limit `9425204d-c5c4-807f-8008-b5c5d45ec41b`.
@@ -4707,6 +4737,8 @@ Kontrakt: projekt i kontrakt komponentu; zapis ustawień, generowanie metadanych
 - Statyczny Penpot potwierdza 4/4 kombinacje, brak `variantError`, dozwoloną paletę i brak przepełnień.
 
 ## DS-SET-006 — SEOPreview
+
+> **Stan od 27.11.2026:** tylko `type=search` (`state=default|empty`) jako karta „Podgląd wyniku wyszukiwania” z `settings/settings-extras.tsx`; warianty `social` usunięte (brak w aplikacji), `truncated` zastąpiony `empty` z tekstami zastępczymi aplikacji. Punkty poniżej opisujące social i obcięcie są historyczne.
 
 Kontrakt: projekt i kontrakt komponentu; generowanie metadanych, limity platform oraz rzeczywisty rendering wymagają testów implementacji.
 
@@ -4819,6 +4851,8 @@ type BlockFormProps = {
 
 ## DS-AVL-013 — QuickBlockFlow
 
+> **Usunięty z Penpota 29.11.2026** (decyzja właściciela): aplikacja nie ma czterokrokowego kreatora. Szybka blokada to okno wyboru pojazdu (`Dialog type=form-select`, na telefonie `size=sheet`) i przejście do `ADM-09` z formularzem `OVR-06` — patrz SPEC 11.4. Poniższy kontrakt jest historyczny — nie implementować.
+
 Kontrakt: projekt i kontrakt komponentu. Rzeczywisty zapis, autoryzacja, obsługa konfliktu i odświeżenie publicznej dostępności wymagają testów implementacji oraz prototypu `A-02`.
 
 - Variant Set `7cf0d39f-ce5c-80f6-8008-cf308979d98d`, głowa biblioteczna `9425204d-c5c4-807f-8008-b6aa574115b9`, strona `01 — System projektu / sekcja Admin`.
@@ -4914,7 +4948,7 @@ Kontrakt: lekka kompozycja istniejących elementów. Pobranie, sortowanie i odś
 | `context` | `dashboard`, `vehicle` |
 | `state` | `default`, `empty`, `loading` |
 
-Zestaw zawiera sześć celowych kombinacji zamiast pełnego iloczynu 12: dashboard i pojazd w stanie domyślnym na mobile i desktopie, pusty dashboard mobile oraz loading dashboardu desktop. Mobile używa kart 320 px, a desktop listy 720 px. Default składa trzy rzeczywiste `DS-AVL-010 BlockEvent` i istniejący `Button`; stany specjalne reużywają `DS-FBK-009 EmptyState` i `DS-FBK-008 Skeleton`.
+Zestaw zawiera sześć celowych kombinacji zamiast pełnego iloczynu 12: dashboard i pojazd w stanie domyślnym na mobile i desktopie, pusty dashboard mobile oraz loading dashboardu desktop. Mobile używa kart 320 px, a desktop listy 720 px. Default składa trzy rzeczywiste `DS-AVL-010 BlockEvent layout=list` w kolumnie (auto layout, odstęp 12 px, od najbliższej) i istniejący `Button`; stany specjalne reużywają `DS-FBK-009 EmptyState` i `DS-FBK-008 Skeleton`.
 
 Preview ma sześć rzeczywistych instancji w planszach 320, 390, 768, 1024, 1440 i 1920 px. Po uprzątnięciu roboczych kontenerów biblioteka ma dokładnie jeden head `DS-AVL-015` i jeden katalog.
 
@@ -4941,12 +4975,12 @@ Kontrakt: macierz floty dla tabletu i desktopu. Pobranie danych, wirtualizacja, 
 
 | Oś | Wartości |
 |---|---|
-| `horizon` | `day`, `week`, `month` |
-| `scroll` | `origin`, `middle` |
+| `horizon` | `week` (widok „14 dni”), `month` |
+| `scroll` | `origin` |
 
-Zestaw zawiera cztery celowe kombinacje: `day/origin`, `week/origin`, `month/origin` i `month/middle`. Nie tworzy pełnego iloczynu sześciu stanów, ponieważ pośrednie pozycje scrolla nie zmieniają anatomii komponentu. Każdy wariant ma 1120×616 px, pięć wierszy pojazdów, sticky nagłówek dat, sticky pierwszą kolumnę, widoczny pasek poziomego przewijania i domknięty zakres dat.
+Dwie kombinacje według `src/components/admin/fleet-calendar.tsx` (28.11.2026): `week/origin` — 14 dni (5–18 października 2026, kolumny 60 px) i `month/origin` — „1–31 października 2026”, kolumna na każdy dzień 44 px (`minmax(44px, 1fr)`), widoczne dni 1–20 i pasek poziomego przewijania. Warianty `day` i `month/middle` oraz tygodniowe kolumny miesiąca usunięto, bo aplikacja ich nie ma. Każdy wariant ma 1120×688 px, sześć wierszy pojazdów, sticky nagłówek dat, sticky pierwszą kolumnę i podpis z aplikacji: „Wybierz blokadę, aby zobaczyć szczegóły. Kropkowane dni to okres poza aktywnością pojazdu. Dziś: …”.
 
-Każdy wariant składa jedną rzeczywistą instancję `DS-AVL-018 CalendarToolbar` i pięć rzeczywistych instancji `DS-AVL-010 BlockEvent`. Nie powstał osobny komponent wiersza, komórki ani wydarzenia. Typy blokad są prywatne i występują wyłącznie w adminie. Kliknięcie nazwy pojazdu jest kontraktem przejścia do `ADM-09`; komórka lub zakres uruchamia quick block.
+Każdy wariant składa jedną rzeczywistą instancję `DS-AVL-018 CalendarToolbar` i instancje `DS-AVL-010 BlockEvent layout=bar` / `bar-day` (44 px, wyśrodkowane w wierszu 72 px). W wariancie `day` paski są ukryte — żadna przykładowa blokada nie obejmuje 5 października. Aplikacja ma tylko zakresy „14 dni” i „Miesiąc”, oba z kolumnami dni co najmniej 44 px; warianty `day` i `month` z kolumnami tygodni są rozbieżne (rejestr makiet). Nie powstał osobny komponent wiersza, komórki ani wydarzenia. Typy blokad są prywatne i występują wyłącznie w adminie. Kliknięcie nazwy pojazdu jest kontraktem przejścia do `ADM-09`; komórka lub zakres uruchamia quick block.
 
 Końcowy render `ADM-10 desktop` używa jednej instancji 1120×616 px. Linie kolumn i wierszy są widoczną częścią macierzy, a nie warstwą zasłoniętą przez nieprzezroczyste wiersze.
 
@@ -4954,8 +4988,7 @@ Na 320 i 390 px macierz jest jawnie N/A i musi zostać zastąpiona przez `DS-AVL
 
 ```ts
 type FleetCalendarGridProps = {
-  horizon: "day" | "week" | "month";
-  scroll?: "origin" | "middle";
+  horizon: "week" | "month";
   vehicles: FleetCalendarVehicle[];
   visibleRange: { from: LocalDate; to: LocalDate };
   onRangeChange: (range: { from: LocalDate; to: LocalDate }) => void;
@@ -4975,30 +5008,24 @@ Kontrakt: mobilny odpowiednik macierzy floty. Rozwijanie, sterowanie fokusem, fi
 
 | Oś | Wartości |
 |---|---|
-| `grouping` | `vehicle`, `date` |
-| `state` | `default`, `expanded`, `loading`, `empty`, `filtered-empty` |
+| `grouping` | `vehicle` |
+| `state` | `default`, `loading`, `empty` |
 
-Zestaw zawiera sześć celowych kombinacji zamiast pełnego iloczynu dziesięciu: `vehicle/default`, `vehicle/expanded`, `date/default`, `vehicle/loading`, `vehicle/empty` oraz `date/filtered-empty`. Pojazd bez blokad jest rzeczywistym przypadkiem na liście `vehicle/default`, nie osobnym wariantem. Quick block jest akcją dostępną w odpowiednich stanach, a nie kolejną osią komponentu.
+Trzy kombinacje według wąskiego widoku `fleet-calendar.tsx` (28.11.2026). Warianty `vehicle/expanded`, `date/default` i `date/filtered-empty` oraz przełącznik „Według pojazdu / Według daty” usunięto, bo aplikacja ich nie ma; „Szybka blokada” jest w nagłówku strony, nie w liście.
 
-Źródło `vehicle/default` zawiera sześć demonstracyjnych pojazdów i szybką blokadę w jednym edytowalnym komponencie. `ADM-10 mobile` osadza jedną instancję źródła; nie utrzymuje równoległej ręcznej kopii listy.
-
-Każdy wariant składa istniejący `CalendarToolbar` i `SegmentedControl`. Defaulty i rozwinięcie reużywają prawdziwe `BlockEvent` oraz `Button`; loading korzysta z `Skeleton`, a oba puste wyniki z `EmptyState`. Nie powstał osobny komponent karty pojazdu, grupy daty ani wiersza. Rozwinięcie zawiera link „Otwórz kalendarz pojazdu” do `ADM-09`, a zakres utrzymuje regułę końca wliczonego w strefie Europe/Warsaw.
+`vehicle/default`: `CalendarToolbar` compact, karty pojazdów (padding 16, odstęp 8, obramowanie `border-default`, promień 12): nazwa 16/600, „N blokad w zakresie · dziś wolny” 14 px, blokady jako `DS-AVL-010 BlockEvent layout=card` (ikona, etykieta typu, krótki zakres „12–14.10”) i link „Kalendarz” z ikoną `CalendarDays` 18 (44 px, obramowanie `action-secondary-border`) do `ADM-09`; pod listą podpis „Wybierz blokadę, aby zobaczyć szczegóły. Kropkowane dni to okres poza aktywnością pojazdu. Dziś: …”. Loading korzysta z `Skeleton`, pusty stan z `EmptyState`.
 
 Dla 768, 1024, 1440 i 1920 px jawnie wskazuje `DS-AVL-016 FleetCalendarGrid`, ponieważ pełna macierz jest podstawowym układem tabletu i desktopu.
 
 ```ts
 type FleetCalendarMobileListProps = {
-  grouping: "vehicle" | "date";
-  state?: "default" | "loading" | "empty" | "filtered-empty";
-  expandedVehicleId?: string;
+  grouping: "vehicle";
+  state?: "default" | "loading" | "empty";
   vehicles: FleetCalendarVehicle[];
   blocks: AvailabilityBlockSummary[];
   visibleRange: { from: LocalDate; to: LocalDate };
-  onGroupingChange: (grouping: "vehicle" | "date") => void;
-  onToggleVehicle: (vehicleId: string) => void;
   onOpenVehicleCalendar: (vehicleId: string) => void;
-  onQuickBlock: () => void;
-  onClearFilters: () => void;
+  onOpenBlock: (vehicleId: string, blockId: string) => void;
 };
 ```
 
@@ -5015,7 +5042,7 @@ Kontrakt: współdzielone sterowanie horyzontem floty. Zmiana zakresu, pobranie 
 | `viewport` | `compact`, `full` |
 | `state` | `default`, `horizon-start`, `horizon-end` |
 
-Zestaw zawiera cztery celowe kombinacje zamiast pełnego iloczynu sześciu: `compact/default`, `compact/horizon-start`, `full/default` i `full/horizon-end`. W compact sterowanie mieści się w 320×164 px i rozdziela nawigację, zakres oraz presety na dwa wiersze. Full ma 720×112 px i układa te same akcje w jednym wierszu. Nie utworzono osobnego wariantu dla każdego breakpointu.
+Zestaw zawiera cztery kombinacje: `compact/default`, `compact/horizon-start`, `full/default` i `full/horizon-end`. Od 28.11.2026 wygląda jak `.controls` w `fleet-calendar.module.css`: tło `surface-subtle`, obramowanie `border-default`, promień 12, padding i odstęp 12 px. Compact (320 px, auto layout) ma kolejno: strzałki obok siebie i zakres 16/600, tryby „Dzisiaj / 14 dni / Miesiąc”, filtr „Status pojazdu” (pole wyboru „Wszystkie poza archiwalnymi”) i opis 14 px. Full (1088 px) układa nawigację, tryby i filtr (min. 200 px, reszta szerokości) w jednym wierszu, a opis pod nim.
 
 Wszystkie akcje są rzeczywistymi instancjami istniejących `IconButton` i `Button`. Na początku horyzontu wyłączone jest wyłącznie „wstecz”, a na końcu wyłącznie „dalej”; kierunek ikony po podmianie wariantu disabled został sprawdzony na świeżym eksporcie. Widoczny opis `Europe/Warsaw · koniec zakresu wliczony` utrwala reguły LocalDate i domkniętego końca bez dodawania nowego komponentu daty.
 
@@ -5060,6 +5087,8 @@ type DateRangePresetProps = {
 ```
 
 ## DS-AVL-020 — BlockDetailsPanel
+
+> **Usunięty z Penpota 27.11.2026** (decyzja właściciela): aplikacja (`admin/vehicle-calendar.tsx`) otwiera edycję blokady bez osobnego panelu podglądu. Poniższy kontrakt jest historyczny — nie implementować.
 
 Kontrakt: prywatny panel szczegółów i wejście do edycji blokady. Autoryzacja, focus trap, zapis audytu, konflikt współbieżny i odświeżenie cache pozostają odpowiedzialnością runtime.
 
@@ -5382,6 +5411,8 @@ type CardProps = {
 ```
 
 ## DS-FRM-008 — Combobox
+
+> **Usunięty z Penpota 27.11.2026** (decyzja właściciela): aplikacja używa zwykłego `Select`. Poniższy kontrakt jest historyczny — nie implementować.
 
 To jedna rodzina searchable single-select; nie dodaje trasy, ekranu ani drugiego mechanizmu wyboru obok istniejącego `Select`.
 
