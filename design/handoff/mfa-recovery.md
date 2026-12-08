@@ -52,7 +52,7 @@ Istniejący 07C pozostaje wyłącznie ręczną procedurą po utracie obu czynnik
 
 Punkty odtworzenia przed zmianą istniejących boardów: mobilny 07 `89433e5c-4f5c-80ad-8008-d97b37d40aed`, desktopowy 07 `89433e5c-4f5c-80ad-8008-d9828ebb77b1`, mobilny 07B `89433e5c-4f5c-80ad-8008-d9850d4478d6`, desktopowy 07B `89433e5c-4f5c-80ad-8008-d9852ee48871`. Są ukrytymi kopiami właściwych boardów w tym samym pliku; ich odtworzenie nie wymaga cofnięcia całego pliku. Dodane stany M/D używają wyłącznie pięciu zatwierdzonych kolorów oraz Inter; finalne rendery 390/1440 px sprawdzono w Chromium z załadowanym fontem.
 
-Aktualizacja 7.12.2026 (decyzja właściciela): ukryte kopie odtworzeniowe #132 w Scenariuszach Mobile usunięte (8 plansz „Restore #132 …”, w tym mobilne 07 i 07B wymienione wyżej oraz M/07, M/07B, M/07C z sekcji poniżej). Identyfikatorów mobilnych w tym dokumencie nie da się już otworzyć; plansze kanoniczne bez zmian.
+Aktualizacja 7.12.2026 (decyzja właściciela): ukryte kopie odtworzeniowe #132 w Scenariuszach Mobile usunięte (8 plansz „Restore #132 …”, w tym mobilne 07 i 07B wymienione wyżej oraz M/07, M/07B, M/07C z sekcji poniżej). Identyfikatorów mobilnych w tym dokumencie nie da się już otworzyć; plansze kanoniczne bez zmian. 8.12.2026 tę samą decyzję zastosowano w Scenariuszach Desktop: usunięto 7 plansz „Restore #132 …” / „RESTORE #132 …” (w tym desktopowe 07 i 07B wymienione wyżej) wraz z 3 archiwalnymi przepływami; nic do nich nie prowadziło. Desktopowe identyfikatory tych kopii również nie są już dostępne.
 
 ## Odczyt live i korekty (Frontend, #132)
 

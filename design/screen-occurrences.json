@@ -1512,18 +1512,6 @@
      "screen": "PLT-10"
     },
     {
-     "id": "6fcb18ec-9ca6-803d-8008-dbc51fed7a9d",
-     "name": "Restore #132 QA / D / 07",
-     "role": "historyczna",
-     "screen": null
-    },
-    {
-     "id": "89433e5c-4f5c-80ad-8008-d9828ebb77b1",
-     "name": "RESTORE #132 / desktop 07 before CTA correction",
-     "role": "historyczna",
-     "screen": null
-    },
-    {
      "id": "4e2ad814-13be-80ec-8008-cc9f9f862e0d",
      "name": "FLOW-MVP-03 / D / 05 — Wspólne MFA",
      "role": "stan",
@@ -1548,46 +1536,16 @@
      "screen": "PLT-10"
     },
     {
-     "id": "6d6f6e41-30b6-80d5-8008-dbcaaf1c8f79",
-     "name": "Restore #132 re-CR / D / 07C",
-     "role": "historyczna",
-     "screen": null
-    },
-    {
-     "id": "6fcb18ec-9ca6-803d-8008-dbc51f965c8e",
-     "name": "Restore #132 QA / D / 07C",
-     "role": "historyczna",
-     "screen": null
-    },
-    {
      "id": "4e2ad814-13be-80ec-8008-cc95e2db8769",
      "name": "FLOW-MVP-02 / D / 07B — Nieprawidłowy kod MFA",
      "role": "stan",
      "screen": "ACC-07"
     },
     {
-     "id": "6d6f6e41-30b6-80d5-8008-dbcbbfc2ae15",
-     "name": "Restore #132 re-CR / D / 07B",
-     "role": "historyczna",
-     "screen": null
-    },
-    {
-     "id": "6fcb18ec-9ca6-803d-8008-dbc51fc9bdc4",
-     "name": "Restore #132 QA / D / 07B",
-     "role": "historyczna",
-     "screen": null
-    },
-    {
      "id": "2f81c084-f559-80fe-8008-dbb95a36748f",
      "name": "FLOW-MVP-02 / D / 07A — Weryfikacja kodem MFA",
      "role": "stan",
      "screen": "ACC-07"
-    },
-    {
-     "id": "89433e5c-4f5c-80ad-8008-d9852ee48871",
-     "name": "RESTORE #132 / desktop 07B before recovery link",
-     "role": "historyczna",
-     "screen": null
     },
     {
      "id": "4e2ad814-13be-80ec-8008-cc9750a70b0f",
