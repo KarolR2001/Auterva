@@ -3027,6 +3027,16 @@
     "auditPath": "docs/design/PENPOT_AUDIT_ISSUE_7.md",
     "missingBoardReferences": [
       {
+        "itemId": "OVR-20",
+        "viewport": "mobile",
+        "obsoleteBoardId": "1e066793-8858-8051-8008-cf445e1a8a39"
+      },
+      {
+        "itemId": "OVR-20",
+        "viewport": "desktop",
+        "obsoleteBoardId": "1e066793-8858-8051-8008-cf445e1a8a47"
+      },
+      {
         "itemId": "OVR-14",
         "viewport": "mobile",
         "obsoleteBoardId": "1e066793-8858-8051-8008-cf43e509c246"
@@ -3062,7 +3072,7 @@
         "obsoleteBoardId": "1e066793-8858-8051-8008-cf43e509c242"
       }
     ],
-    "resolution": "Historyczne ID boardów OVR-14/15/17 pozostają nieobecne. OVR-17 mobile i desktop mają instancje DS-NAV-010 na stronie panelu firmy; desktop otwiera przycisk użytkownika w topbarze ADM-04. OVR-14/15 nie zostały rozwiązane w #94.",
+    "resolution": "Historyczne ID boardów OVR-14/15/17 pozostają nieobecne. OVR-17 mobile i desktop mają instancje DS-NAV-010 na stronie panelu firmy; desktop otwiera przycisk użytkownika w topbarze ADM-04. OVR-14/15 nie zostały rozwiązane w #94. OVR-20 (9.12): plansze usunięte, podgląd wyszukiwania jest w treści ADM-13 M/D (instancja DS-SET-006 search).",
     "emptyInteractionTargets": {
       "count": 52,
       "mobileScenarioPage": 28,
@@ -10635,13 +10645,12 @@
       "originalPriority": "UNSPECIFIED",
       "statesSpec": "Wywołanie: ustawienia SEO",
       "penpot": {
-        "pageId": "a4abf4c9-2e1f-80fd-8008-afc9717d55df",
-        "boardIds": {
-          "mobile": "1e066793-8858-8051-8008-cf445e1a8a39",
-          "desktop": "1e066793-8858-8051-8008-cf445e1a8a47"
-        },
-        "componentId": "9425204d-c5c4-807f-8008-b6968035ba83"
-      }
+        "targetPageId": "a4abf4c9-2e1f-80fd-8008-afc9717d55df",
+        "componentId": "9425204d-c5c4-807f-8008-b6968035ba83",
+        "referenceScreenItemId": "ADM-13"
+      },
+      "mappingState": "inline_in_reference_screen",
+      "mappingNote": "Decyzja właściciela 9.12: aplikacja pokazuje podgląd wyniku wyszukiwania w treści ADM-13 (SeoSnippet), bez nakładki i bez podglądu social; plansze OVR-20 usunięte z Ekranów."
     },
     {
       "id": "PUB-01",
