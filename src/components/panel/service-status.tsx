@@ -151,7 +151,7 @@ const siteText: Record<ServiceStatusDto["site"]["state"], string> = {
 };
 
 /**
- * Read-only status page (TEN-04): page header with "Napisz do Autervy", then one 560 px card with the period, the
+ * Read-only status page (TEN-04): page header with a link to the chat, then one 560 px card with the period, the
  * public site and its address. The company never edits the period, trial, payment or host.
  */
 export function ServiceStatusCard(): ReactNode {
@@ -164,7 +164,7 @@ export function ServiceStatusCard(): ReactNode {
     <div className={styles.servicePage} data-testid="service-status">
       <header className={styles.serviceHeader}>
         <h2 id="service-page-title" className={styles.servicePageTitle}>Status usługi</h2>
-        <a className={styles.linkButton} href="/admin/czat">Napisz do Autervy</a>
+        <a className={styles.linkButton} href="/admin/czat">{dto.period.headline === "EXPIRED" ? "Napisz w sprawie przedłużenia" : "Napisz do Autervy"}</a>
       </header>
       <section className={styles.serviceCard} aria-labelledby="service-status-title">
         <h3 id="service-status-title" className={styles.serviceTitle}>Status usługi</h3>
@@ -196,11 +196,13 @@ export function ServiceStatusCard(): ReactNode {
               <span className={`${styles.chip} ${styles.chipOk}`}><Check aria-hidden="true" size={16} />Aktywne</span>
             </dd>
           </div>
-          {visible && publicHost ? (
+          {publicHost ? (
             <div className={styles.serviceRow}>
               <dt className={styles.serviceLabel}>Adres publiczny</dt>
               <dd className={`${styles.serviceValue} ${styles.serviceValueText}`}>
-                <a className={styles.serviceHost} href={`https://${publicHost}/`}>{publicHost}</a>
+                {/* PRD 15.8: the address stays readable while the site is off, but there is nothing to open. */}
+                {visible ? <a className={styles.serviceHost} href={`https://${publicHost}/`}>{publicHost}</a>
+                  : <span className={styles.serviceDetail}>{publicHost}</span>}
               </dd>
             </div>
           ) : null}

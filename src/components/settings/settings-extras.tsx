@@ -65,7 +65,7 @@ function LegalPreview({ text }: { text: string }) {
 export function LegalApprovalNotice() {
   return (
     <Alert tone="warning" title="Treść wymaga zatwierdzenia prawnego">
-      Wpisuj wyłącznie zatwierdzone dokumenty firmy. Przykładowe teksty z fixture lub szkice nie nadają się do publikacji.
+      Wpisuj wyłącznie zatwierdzone dokumenty firmy. Przykładowe teksty i szkice nie nadają się do publikacji.
     </Alert>
   );
 }

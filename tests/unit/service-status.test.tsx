@@ -69,6 +69,11 @@ describe("status usługi w panelu firmy", () => {
     expect(screen.getAllByText("Twoja strona publiczna jest wyłączona")).toHaveLength(1);
     expect(screen.getByRole("main")).toContainElement(screen.getByText("Twoja strona publiczna jest wyłączona"));
     expect(screen.getByRole("link", { name: "Przejdź do czatu z Autervą" })).toHaveAttribute("href", "/admin/czat");
+    // PRD 15.8: the renewal wording and the public address stay visible; a switched-off site is not a link.
+    expect(screen.getByRole("link", { name: "Napisz w sprawie przedłużenia" })).toHaveAttribute("href", "/admin/czat");
+    expect(screen.queryByRole("link", { name: "Napisz do Autervy" })).toBeNull();
+    expect(card).toHaveTextContent("Adres publicznyfirma.example.test");
+    expect(screen.queryByRole("link", { name: "firma.example.test" })).toBeNull();
   });
 
   it("nieudane odświeżenie po wygaśnięciu nie chowa komunikatu D-11", async () => {
