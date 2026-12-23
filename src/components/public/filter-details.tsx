@@ -8,7 +8,8 @@ import styles from "./public.module.css";
  * One panel of the catalog toolbar (PUB-02). All panels start collapsed so the results come first; a native `details`
  * toggles without client code. With it, only one panel is open at a time, Escape closes the panel and returns focus to
  * its summary, a panel with a rejected field opens on submit (the browser cannot focus a field in a closed panel and
- * would block the form in silence), and `openOnHash` opens it for an in-page link such as „Zmień termin” (#catalog-filters).
+ * would block the form in silence) and moves focus to that field, and `openOnHash` opens it for an in-page link such as
+ * „Zmień termin” (#catalog-filters).
  */
 export function FilterDetails({ children, className, openOnHash }: { children: ReactNode; className?: string; openOnHash?: string }) {
   const ref = useRef<HTMLDetailsElement | null>(null);
@@ -29,9 +30,16 @@ export function FilterDetails({ children, className, openOnHash }: { children: R
     event.currentTarget.open = false;
     event.currentTarget.querySelector("summary")?.focus();
   };
+  // WebKit looks for a field to focus right after this event, before the panel that just opened is laid out, and finds
+  // none; focus() lays it out first (#488). In an open panel the browser focuses the field itself.
+  const onInvalid = (event: SyntheticEvent<HTMLDetailsElement>) => {
+    if (event.currentTarget.open) return;
+    event.currentTarget.open = true;
+    (event.target as HTMLElement).focus();
+  };
   return (
     <details ref={ref} className={[styles.filterDetails, className].filter(Boolean).join(" ")} onToggle={onToggle} onKeyDown={onKeyDown}
-      onInvalidCapture={(event) => { event.currentTarget.open = true; }}>
+      onInvalidCapture={onInvalid}>
       {children}
     </details>
   );

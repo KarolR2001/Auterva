@@ -11,7 +11,7 @@ import styles from "./public.module.css";
 
 export const openContactEvent = "auterva:open-contact";
 type Range = { from: string; to: string } | null;
-type OpenRequest = { range: Range; alternative: boolean };
+type OpenRequest = { range: Range; alternative: boolean; opener: HTMLElement };
 export type SheetChannel = { kind: string; value: string; href: string; preferred?: boolean };
 
 /**
@@ -23,7 +23,7 @@ export function ContactLink({ href, range, alternative = false, className, child
   { href: string; range: Range; alternative?: boolean; className?: string; children: ReactNode }) {
   const onClick = (event: MouseEvent<HTMLAnchorElement>) => {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    const handled = !window.dispatchEvent(new CustomEvent<OpenRequest>(openContactEvent, { cancelable: true, detail: { range, alternative } }));
+    const handled = !window.dispatchEvent(new CustomEvent<OpenRequest>(openContactEvent, { cancelable: true, detail: { range, alternative, opener: event.currentTarget } }));
     if (handled) event.preventDefault();
   };
   return <a href={href} className={className} onClick={onClick}>{children}</a>;
@@ -35,7 +35,7 @@ const channelText: Record<string, { label: string; name: string; Icon: typeof Ph
   EMAIL: { label: "Napisz e-mail", name: "E-mail", Icon: Mail },
 };
 
-function defaultMessage(vehicleName: string, { range, alternative }: OpenRequest): string {
+function defaultMessage(vehicleName: string, { range, alternative }: Pick<OpenRequest, "range" | "alternative">): string {
   const term = range ? ` w terminie ${formatRangeFull(range.from, range.to)}` : "";
   const question = alternative ? "Czy możecie zaproponować inny termin lub pojazd?" : range ? "Czy dostępność jest aktualna?" : "Proszę o informację o dostępności.";
   return `Dzień dobry, interesuje mnie pojazd ${vehicleName}${term}. ${question}`;
@@ -55,7 +55,8 @@ function channelHref(channel: SheetChannel, text: string, subject: string): stri
  * open the visitor's phone, WhatsApp or mail client with the editable message, and nothing is reserved. Each value and
  * the message can also be copied, for a computer without such a program (FR-PUB-031).
  * A native modal dialog (the shared Radix dialog injects an un-nonced style, which the CSP of #57 blocks): showModal()
- * traps focus, Escape closes it and focus returns to the link that opened it. Full screen on a phone, centred from 768 px.
+ * traps focus and Escape closes it. Focus returns to the link that opened it explicitly, because Safari does not focus a
+ * clicked link (#488). Full screen on a phone, centred from 768 px.
  */
 export function ContactSheet({ vehicleName, channels }: { vehicleName: string; channels: SheetChannel[] }) {
   const [request, setRequest] = useState<OpenRequest | null>(null);
@@ -84,7 +85,7 @@ export function ContactSheet({ vehicleName, channels }: { vehicleName: string; c
   const { range } = request;
   const subject = `Zapytanie: ${vehicleName}`;
   return (
-    <dialog ref={dialogRef} className={styles.sheet} aria-labelledby={`${id}-title`} onClose={() => setRequest(null)}>
+    <dialog ref={dialogRef} className={styles.sheet} aria-labelledby={`${id}-title`} onClose={() => { setRequest(null); request.opener.focus({ preventScroll: true }); }}>
       <h2 id={`${id}-title`} className={styles.sheetTitle}>Skontaktuj się</h2>
       <p className={styles.sheetVehicle}>{vehicleName}</p>
       {range ? <p className={styles.sheetRange}>{formatRangeShort(range.from, range.to)} · {pluralDays(rangeDays(range.from, range.to))} włącznie</p> : null}
