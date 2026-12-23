@@ -259,21 +259,15 @@ Katalog aliasu `1e066793-8858-8051-8008-cf32e1096c33` pokazuje realną listę ka
 - od 768 px: wybrane chipy są w jednym wierszu, a FeaturePicker korzysta z desktopowego panelu/popoveru;
 - `max-reached` nie ukrywa wyborów: disabled są tylko niezaznaczone opcje; `empty` zachowuje wszystkie opcje i pokazuje `0 wybranych`.
 
-`DS-MED-005 ImageAdminTile` zachowuje jedną anatomię, ale dopasowuje szerokość do siatki galerii:
+`DS-MED-005 ImageAdminTile` ma dwa układy tego samego wiersza:
 
-- 320–430 px: dwie kolumny; karta może zejść do 140 px, teksty zawijają się, a każda akcja zachowuje cel 44×44 px;
-- od 768 px: galeria dobiera 3–5 kolumn, a karta rośnie bez zmiany osi stanu;
-- uploading i failed nie ukrywają nazwy pliku, postępu/błędu ani akcji retry, cancel i delete; komunikat może skrócić copy przy 320 px;
-- drag handle pozostaje widoczny, lecz mobile otrzymuje równoważne przyciski „w górę/w dół” na poziomie `ReorderableGallery`.
+- do 639 px: zdjęcie nad treścią, przyciski w dwóch kolumnach;
+- od 640 px: miniatura 160 px po lewej, treść i przyciski obok;
+- wysyłanie i błąd nie ukrywają nazwy pliku, postępu, przyczyny ani akcji.
 
-`DS-MED-006 ReorderableGallery` zmienia metodę sterowania bez zmiany danych:
+`DS-MED-006 ReorderableGallery` to jedna kolumna wierszy na każdej szerokości. Kolejność zmieniają przyciski „Przesuń wyżej” i „Przesuń niżej”; początek i koniec listy są jawnie nieaktywne. Zapis blokuje przyciski, a konflikt pokazuje `Alert` nad odświeżoną listą.
 
-- 320–430 px: dwie kolumny kafelków i osobne cele 44×44 px „w górę”/„w dół”; początek i koniec listy są jawnie disabled;
-- od 768 px: 3–5 kolumn, drag handle oraz równoważne `Ctrl+ArrowLeft/Right`; pozycja jest ogłaszana po zmianie;
-- saving zachowuje geometrię kafelków i dodaje jeden indeterminate ProgressBar;
-- conflict zachowuje ostatnią znaną kolejność, pokazuje Alert i wymaga reload przed kolejnym zapisem.
-
-`DS-MED-007 CoverMarker` nie ma breakpointu ani osobnej rodziny komponentu: jest częścią ImageAdminTile. W 320 px marker „✓ GŁÓWNE” pozostaje widoczny nad obrazem, a akcja `★` zachowuje cel 44 px; na desktopie działa identycznie.
+`DS-MED-007 CoverMarker` jest częścią `ImageAdminTile`: na telefonie odznaka „Główne” leży na zdjęciu, od 640 px przy tytule wiersza.
 
 `DS-MED-008 UploadQueue` reużywa viewporty ImageUploader:
 

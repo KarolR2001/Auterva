@@ -3769,6 +3769,41 @@
         "id": "DS-CTX-001",
         "name": "CompanyContextBar",
         "componentId": "fb4e1683-f05f-8095-8008-c775d8615700"
+      },
+      {
+        "id": "DS-PLT-001",
+        "name": "CompanySetupForm",
+        "componentId": "5fc39a1f-c06b-80dc-8009-1138c4665cd9"
+      },
+      {
+        "id": "DS-PLT-002",
+        "name": "CompanyOperations",
+        "componentId": "5fc39a1f-c06b-80dc-8009-11351879161b"
+      },
+      {
+        "id": "DS-PLT-003",
+        "name": "CompanyDomain",
+        "componentId": "5fc39a1f-c06b-80dc-8009-11b7a5eba282"
+      },
+      {
+        "id": "DS-AUT-011",
+        "name": "AccountActivationForm",
+        "componentId": "5fc39a1f-c06b-80dc-8009-1135e2ea65ae"
+      },
+      {
+        "id": "DS-SET-011",
+        "name": "AppearanceSettingsForm",
+        "componentId": "5fc39a1f-c06b-80dc-8009-11bc8bcf8111"
+      },
+      {
+        "id": "DS-VEH-001",
+        "name": "VehicleForm",
+        "componentId": "5fc39a1f-c06b-80dc-8009-11cd5e1c7af2"
+      },
+      {
+        "id": "DS-MKT-001",
+        "name": "FeatureCard",
+        "componentId": "5fc39a1f-c06b-80dc-8009-11c7049d7db7"
       }
     ],
     "prototypes": [

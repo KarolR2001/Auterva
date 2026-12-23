@@ -40,6 +40,8 @@ Pola Textarea M mają Flex, padding 12 px i szerokość fill; treść zawija si�
 
 ### Zdjęcia w formularzu
 
+> Opis tej sekcji dotyczy plansz sprzed 23.12.2026. Od tego dnia `VehicleForm` w Systemie ma w sekcji „Zdjęcia” zagnieżdżony `DS-FRM-023 ImageUploader` i to on jest wzorem; plansze FLOW-04 06–12 przejdą na niego w #483.
+
 Pięć nowych par stanów 06/07/08/09/07a korzysta z istniejących wariantów ImageAdminTile (główne, zwykłe, uploading, failed), ResponsiveImage, ProgressBar, InlineMessage oraz Button/IconButton. Nie dodano masterów. DS-FRM-023/DS-MED-006 pozostały referencją zachowania; ich katalogowych boardów nie skopiowano jako kolejnego sztywnego formularza.
 
 Galeria ma 358 px i jedną kolumnę na M, 640 px i dwie kolumny po 308 px na D. Jest to lokalna kompozycja pełnego formularza z akcjami i opisem każdego zdjęcia, nie globalna zmiana siatki DS-MED-005 ze SPEC §6.7 (tam 2 kolumny M i 3–5 D). Odstępstwo jest jawnie robocze; źródłowego SPEC nie zmieniono. Zdjęcie główne 2:1 jest wyśrodkowane w polu mediów bez rozciągania, wnętrze ma proporcje 3:2. Są to istniejące generowane zasoby DEMO, nie dokumentacja konkretnego pojazdu. Przyciski mają 48 px wysokości; kolejność ma również jawne przyciski, nie sam uchwyt drag-and-drop.
@@ -3277,13 +3279,13 @@ type FileDropzoneProps = {
 |---|---|
 | `mode` | `logo`, `vehicle` |
 | `viewport` | `mobile`, `desktop` |
-| `state` | `empty`, `progress`, `success`, `error`, `retry` |
+| `state` | `empty`, `progress`, `success`, `error`, `retry`; tylko `vehicle` także `ready` |
 
 ```ts
 type ImageUploaderProps = {
   mode: "logo" | "vehicle";
   viewport: "mobile" | "desktop";
-  state: "empty" | "progress" | "success" | "error" | "retry";
+  state: "empty" | "ready" | "progress" | "success" | "error" | "retry";
   files: Array<{
     id: string;
     name: string;
@@ -3302,12 +3304,15 @@ type ImageUploaderProps = {
 };
 ```
 
-- Macierz ma 20 unikalnych wariantów. Empty składa prawdziwy `FileDropzone`; mobile pokazuje dwie równorzędne akcje aparat/pliki, desktop jedną akcję browse wewnątrz dropzone i dodatkowe drag & drop.
-- Progress pokazuje niezależny postęp per plik. Error zachowuje dwa poprawne zdjęcia i pozwala ponowić wyłącznie plik uszkodzony; retry nie resetuje pozostałych wyników ani formularza.
-- Vehicle success ma trzy rzeczywiste fill-e zdjęć DEMO, dokładnie jeden marker `GŁÓWNE`, instancję `TextInput` z edytowalną propozycją alt oraz instrukcję zmiany kolejności: przyciski w górę/w dół na mobile, drag & drop i `Ctrl+↑`/`Ctrl+↓` na desktopie.
+- Macierz ma 22 warianty: 10 dla `logo` i 12 dla `vehicle`.
+- **`logo`:** empty składa prawdziwy `FileDropzone`; mobile pokazuje dwie równorzędne akcje aparat/pliki, desktop jedną akcję wyboru w polu i dodatkowe drag & drop.
+- **`vehicle`** (od 23.12.2026 według `src/components/admin/vehicle-photos.tsx`): nagłówek „Zdjęcia pojazdu (3 z 30)”, podpowiedź z liczbą wolnych miejsc, „Dodaj zdjęcia” i „Odśwież listę”, wiersze kolejki, lista zdjęć. Szerokość 324 px (mobile) i 526 px (desktop). Na telefonie oba przyciski są w polu z przerywaną ramką.
+- Kolejka i lista to instancje `DS-MED-005` i `DS-MED-006`, więc zmiana wiersza zdjęcia działa we wszystkich stanach.
+- `ready` to lista bez komunikatu, `success` dodaje komunikat „Dodano zdjęcie: przod.jpg”, `progress` pokazuje plik wysyłany i oczekujący, `error` plik do ponowienia i plik odrzucony, `retry` ponowne wysyłanie jednego pliku. Błąd jednego pliku nie zmienia pozostałych.
+- Liczba wolnych miejsc to 30 minus gotowe zdjęcia i pliki w kolejce; plik z błędem nie zajmuje miejsca.
 - Usunięcie wymaga potwierdzenia. Jedynego zdjęcia głównego opublikowanego pojazdu nie wolno usunąć bez wybrania zamiennika albo cofnięcia publikacji.
-- Error używa ikony, tekstu oraz `border.critical` / `border.width.active`, więc status nie zależy od koloru. Postęp powinien korzystać z oszczędnego `aria-live`; zmiany covera i kolejności wymagają komunikatu dla czytnika.
-- Akceptowane formaty to JPEG, PNG i WebP. HEIC jest warunkowy po wdrożeniu konwersji serwerowej; demonstracyjne limity 10 MB i 12 zdjęć muszą zostać zsynchronizowane z konfiguracją API.
+- Error używa ikony i tekstu, więc status nie zależy od koloru. Postęp korzysta z oszczędnego `aria-live`; zmiany zdjęcia głównego i kolejności wymagają komunikatu dla czytnika.
+- Formaty: JPEG, PNG i WebP, do 10 MB, najwyżej 30 zdjęć na pojazd (D-04).
 
 ## DS-FRM-024 — MarkdownEditor
 
@@ -5160,9 +5165,9 @@ type ResponsiveImageProps = {
 Kontrakt: projekt galerii M/D. Swipe, klawiatura, lazy loading i otwarcie `OVR-05` pozostają zachowaniem runtime.
 
 - Variant Set `efe3ac9b-6991-807f-8008-cf25429e27fc`; głowa biblioteczna: `dc32726c-e29a-8032-8008-b6eb96d42090`.
-- Dokładna macierz to `viewport=mobile|desktop × state=many|one|loading`. Układ wynika z viewportu: mobile jest karuzelą, desktop pokazuje jedno duże zdjęcie z licznikiem, strzałkami i rzędem miniatur (D-68; komponent w Penpocie ma jeszcze mozaikę, #483).
-- Mobile/many składa rzeczywiste `ResponsiveImage`, trzy `GalleryThumbnail`, licznik `2 / 4` i trzy cele 44 px: poprzednie, pełny ekran, następne. Swipe ma te przyciski jako równoważny fallback.
-- Desktop/many składa `ResponsiveImage`, cztery `GalleryThumbnail` oraz istniejący wspólny `Button` „Zobacz wszystkie zdjęcia”.
+- Dokładna macierz to `viewport=mobile|desktop × state=many|one|loading`. Układ wynika z viewportu: mobile jest karuzelą, desktop pokazuje jedno duże zdjęcie z licznikiem, strzałkami i rzędem miniatur (D-68; komponent w Penpocie zmieniony 23.12.2026).
+- Mobile/many (358×390) składa `ResponsiveImage`, trzy `GalleryThumbnail`, licznik, strzałki 44 px i „Powiększ”. Swipe ma te przyciski jako równoważny fallback.
+- Desktop/many (708×718) składa `ResponsiveImage`, licznik ze strzałkami, cztery `GalleryThumbnail` oraz wspólny `Button` „Zobacz wszystkie zdjęcia” z ikoną `maximize-2`.
 - One-image nie renderuje nieaktywnych strzałek. Loading zachowuje geometrię galerii i ma jawny status tekstowy.
 - Eksport sześciu wariantów i audyt zagnieżdżonych komponentów potwierdziły 6/6 kombinacji bez `variantError`.
 
@@ -5202,7 +5207,8 @@ Kontrakt: projekt komponentu. Klawiatura, swipe, focus trap i powrót fokusu wym
 - Variant Set: `efe3ac9b-6991-807f-8008-cf25429dca86`; głowa biblioteczna: `dc32726c-e29a-8032-8008-b6e6f3721f80`.
 - Cztery źródła pokrywają wyłącznie potrzebne kombinacje: mobile/gallery `dc32726c-e29a-8032-8008-b6e68506d08a`, mobile/single `dc32726c-e29a-8032-8008-b6e6bbb8b6c8`, desktop/gallery `dc32726c-e29a-8032-8008-b6e6d0bc57d8` i desktop/single `dc32726c-e29a-8032-8008-b6e6e522e268`.
 - Osie to `viewport=mobile|desktop` i `mode=gallery|single`. Nie powstały warianty per zdjęcie ani oś zoom; zoom jest opcjonalny w SPEC i pozostaje poza MVP.
-- Gallery desktop składa cztery rzeczywiste instancje `DS-MED-003`; single ukrywa miniatury oraz akcje poprzednie/następne. Wszystkie widoczne przyciski mają 48 px wysokości.
+- Od 23.12.2026 komponent wygląda jak okno w `src/components/public/vehicle-gallery.tsx`: jasne tło, licznik „Zdjęcie 1 z 4”, przyciski z ikonami 44 px (poprzednie, następne, zamknij) i zdjęcie bez przycinania. Rozmiar 352×302 px (mobile) i 960×707 px (desktop). `single` nie ma strzałek.
+- **Do decyzji:** SPEC 7.5 wymaga w tym oknie miniatur, a opis OVR-05 w SPEC także nazwy pojazdu i podpisu ujęcia. Aplikacja ich nie ma, komponent również.
 - Penpot używa istniejących osadzonych mediów V02 480w. Implementacja korzysta z manifestu assetów i wariantów AVIF/WebP 480w/960w, poprawnego `sizes` oraz opisów alternatywnych; aktywne zdjęcie nie powinno być ładowane leniwie po otwarciu, pozostałe mogą.
 - Kontrakt klawiatury: `ArrowLeft` poprzednie, `ArrowRight` następne, `Escape` zamknięcie. Swipe ma przyciski jako równoważny fallback. Po zamknięciu fokus wraca do zdjęcia, które otworzyło warstwę.
 - Audyt czterech źródeł wykazał 4/4 poprawne kombinacje, zero `variantError`, obcych kolorów, nazw automatycznych i widocznego overflow.
@@ -5492,29 +5498,36 @@ type MultiSelectProps = {
 
 ## DS-MED-005 — ImageAdminTile
 
-Kontrakt: pojedyncza karta administracyjna obrazu. Następna `ReorderableGallery` ma ją składać, a nie kopiować jej anatomię.
+Kontrakt: jeden wiersz sekcji „Zdjęcia” w formularzu pojazdu: gotowe zdjęcie albo plik w kolejce. `ReorderableGallery` i `ImageUploader` składają jego instancje.
 
 - Katalog: `1e066793-8858-8051-8008-cf334fe56bef`.
 - Variant Set: `1e066793-8858-8051-8008-cf334fe56bf2`; głowa biblioteczna: `92bfc32e-2dd6-801a-8008-bed26ae93547`.
-- Jedyna oś to `state=cover|regular|uploading|failed`. Pozycja, szerokość kolumny i sposób zmiany kolejności nie są wariantami karty.
-- `cover` ma tekstowy marker „✓ GŁÓWNE” i wyłączoną akcję ponownego ustawienia jako główne; `regular` udostępnia tę akcję. Oba stany mają edycję tekstu alternatywnego i usuwanie.
-- `uploading` składa istniejące `ResponsiveImage`, `ProgressBar` i `IconButton`; pokazuje nazwę pliku, procent i anulowanie. `failed` składa istniejący `InlineMessage` oraz akcje ponowienia i usunięcia.
-- Uchwyt 44×44 px ma dostępną nazwę. Na desktopie wspiera drag/drop i `Ctrl+Arrow`; na mobile galeria dostarcza jawne przyciski „w górę/w dół”.
-- Usunięcie wymaga potwierdzenia, jeśli obraz jest zapisany. Nie wolno usunąć jedynego obrazu ani aktywnego coveru bez wskazania następcy.
-- Własne warstwy są powiązane z tokenami semantycznymi. Audyt czterech źródeł i dwunastu kopii preview potwierdził brak `variantError`, obcych kolorów, mikrotekstu, nazw automatycznych i niezamierzonego overflow.
+
+| Oś | Wartości |
+|---|---|
+| `layout` | `mobile` (324 px), `desktop` (526 px), `legacy` |
+| `state` | `cover`, `regular`, `uploading`, `queued`, `failed`, `rejected` |
+
+- `legacy` to cztery stare kafelki (`cover`, `regular`, `uploading`, `failed`). Zostają tylko do czasu podmiany kopii na planszach (#483), potem trzeba je usunąć.
+- `cover` i `regular`: zdjęcie, „Zdjęcie 1 z 3”, pole „Opis alternatywny” (opcjonalne), „Przesuń wyżej”, „Przesuń niżej”, „Usuń”. `regular` ma też „Ustaw jako główne”, `cover` odznakę „Główne” z gwiazdką.
+- `uploading` i `queued`: nazwa i rozmiar pliku, stan z ikoną, pasek postępu albo „Usuń z kolejki”.
+- `failed` można ponowić („Spróbuj ponownie”), `rejected` nie, bo plik ma zły format lub rozmiar.
+- Kolejność zmieniają przyciski, które działają też z klawiatury. Pierwsze zdjęcie nie ma aktywnego „wyżej”, ostatnie „niżej”. Bez uchwytu do przeciągania.
+- Przyciski mają dziś 40–42 px wysokości, jak w aplikacji; na telefonie mają urosnąć do 44 px w kodzie i w komponencie (#489).
 
 ```ts
 type ImageAdminTileProps = {
   image: { id: string; src: string; alt: string; filename: string };
-  state: "cover" | "regular" | "uploading" | "failed";
+  state: "cover" | "regular" | "uploading" | "queued" | "failed" | "rejected";
   position: number;
   total: number;
   progress?: number;
   onSetCover?: () => void;
-  onEditAlt: () => void;
+  onAltChange?: (alt: string) => void;
+  onMove?: (direction: "up" | "down") => void;
   onRetry?: () => void;
-  onCancelUpload?: () => void;
-  onDelete: () => void;
+  onRemoveFromQueue?: () => void;
+  onDelete?: () => void;
 };
 ```
 
@@ -5530,9 +5543,9 @@ Kontrakt: jeden region zarządzania kolejnością. Składa istniejący `DS-MED-0
 | `viewport` | `mobile`, `desktop` |
 | `state` | `default`, `saving`, `conflict` |
 
-Sześć członów to pełna minimalna macierz. Drag/drop i klawiatura są dwoma sposobami sterowania tą samą kolejnością, więc nie tworzą osi. Mobile składa dwie kolumny ImageAdminTile oraz jawne 44 px przyciski góra/dół. Pierwszy przycisk „w górę” i ostatni „w dół” są disabled. Desktop składa cztery kafelki z uchwytem; `Ctrl+ArrowLeft/Right` zmienia pozycję i ogłasza nową wartość.
+Sześć wariantów, każdy z trzema instancjami `DS-MED-005` w jednej kolumnie (324 px mobile, 526 px desktop) i potwierdzeniem „Zdjęcie główne jest ustawione.”.
 
-`saving` reużywa istniejący indeterminate `ProgressBar` i blokuje kolejne operacje zmiany kolejności. `conflict` reużywa istniejący warning `Alert`, zatrzymuje lokalny zapis i wymaga wczytania bieżącej kolejności przed retry. Karta cover pozostaje dokładnie jedna; reorder nie zmienia jej semantyki.
+`saving` blokuje wszystkie przyciski wierszy do końca zapisu. `conflict` pokazuje nad listą `Alert` „Zmiana nie została zapisana”; lista jest już odświeżona, a użytkownik powtarza zmianę sam. Zdjęcie główne jest zawsze dokładnie jedno i zmiana kolejności go nie zmienia.
 
 ```ts
 type ReorderableGalleryProps = {
@@ -5545,7 +5558,7 @@ type ReorderableGalleryProps = {
 ```
 
 - Region ma nazwę „Kolejność zdjęć pojazdu”. Po zmianie polite live region ogłasza nazwę obrazu oraz pozycję „x z y”.
-- Drag nie jest jedynym mechanizmem. Klawiatura działa bez aktywowania trybu przeciągania, a mobile zawsze pokazuje przyciski.
+- Kolejność zmieniają przyciski na każdej szerokości. Przeciągania nie ma.
 
 ## DS-MED-007 — CoverMarker
 
@@ -5555,7 +5568,7 @@ Kontrakt: alias anatomii `DS-MED-005 ImageAdminTile`. Nie powstał osobny kompon
 - Obszar wzorców: `1e066793-8858-8051-8008-cf339c934f79`.
 - Źródłowa głowa ImageAdminTile: `92bfc32e-2dd6-801a-8008-bed26ae93547`.
 
-Aktywny cover składa znak `✓` oraz tekst „GŁÓWNE”; nie komunikuje statusu wyłącznie kolorem. Akcja ustawienia coveru na tej samej karcie jest disabled. Karta regular nie ma badge i udostępnia akcję `★ Ustaw jako główne`.
+Zdjęcie główne ma odznakę z ikoną gwiazdki i tekstem „Główne”; nie komunikuje statusu wyłącznie kolorem i nie ma akcji ustawienia. Pozostałe zdjęcia nie mają odznaki i udostępniają „Ustaw jako główne”.
 
 ```ts
 type CoverMarkerContract = {
@@ -5580,12 +5593,12 @@ Kontrakt: alias stanów `DS-FRM-023 ImageUploader` dla `mode=vehicle`. Nie powst
 
 | Stan kolejki | Istniejący stan ImageUploader | Zachowanie |
 |---|---|---|
-| uploading | `progress` | procent per plik i Cancel |
+| uploading, queued | `progress` | procent per plik; plik oczekujący można usunąć z kolejki |
 | failed | `error` | poprawne pliki pozostają |
 | retrying | `retry` | ponawiany jest tylko failed file |
 | completed | `success` | wynik przechodzi do ImageAdminTile |
 
-Katalog składa sześć rzeczywistych instancji: mobile/desktop progress, mobile error, desktop retry oraz mobile/desktop success. Źródłowa macierz ImageUploader pozostaje kompletna: 20 wariantów bez `variantError`.
+Katalog składa sześć rzeczywistych instancji: mobile/desktop progress, mobile error, desktop retry oraz mobile/desktop success. Wzorce w katalogu są sprzed 23.12.2026; obowiązują warianty `ImageUploader`.
 
 ```ts
 type UploadQueueFile = {
@@ -5604,7 +5617,7 @@ type UploadQueueProps = {
 ```
 
 - Błąd jednego pliku nie anuluje poprawnych i nie usuwa ukończonych wyników.
-- Cancel dotyczy wyłącznie queued/uploading; retry jest idempotentne i dotyczy tylko failed file.
+- „Usuń z kolejki” dotyczy pliku oczekującego i pliku z błędem; retry jest idempotentne i dotyczy tylko failed file.
 - Mobile używa pionowego stacku, desktop listy/gridu. Aktualizacje procentu są ogłaszane oszczędnie przez polite live region, a akcja zawiera nazwę pliku.
 
 ## DS-MED-009 — ImageAltEditor
@@ -5730,15 +5743,22 @@ type DataQualityIssue = {
 
 ## Komponenty platformy MVP 3.1
 
-Poniższe pięć pozycji jest częścią istniejącej biblioteki; component ID znajduje się w `traceability.json` → `platform.components`, a pełna ścieżka w załączniku A architektury.
+Component ID każdej pozycji jest w `traceability.json` → `platform.components` (dla zestawu wariantów: pierwszy wariant). Ścieżki `DS-SRV-001`, `DS-CTX-001` i `DS-COM-001`–`003` są też w załączniku A architektury.
 
 | ID / komponent | Kontrakt implementacyjny |
 |---|---|
-| `DS-SRV-001 ServiceStatusSummary` | Pokazuje osobno opłacony okres, trial i widoczność publiczną. Data opłacenia jest włącznie, trial trwa 336 godzin od zakończenia rejestracji. Koniec okresu nie blokuje funkcji panelu. Archiwizacja jest odrębnym stanem blokującym dostęp. |
-| `DS-CTX-001 CompanyContextBar` | W zagnieżdżonej obsłudze zawsze pokazuje wybraną firmę i powrót do platformy; aktorem nadal jest superadmin. Sama etykieta nie zastępuje serwerowej kontroli firmy i roli. |
+| `DS-SRV-001 ServiceStatusSummary` | Pokazuje osobno opłacony okres, trial i widoczność publiczną. Data opłacenia jest włącznie, trial trwa 336 godzin od zakończenia rejestracji. Koniec okresu nie blokuje funkcji panelu. Archiwizacja jest odrębnym stanem blokującym dostęp. Warianty `viewport`: desktop 560×403 px, mobile 358×491 px. |
+| `DS-CTX-001 CompanyContextBar` | W zagnieżdżonej obsłudze zawsze pokazuje wybraną firmę i powrót do platformy; aktorem nadal jest superadmin. Sama etykieta nie zastępuje serwerowej kontroli firmy i roli. Warianty `viewport`: desktop 1200×49 px, mobile 358×188 px. |
 | `DS-COM-001 ChatMessage` | Zwykły tekst, właściwy nadawca, czas i status wysłania/odczytu. Wiadomość staje się wysłana po potwierdzonym zapisie; retry nie tworzy duplikatu. Bez HTML i załączników. |
 | `DS-COM-002 ConversationItem` | Nazwa firmy, skrót ostatniej wiadomości, nieprzeczytane i oznaczenie lokalnego szkicu. Wybór odbiorcy pochodzi z autoryzowanej rozmowy. Loading, empty, filtered-empty i error są różnymi stanami listy. |
 | `DS-COM-003 MessageComposer` | Szkic lokalny osobno dla rozmowy, zachowany przy przejściu do innej rozmowy bez dialogu. Stan wysyłania/błędu/retry, typing i informacja o nowych wiadomościach; offline blokuje wysyłkę i nie tworzy kolejki. Po końcu opłaty czat nadal działa, po archiwizacji dostęp ustaje. |
+| `DS-PLT-001 CompanySetupForm` | „Dodaj firmę” według `platform/new-company-form.tsx`. Mobile i desktop × default, error, saving. |
+| `DS-PLT-002 CompanyOperations` | Karta firmy według `platform/company-card.tsx` i `company-ops.tsx`. Mobile i desktop × 12 stanów okresu, zaproszenia i archiwum. |
+| `DS-PLT-003 CompanyDomain` | Sekcja „Domena własna” według `platform/company-domain.tsx`: 8 stanów od `empty` do `active`. Zagnieżdżona w `CompanyOperations`. |
+| `DS-AUT-011 AccountActivationForm` | Aktywacja konta według `auth/activation-flow.tsx`. Mobile i desktop × default, validation, uncertain, invalid, done-ready, done-pending. |
+| `DS-SET-011 AppearanceSettingsForm` | „Wygląd publiczny” według `settings/settings-form.tsx` i `media-manager.tsx`. Mobile i desktop × saved, dirty, file-error, save-error, save-success. |
+| `DS-VEH-001 VehicleForm` | Formularz pojazdu według `admin/vehicle-form.tsx`. Mobile i desktop × new, draft-saved, publish-blocked, uploading, ready, published, edit-dirty, edit-saved. Sekcja „Zdjęcia” to zagnieżdżony `DS-FRM-023 ImageUploader`: inny stan zdjęć ustawia się przełączeniem tego wariantu. |
+| `DS-MKT-001 FeatureCard` | Karta korzyści strony marketingowej. Mobile i desktop × ikona globe, car, calendar-check, smartphone. |
 
 ### Nawigacja platformy
 
