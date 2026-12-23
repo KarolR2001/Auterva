@@ -31,6 +31,8 @@
 .spin { animation: vp-spin 1s linear infinite; }
 @keyframes vp-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+/* The small buttons of a photo and of a queued file are 40 px high from 768 px; below it they keep the 44 px touch target (#489). */
+@media (max-width: 767px) { .rowActions > button { min-height: var(--touch-target-mobile); } }
 /* F04-09 (390 px): a dashed upload area with full-width buttons; every ready photo is a card with the full-width
    picture, the "Główne" badge on its top right corner, and the actions in two equal columns. */
 @media (max-width: 639px) {

@@ -211,3 +211,80 @@ test("vehicle photos: mixed upload with a cut connection, cover, keyboard order,
     await db.$disconnect();
   }
 });
+
+// #489: below 768 px every button of the photo section is at least 44 px high (project touch target), from 768 px the small
+// buttons keep 40 px. All row states are on the screen at once: ready, unsaved description, failed, unknown, slow, uploading, queued.
+test("vehicle photos: 44 px buttons on a phone in every row state, 40 px small buttons from 768 px", async ({ baseURL, browser }) => {
+  test.setTimeout(120_000);
+  if (!baseURL) throw new Error("Missing trusted ingress URL");
+  const port = Number(new URL(baseURL).port);
+  const db = createPrismaClient(process.env.DATABASE_URL ?? "");
+  const [org, user, vehicleId] = Array.from({ length: 3 }, () => randomUUID());
+  const images = Array.from({ length: 3 }, () => randomUUID());
+  const host = `photos-size-${org}.example.test`;
+  let session: Awaited<ReturnType<typeof verifiedFixtureSession>> | undefined;
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  try {
+    await db.organization.create({ data: { id: org, slug: `photos-size-${org}`, name: "Firma Przycisków E2E", firstAdminRegisteredAt: new Date() } });
+    await db.user.create({ data: { id: user, name: "Photos admin", role: "ADMIN_FIRMY", organizationId: org,
+      email: `photos-size-${user}@example.test`, emailVerified: true, twoFactorEnabled: true } });
+    await db.hostMapping.create({ data: { hostname: host, organizationId: org, area: "COMPANY_ADMIN", status: "ACTIVE" } });
+    await db.serviceAccess.create({ data: { organizationId: org, paidThrough: new Date(Date.now() + 30 * 86_400_000) } });
+    await db.vehicle.create({ data: { id: vehicleId, organizationId: org, name: "Auto zdjęć", slug: "auto-zdjec", status: "DRAFT" } });
+    await db.vehicleImage.createMany({ data: images.map((id, index) => ({ id, organizationId: org, vehicleId, storageKey: `e2e/${id}`,
+      mime: "image/avif", width: 1200, height: 800, bytes: 10, status: "READY", position: index, isCover: index === 0, alt: null,
+      variants: { large: `e2e/${id}-l`, thumb: `e2e/${id}-t` } })) });
+    session = await verifiedFixtureSession(db, user);
+    const [name, value] = session.cookie.split(/=(.*)/s);
+    await context.addCookies([{ name, value, domain: host, path: "/" }]);
+    const page = await context.newPage();
+    await page.clock.install();
+    // The uploads end by their order: connection cut, accepted but never processed, never answered; the last file waits.
+    let uploads = 0;
+    await page.route("**/images/", async (route) => {
+      if (route.request().method() !== "POST") return route.continue();
+      uploads += 1;
+      if (uploads === 1) return route.abort("connectionreset");
+      if (uploads === 2) return route.fulfill({ status: 202, json: { imageId: randomUUID(), state: "PROCESSING" } });
+    });
+    await page.goto(`http://${host}:${port}/admin/pojazdy/${vehicleId}/`);
+    const toggle = page.locator("h3 button[aria-expanded]").filter({ hasText: "Zdjęcia" });
+    if ((await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
+    const photo = (file: string, mimeType = "image/png") => ({ name: file, mimeType, buffer: Buffer.from("plik") });
+    await page.getByTestId("vehicle-photo-input").setInputFiles([photo("dokument.pdf", "application/pdf"), photo("zerwane.png"), photo("dlugie.png"), photo("wysylane.png"), photo("czeka.png")]);
+    const queue = page.getByRole("list", { name: "Kolejka wysyłania zdjęć" });
+    await expect(queue.getByText("Przetwarzanie zdjęcia…")).toBeVisible();
+    await page.clock.fastForward(95_000);
+    await expect(queue.getByText(/Przetwarzanie trwa dłużej niż zwykle/)).toBeVisible();
+    await expect(queue.getByText(/^Wysyłanie: /)).toBeVisible();
+    await expect(queue.getByText("Czeka na wysłanie")).toBeVisible();
+    await page.locator(`#vp-alt-${images[1]}`).fill("Nowy opis");
+
+    const section = page.locator("div").filter({ has: page.locator("> h4", { hasText: "Zdjęcia pojazdu (" }) });
+    const small = section.getByRole("listitem").getByRole("button");
+    // Failed 1, unknown 2, slow 2, queued 1; photos: cover 3, second 5, third 4.
+    await expect(small).toHaveCount(18);
+    for (const label of [/^Spróbuj ponownie: zerwane/, /^Sprawdź ponownie: dlugie/, /^Usuń z kolejki: czeka/, /^Zapisz opis, zdjęcie 2/, /^Ustaw jako główne, zdjęcie 3/, /^Przesuń wyżej, zdjęcie 1/, /^Przesuń niżej, zdjęcie 3/, /^Usuń, zdjęcie 1/]) {
+      await expect(small.and(page.getByRole("button", { name: label }))).toHaveCount(1);
+    }
+    for (const width of [320, 390, 767, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      const heights = await section.getByRole("button").evaluateAll((buttons) => buttons.map((button) => ({
+        name: button.getAttribute("aria-label") ?? button.textContent, height: button.getBoundingClientRect().height })));
+      expect(heights.length).toBeGreaterThanOrEqual(20);
+      if (width < 768) expect(heights.filter((button) => button.height < 44), `lower than 44 px at ${width}px`).toEqual([]);
+      else expect([...new Set(await small.evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().height)))], `small buttons at ${width}px`).toEqual([40]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `overflow at ${width}px`).toBeLessThanOrEqual(0);
+    }
+  } finally {
+    await context.close();
+    await session?.dispose();
+    await db.vehicleImage.deleteMany({ where: { organizationId: org } });
+    await db.vehicle.deleteMany({ where: { organizationId: org } });
+    await db.serviceAccess.deleteMany({ where: { organizationId: org } });
+    await db.hostMapping.deleteMany({ where: { organizationId: org } });
+    await db.user.deleteMany({ where: { id: user } });
+    await db.organization.deleteMany({ where: { id: org } });
+    await db.$disconnect();
+  }
+});

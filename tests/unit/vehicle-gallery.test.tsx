@@ -25,9 +25,10 @@ test("PUB-03 gallery labels the selected thumbnail in text and opens the full vi
   const thumbs = within(screen.getByRole("list", { name: "Miniatury zdjęć" }));
   expect(thumbs.getAllByRole("button")).toHaveLength(4);
   expect(thumbs.getAllByText("Wybrane")).toHaveLength(1);
-  expect(thumbs.getByRole("button", { name: "Pokaż zdjęcie 1 z 4" }).textContent).toContain("Wybrane");
+  // The accessible name of the selected thumbnail starts with its visible text (WCAG 2.5.3, #489).
+  expect(thumbs.getByRole("button", { name: "Wybrane: zdjęcie 1 z 4" }).textContent).toContain("Wybrane");
   await user.click(thumbs.getByRole("button", { name: "Pokaż zdjęcie 3 z 4" }));
-  expect(thumbs.getByRole("button", { name: "Pokaż zdjęcie 3 z 4" }).textContent).toContain("Wybrane");
+  expect(thumbs.getByRole("button", { name: "Wybrane: zdjęcie 3 z 4" }).textContent).toContain("Wybrane");
   expect(thumbs.getByRole("button", { name: "Pokaż zdjęcie 1 z 4" }).textContent).not.toContain("Wybrane");
   expect(screen.getByText("Zdjęcie 3 z 4")).toBeTruthy();
   await user.click(screen.getByRole("button", { name: "Zobacz wszystkie zdjęcia" }));
