@@ -42,7 +42,11 @@ describe("status usługi w panelu firmy", () => {
     vi.stubGlobal("fetch", sessionOk(() => null));
     mount(status());
     const card = screen.getByTestId("service-status");
-    expect(card).toHaveTextContent("Okres próbny do 13.11.2026 (to nie jest opłata)");
+    // F03-06: the 336 h trial with start and end in Polish time, never called a payment.
+    expect(card).toHaveTextContent("Od 30.10.2026, 00:00");
+    expect(card).toHaveTextContent("Do 13.11.2026, 00:00");
+    expect(card).toHaveTextContent("czas polski · 14 dni (okres próbny to nie jest opłata)");
+    expect(card).toHaveTextContent("Konto administratoraAktywne");
     expect(card).not.toHaveTextContent(/opłacone do/i);
     expect(screen.getByRole("link", { name: "firma.example.test" })).toHaveAttribute("href", "https://firma.example.test/");
     expect(card).not.toHaveTextContent(/zmień|edytuj/i);
@@ -56,17 +60,40 @@ describe("status usługi w panelu firmy", () => {
     expect(screen.getByText(/Publiczna oferta jest obecnie wyłączona/)).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: /czat/i })[0]).toHaveAttribute("href", "/admin/czat");
     expect(screen.getByRole("textbox", { name: "Nazwa pojazdu" })).toBeEnabled();
+    const card = screen.getByTestId("service-status");
+    expect(card).toHaveTextContent("Okres zakończony");
+    expect(card).toHaveTextContent("Okres próbny zakończył się 13.11.2026, 00:00 (czas polski).");
+    expect(card).toHaveTextContent("Konto i flota pozostają dostępne.");
+    expect(card).toHaveTextContent("Strona publicznaWyłączona");
+    // F08-03: one notice, inside the page content (under the top bar), with a full-width way to the chat.
+    expect(screen.getAllByText("Twoja strona publiczna jest wyłączona")).toHaveLength(1);
+    expect(screen.getByRole("main")).toContainElement(screen.getByText("Twoja strona publiczna jest wyłączona"));
+    expect(screen.getByRole("link", { name: "Przejdź do czatu z Autervą" })).toHaveAttribute("href", "/admin/czat");
+    // PRD 15.8: the renewal wording and the public address stay visible; a switched-off site is not a link.
+    expect(screen.getByRole("link", { name: "Napisz w sprawie przedłużenia" })).toHaveAttribute("href", "/admin/czat");
+    expect(screen.queryByRole("link", { name: "Napisz do Autervy" })).toBeNull();
+    expect(card).toHaveTextContent("Adres publicznyfirma.example.test");
+    expect(screen.queryByRole("link", { name: "firma.example.test" })).toBeNull();
+  });
+
+  it("nieudane odświeżenie po wygaśnięciu nie chowa komunikatu D-11", async () => {
+    vi.stubGlobal("fetch", sessionOk((url) => url.includes("service-period") ? new Response("{}", { status: 500 }) : null));
+    mount(status({ period: { headline: "EXPIRED", trialValid: false }, site: { state: "PERIOD_EXPIRED", publicVisible: false },
+      expiredNotice: "Konto aktywne. Publiczna oferta jest obecnie wyłączona. Skontaktuj się z Autervą w sprawie uruchomienia okresu usługi." }));
+    await act(async () => { window.dispatchEvent(new Event("focus")); });
+    await waitFor(() => expect(screen.getByText("Nie udało się odświeżyć statusu usługi")).toBeInTheDocument());
+    expect(screen.getByText(/Publiczna oferta jest obecnie wyłączona/)).toBeInTheDocument();
   });
 
   it("po przedłużeniu zastępuje stare przypomnienie danymi z serwera bez utraty formularza", async () => {
     const fresh = status({ periodVersion: 2, period: { headline: "PAID", paidThrough: "2026-12-31", paidValid: true } });
     const next: ServiceStatusDto = fresh;
     vi.stubGlobal("fetch", sessionOk((url) => url.includes("service-period") ? new Response(JSON.stringify(next), { status: 200 }) : null));
-    mount(status({ reminders: [{ id: "r", offsetDays: 1, effectiveEndsAt: "x", source: "TRIAL", deliveredAt: "x", message: "Trial kończy się jutro." }] }));
-    expect(screen.getByText("Trial kończy się jutro.")).toBeInTheDocument();
+    mount(status({ reminders: [{ id: "r", offsetDays: 1, effectiveEndsAt: "x", source: "TRIAL", deliveredAt: "x", message: "Okres próbny kończy się jutro." }] }));
+    expect(screen.getByText("Okres próbny kończy się jutro.")).toBeInTheDocument();
     const input = screen.getByRole("textbox", { name: "Nazwa pojazdu" });
     await act(async () => { input.focus(); window.dispatchEvent(new Event("focus")); });
-    await waitFor(() => expect(screen.queryByText("Trial kończy się jutro.")).toBeNull());
+    await waitFor(() => expect(screen.queryByText("Okres próbny kończy się jutro.")).toBeNull());
     expect(screen.getByTestId("service-status")).toHaveTextContent("Opłacone do 31.12.2026 włącznie");
     expect(screen.getByTestId("service-status")).toHaveTextContent("Opłacony");
     expect(screen.getByRole("textbox", { name: "Nazwa pojazdu" })).toBe(input);
@@ -74,10 +101,10 @@ describe("status usługi w panelu firmy", () => {
 
   it("błąd odświeżenia usuwa przypomnienie i nie blokuje panelu", async () => {
     vi.stubGlobal("fetch", sessionOk((url) => url.includes("service-period") ? new Response("{}", { status: 500 }) : null));
-    mount(status({ reminders: [{ id: "r", offsetDays: 7, effectiveEndsAt: "x", source: "TRIAL", deliveredAt: "x", message: "Trial kończy się za 7 dni." }] }));
+    mount(status({ reminders: [{ id: "r", offsetDays: 7, effectiveEndsAt: "x", source: "TRIAL", deliveredAt: "x", message: "Okres próbny kończy się za 7 dni." }] }));
     await act(async () => { window.dispatchEvent(new Event("focus")); });
     await waitFor(() => expect(screen.getByText("Nie udało się odświeżyć statusu usługi")).toBeInTheDocument());
-    expect(screen.queryByText("Trial kończy się za 7 dni.")).toBeNull();
+    expect(screen.queryByText("Okres próbny kończy się za 7 dni.")).toBeNull();
     expect(screen.getByRole("textbox", { name: "Nazwa pojazdu" })).toBeEnabled();
   });
 });

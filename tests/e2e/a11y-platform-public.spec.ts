@@ -2,7 +2,7 @@ import { createHmac, randomBytes, randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { createPrismaClient } from "../../src/lib/prisma";
 import { availabilityToday, sqlDate } from "../../src/modules/availability/dates";
-import { auditScreen, focusAudit } from "../fixtures/a11y";
+import { auditScreen, axeScan, focusAudit } from "../fixtures/a11y";
 import { FIXTURE } from "../../scripts/fixture-ids";
 import { ensureControlledSuperadminMfa, resetPlatformApiBudget, verifiedFixtureSession } from "../fixtures/verified-session";
 
@@ -143,7 +143,7 @@ test("platform panel screens pass the accessibility audit and the dialog traps a
   }
 });
 
-test("public company site and marketing page pass the accessibility audit (#342)", async ({ baseURL, page }) => {
+test("public company site and marketing page pass the accessibility audit (#342)", async ({ baseURL, browser, page }) => {
   test.setTimeout(600_000);
   if (!baseURL) throw new Error("Missing trusted ingress URL");
   const port = Number(new URL(baseURL).port);
@@ -193,15 +193,49 @@ test("public company site and marketing page pass the accessibility audit (#342)
     expect(missing?.status()).toBe(404);
     await auditScreen(page, "public 404");
 
-    // Mobile menu by keyboard: opens with Enter, link reachable, closes with Escape or toggles back.
+    // Mobile menu (OVR-01) by keyboard: opens with Enter on „Zamknij”, keeps Tab inside, closes with Escape and returns focus.
     await page.setViewportSize({ width: 390, height: 844 });
     await open(page, `${origin}/`);
-    const menu = page.locator("summary").filter({ hasText: "Menu" });
+    const menu = page.getByRole("button", { name: "Menu", exact: true });
     await menu.focus();
     await page.keyboard.press("Enter");
-    await expect15(page.getByRole("navigation", { name: "Menu" }).getByRole("link", { name: "Kontakt" })).toBeVisible();
-    await page.keyboard.press("Tab");
-    expect(await page.evaluate(() => document.activeElement?.closest("nav")?.getAttribute("aria-label"))).toBe("Menu");
+    const drawer = page.getByRole("dialog", { name: "Menu główne" });
+    await expect15(drawer.getByRole("button", { name: "Zamknij" })).toBeFocused();
+    await expect15(drawer.getByRole("navigation", { name: "Menu" }).getByRole("link", { name: "Kontakt" })).toBeVisible();
+    await expect15(drawer.locator("[aria-current='page']")).toHaveText(["Strona główna"]);
+    await expect15(drawer.getByRole("link", { name: "Zadzwoń: +48 600 000 111" })).toHaveAttribute("href", "tel:+48600000111");
+    // The drawer slides in with a fade; axe would measure the contrast of the half-transparent frame.
+    await drawer.evaluate((node) => Promise.all(node.getAnimations({ subtree: true }).map((animation) => animation.finished)));
+    await axeScan(page, "public menu 390");
+    // Every control of the menu is reachable and Tab never lands on the page behind it.
+    const controls = await drawer.locator("a, button").count();
+    for (let step = 0; step < controls + 2; step += 1) {
+      await page.keyboard.press("Tab");
+      expect(await page.evaluate(() => { const at = document.activeElement; return at === document.body || Boolean(at?.closest("dialog")); })).toBe(true);
+    }
+    for (const box of await drawer.locator("a, button").evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().height))) expect(box).toBeGreaterThanOrEqual(48);
+    expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflowY)).toBe("hidden");
+    await page.keyboard.press("Escape");
+    await expect15(drawer).toBeHidden();
+    await expect15(menu).toBeFocused();
+    expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflowY)).not.toBe("hidden");
+    // A window widened to the desktop header closes the menu; its button is gone, so the focus goes to the company name.
+    await menu.click();
+    await expect15(drawer).toBeVisible();
+    await page.setViewportSize({ width: 1280, height: 844 });
+    await expect15(drawer).toBeHidden();
+    await expect15(page.getByRole("banner").getByRole("link", { name: /strona główna$/ })).toBeFocused();
+    // Without script the same links stay available in a plain disclosure.
+    const noScript = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+    try {
+      const plain = await noScript.newPage();
+      await plain.goto(`${origin}/`);
+      await plain.locator("summary").filter({ hasText: "Menu" }).click();
+      await plain.getByRole("navigation", { name: "Menu" }).getByRole("link", { name: "Pojazdy" }).click();
+      await expect15(plain).toHaveURL(`${origin}/pojazdy/`);
+    } finally {
+      await noScript.close();
+    }
 
     await open(page, `http://${marketingHost}:${port}/`);
     await auditScreen(page, "marketing");

@@ -102,3 +102,13 @@ describe("aktywacja konta: wskaźnik siły hasła (DS-AUT-004)", () => {
   });
 });
 
+
+describe("aktywacja konta: dane zaproszenia (ACC-04)", () => {
+  it("pokazuje etykietę, firmę i adresata w jednym zdaniu", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => invitation());
+    render(<ActivationFlow token={token} />);
+    await screen.findByRole("heading", { name: "Aktywuj konto" });
+    expect(screen.getByText("Zaproszenie do firmy")).toBeVisible();
+    expect(screen.getByText(/^Alfa Rent • a@example\.test\. Ustaw hasło do panelu\. Otwarcie linku nie aktywuje konta/)).toBeVisible();
+  });
+});

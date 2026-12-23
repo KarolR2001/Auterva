@@ -141,4 +141,13 @@ describe("widok ustawień dla admina firmy", () => {
     expect(html).toContain("Telefon");
     expect(html).not.toMatch(/<input|Zapisz zmiany/);
   });
+
+  it("w prezentacji pokazuje podgląd wyniku wyszukiwania, bez karty mediów społecznościowych (ADM-13)", () => {
+    render(<SettingsReadonly snapshot={snapshot} section="prezentacja" />);
+    const preview = screen.getByRole("region", { name: "Podgląd wyniku wyszukiwania" });
+    expect(preview).toHaveTextContent("Tytuł");
+    expect(preview).toHaveTextContent("firma.example.test");
+    expect(screen.getByRole("heading", { name: "Podgląd wyniku wyszukiwania" })).toBeInTheDocument();
+    expect(screen.queryByText(/social|mediach społecznościowych/i)).toBeNull();
+  });
 });

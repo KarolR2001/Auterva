@@ -1,0 +1,7 @@
+/* StatusBadge (DS-FBK-003), category "publication": 32 px pill as wide as its text, icon and word together. */
+.badge { display: inline-flex; flex: 0 0 auto; align-items: center; gap: var(--space-2); width: fit-content; min-height: 32px; box-sizing: border-box; margin: 0; padding: 0 var(--space-3); font-size: var(--font-size-12); line-height: var(--line-height-16); font-weight: var(--font-weight-semibold); white-space: nowrap;
+  color: var(--status-success-text); background: var(--status-success-surface); border: var(--border-width-hairline) solid var(--status-success-border); border-radius: var(--radius-full); }
+.badge svg { flex: 0 0 auto; }
+.hidden { border-color: var(--status-archived-border); }
+.draft { color: var(--status-draft-text); background: transparent; border-color: var(--status-draft-border); }
+.archived { color: var(--status-archived-text); background: var(--status-archived-surface); border-color: var(--status-archived-border); }

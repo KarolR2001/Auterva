@@ -2,6 +2,7 @@ import { CircleAlert, CircleCheck, Info } from "lucide-react";
 
 import { Alert } from "../ui/alert";
 import { Button } from "../ui/button";
+import { parseLegalText } from "@/modules/public-offer/legal-structure";
 import { hasContactChannel, isHttpsLink, legalStatus, type SettingsSnapshot } from "./settings-model";
 import styles from "./settings.module.css";
 
@@ -19,7 +20,8 @@ export function LegalStatus({ kind, text, url }: { kind: "privacy" | "terms"; te
         <Icon size={16} aria-hidden="true" />
         <span>Stan: {legalLabels[status]}</span>
       </p>
-      {status === "TEXT" && <p className={styles.preview}>{String(text)}</p>}
+      {status === "TEXT" && <p className={styles.status}>Tak zobaczą ten tekst klienci na stronie firmy.</p>}
+      {status === "TEXT" && <LegalPreview text={String(text)} />}
       {status === "TEXT" && (
         <p>Linia zaczynająca się od „## ” staje się numerowanym nagłówkiem sekcji i pozycją spisu treści strony publicznej.</p>
       )}
@@ -44,10 +46,26 @@ export function LegalStatus({ kind, text, url }: { kind: "privacy" | "terms"; te
   );
 }
 
+/** Rendered preview of a plain-text document (D-36): "## " lines become numbered headings, the rest paragraphs. */
+function LegalPreview({ text }: { text: string }) {
+  const { intro, sections } = parseLegalText(text);
+  return (
+    <div className={styles.preview}>
+      {intro.map((paragraph, index) => <p key={`intro-${index}`}>{paragraph}</p>)}
+      {sections.map((section) => (
+        <div key={section.id} className={styles.previewSection}>
+          <p className={styles.previewHeading}>{section.number}. {section.title}</p>
+          {section.paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function LegalApprovalNotice() {
   return (
     <Alert tone="warning" title="Treść wymaga zatwierdzenia prawnego">
-      Wpisuj wyłącznie zatwierdzone dokumenty firmy. Przykładowe teksty z fixture lub szkice nie nadają się do publikacji.
+      Wpisuj wyłącznie zatwierdzone dokumenty firmy. Przykładowe teksty i szkice nie nadają się do publikacji.
     </Alert>
   );
 }
@@ -63,7 +81,7 @@ export function ContactQualityWarning({ snapshot }: { snapshot: SettingsSnapshot
 
 export function SeoSnippet({ title, description, host }: { title: string; description: string; host: string | null }) {
   return (
-    <section className={`${styles.panel} ${styles.seoCard}`} aria-label="Podgląd wyniku wyszukiwania">
+    <section className={styles.panel} aria-label="Podgląd wyniku wyszukiwania">
       <h3>Podgląd wyniku wyszukiwania</h3>
       <p className={styles.seoTitle}>{title || "Tytuł SEO jest pusty — strona użyje nazwy firmy"}</p>
       <p className={styles.seoUrl}>{host ?? "adres strony zostanie ustalony po aktywacji domeny"}</p>
@@ -83,7 +101,8 @@ export function PublicPreviewLinks({ snapshot, sections }: { snapshot: SettingsS
   return (
     <section className={styles.panel} aria-label="Podgląd publiczny">
       <h3>
-        <Info size={16} aria-hidden="true" /> Podgląd publiczny
+        <Info size={16} aria-hidden="true" />
+        Podgląd publiczny
       </h3>
       {host ? (
         <ul className={styles.previewLinks}>

@@ -162,10 +162,13 @@ export function FleetCalendar({ context = companyContext, today: initialToday, t
   return (
     <section className={styles.page} aria-busy={view.state === "loading"}>
       <title>{title}</title>
+      <nav className={styles.crumbs} aria-label="Ścieżka">
+        <ol><li>Kalendarz</li><li aria-current="page">Cała flota</li></ol>
+      </nav>
       <header className={styles.head}>
-        <div>
+        <div className={styles.headText}>
           <h2 className={styles.title} ref={heading} tabIndex={-1}>Kalendarz floty</h2>
-          <p className={styles.sub}>{view.state === "ready" ? `${vehiclesText(total)} · ` : ""}{horizon} · Europe/Warsaw</p>
+          <p className={styles.sub}>{view.state === "ready" ? `${vehiclesText(total)} · ` : ""}{horizon} · czas polski</p>
         </div>
         <div className={styles.headActions}>
           <Button id="fleet-bulk-open" variant="secondary" icon={<Layers aria-hidden="true" size={20} />} onClick={openBulk}>Blokada zbiorcza</Button>
@@ -174,6 +177,7 @@ export function FleetCalendar({ context = companyContext, today: initialToday, t
       </header>
       {copyError && <div className={styles.notice}><Alert tone="error" title="Nie można skopiować blokady." onDismiss={() => setCopyError(null)}>{copyError}</Alert></div>}
 
+      <div className={styles.frame}>
       <div className={styles.controls}>
         <div className={styles.nav} role="group" aria-label="Zakres kalendarza">
           <button type="button" className={styles.iconButton} onClick={() => move(-1)} aria-label={mode === "14" ? "Poprzednie 14 dni" : "Poprzedni miesiąc"}><ChevronLeft aria-hidden="true" size={20} /></button>
@@ -192,7 +196,7 @@ export function FleetCalendar({ context = companyContext, today: initialToday, t
             </Select>
           </FormField>
         </div>
-        <p className={styles.hint}>Europe/Warsaw · koniec zakresu wliczony</p>
+        <p className={styles.hint}>Czas polski · koniec zakresu wliczony</p>
       </div>
 
       {view.state === "loading" && <div className={styles.skeleton} role="status" aria-label="Ładowanie kalendarza floty"><span /><span /><span /></div>}
@@ -228,9 +232,10 @@ export function FleetCalendar({ context = companyContext, today: initialToday, t
                     <li key={item.vehicleId} className={styles.row}>
                       <div className={styles.name}>
                         <a className={styles.vehicleLink} href={vehicleHref(context.hrefBase, item.vehicleId)}>{label}</a>
-                        <span className={styles.meta}>{blocksCountText(item.blocks.length)}{item.status === "ARCHIVED" ? " · archiwalny" : ""}</span>
+                        <span className={styles.meta}>{item.blocks.length ? blocksCountText(item.blocks.length) : "Brak blokad w zakresie"}{item.status === "ARCHIVED" ? " · archiwalny" : ""}</span>
                       </div>
                       <div className={styles.track}>
+                        {item.blocks.length === 0 && <span className={styles.emptyTrack}>{blocksCountText(0)}</span>}
                         {/* #298: a fully available row without blocks draws no day lines; days outside activity still show. */}
                         {(item.blocks.length > 0 || item.days.some((day) => !day.available)) && item.days.map((day, index) => (
                           <div key={day.date} aria-hidden="true" style={{ gridColumn: index + 1 }}
@@ -264,12 +269,13 @@ export function FleetCalendar({ context = companyContext, today: initialToday, t
               return (
                 <li key={item.vehicleId} className={styles.card}>
                   <h3 className={styles.cardTitle}>{label}</h3>
-                  <p className={styles.meta}>{blocksCountText(item.blocks.length)}{now ? ` · ${now}` : ""}{item.status === "ARCHIVED" ? " · archiwalny" : ""}</p>
+                  <p className={styles.cardMeta}>{blocksCountText(item.blocks.length)}{now ? ` · ${now}` : ""}{item.status === "ARCHIVED" ? " · archiwalny" : ""}</p>
                   {item.blocks.length > 0 && (
                     <ul className={styles.cardBlocks}>
                       {item.blocks.map((block: FleetBlock) => (
                         <li key={block.id}>
-                          <a className={styles.cardBlock} href={blockHref(context.hrefBase, item.vehicleId, block)} aria-label={`${label}: ${blockLabel(block)}. Otwórz blokadę`}>
+                          {/* The name starts with the visible text, also when the short range spells the dates differently (across months). */}
+                          <a className={styles.cardBlock} href={blockHref(context.hrefBase, item.vehicleId, block)} aria-label={`${block.typeLabel} ${blockShortRange(block)}, ${label}: ${blockLabel(block)}. Otwórz blokadę`}>
                             <BlockIcon type={block.type} /><strong>{block.typeLabel}</strong>{" "}<span>{blockShortRange(block)}</span>
                           </a>
                         </li>
@@ -291,6 +297,7 @@ export function FleetCalendar({ context = companyContext, today: initialToday, t
           )}
         </>
       )}
+      </div>
 
       <Dialog open={quickOpen} onOpenChange={setQuickOpen} type="form" title="Szybka blokada"
         description="Wybierz pojazd, a otworzymy jego kalendarz z formularzem nowej blokady."

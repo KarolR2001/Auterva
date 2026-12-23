@@ -344,6 +344,16 @@ export function ChatPanel({ accountId, organizationId, conversationId: initialCo
     } else if (atBottom.current) element.scrollTop = element.scrollHeight;
   }, [messages, pending, phase]);
 
+  // The field grows with its text (also after a draft is read back or sent) and the list keeps its newest message in view.
+  useLayoutEffect(() => {
+    const field = composer.current;
+    if (field && !(typeof CSS !== "undefined" && CSS.supports?.("field-sizing", "content"))) {
+      field.style.height = "auto";
+      field.style.height = `${field.scrollHeight + field.offsetHeight - field.clientHeight}px`;
+    }
+    if (list.current && atBottom.current) list.current.scrollTop = list.current.scrollHeight;
+  }, [draft, phase]);
+
   function onScroll() {
     const element = list.current;
     if (!element) return;
@@ -478,7 +488,8 @@ export function ChatPanel({ accountId, organizationId, conversationId: initialCo
   }, [messages]);
   return (
     <section className={styles.chat} data-embedded={embedded || undefined} data-gap-error={gap === "error" || undefined} aria-labelledby="chat-title">
-      <h2 id="chat-title" className={styles.srOnly}>Czat z {peerWith ?? peerLabel}</h2>
+      {/* TEN-11: visible title on the company page; the inbox pane names the company in its own heading. */}
+      <h2 id="chat-title" className={embedded ? styles.srOnly : styles.title}>Czat z {peerWith ?? peerLabel}</h2>
       <p className={styles.subtitle}>{subtitle ?? `${companyName} · kontakt z ${peerWith ?? peerLabel}`}</p>
       <div className={styles.status} role="status">
         {connection === "online" && <span><span className={styles.onlineDot} aria-hidden="true" />Online</span>}
@@ -554,9 +565,11 @@ export function ChatPanel({ accountId, organizationId, conversationId: initialCo
       </div>
 
       {newBelow > 0 && (
-        <button type="button" className={styles.newMessages} onClick={showNew}>
-          <ArrowDown size={16} aria-hidden="true" /> Nowe wiadomości ({newBelow})
-        </button>
+        <div className={styles.newMessagesAnchor}>
+          <button type="button" className={styles.newMessages} onClick={showNew}>
+            <ArrowDown size={16} aria-hidden="true" /> Nowe wiadomości ({newBelow})
+          </button>
+        </div>
       )}
 
       {readOnly ? (
@@ -567,7 +580,7 @@ export function ChatPanel({ accountId, organizationId, conversationId: initialCo
       <form className={styles.composer} onSubmit={(event) => { event.preventDefault(); submit(); }}>
         <label htmlFor="chat-composer" className={styles.srOnly}>Napisz wiadomość do {peerLabel}</label>
         <textarea
-          id="chat-composer" ref={composer} className={styles.textarea} rows={2} value={draft}
+          id="chat-composer" ref={composer} className={styles.textarea} rows={1} value={draft}
           placeholder="Napisz wiadomość…" aria-invalid={overLimit || undefined} aria-describedby="chat-composer-hint"
           onChange={(event) => onDraftChange(event.target.value)}
           onKeyDown={(event) => { if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) { event.preventDefault(); submit(); } }}
@@ -575,9 +588,12 @@ export function ChatPanel({ accountId, organizationId, conversationId: initialCo
         <p id="chat-composer-hint" className={styles.hint}>
           {overLimit ? "Wiadomość może mieć najwyżej 4 000 znaków."
             : nearLimit ? `Zostało ${MAX_CODE_POINTS - [...draft].length} znaków.`
-            : `Szkic ${draftOwner ?? companyName} · odbiorca: ${peerLabel}, zapisany na tym urządzeniu • Ctrl/⌘ + Enter wysyła • bez załączników`}
+            : <>
+              {`Szkic ${draftOwner ?? companyName} · odbiorca: ${peerLabel}`}
+              <span className={styles.hintMore}>, zapisany na tym urządzeniu. Ctrl/⌘ + Enter wysyła. Bez załączników.</span>
+            </>}
         </p>
-        <Button type="submit" icon={<Send size={16} aria-hidden="true" />}
+        <Button type="submit" className={styles.send} icon={<Send size={16} aria-hidden="true" />}
           disabled={!draft.trim() || overLimit || pending !== null}>
           Wyślij
         </Button>

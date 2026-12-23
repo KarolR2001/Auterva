@@ -76,9 +76,17 @@ describe("#66 ekran: loading, dane, pusty, błąd, kontekst firmy", () => {
     expect(Object.fromEntries(url.searchParams)).toEqual({ from: TODAY, to: "2026-11-23", page: "1", pageSize: "20" });
     const blockLink = within(region).getByRole("link", { name: /Mercedes Klasa V: Serwis 12–13\.11\.2026/ });
     expect(blockLink).toHaveAttribute("href", `/admin/pojazdy/${CAR}/kalendarz/?blok=b1&miesiac=2026-11`);
-    // #298: the empty row says it once, in the vehicle column, and draws no day lines.
+    // ADM-10: the bar and the card row carry the type icon; the range label spells the month out.
+    expect(blockLink.querySelector("svg.lucide-wrench")).toBeInTheDocument();
+    expect(screen.getByTestId("fleet-range")).toHaveTextContent("10–23 listopada 2026");
+    const card = screen.getByRole("heading", { name: "Mercedes Klasa V" }).closest("li")!;
+    expect(within(card).getByText("1 blokada w zakresie · dziś wolny")).toBeInTheDocument();
+    const row = within(card).getByRole("link", { name: /Mercedes Klasa V: Serwis 12–13\.11\.2026\. Otwórz blokadę/ });
+    expect(row).toHaveTextContent("Serwis 12–13.11");
+    expect(row.querySelector("svg.lucide-wrench")).toBeInTheDocument();
+    // #298: the empty row says it once (in its timeline, ADM-10) and draws no day lines.
     expect(within(region).getAllByText("Brak blokad w wybranym zakresie")).toHaveLength(1);
-    expect(screen.getByText("2 pojazdy · horyzont 14 dni · Europe/Warsaw")).toBeInTheDocument();
+    expect(screen.getByText("2 pojazdy · horyzont 14 dni · czas polski")).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: /Kalendarz Volkswagen California/ })[0]).toHaveAttribute("href", `/admin/pojazdy/${EMPTY_CAR}/kalendarz/`);
   });
 

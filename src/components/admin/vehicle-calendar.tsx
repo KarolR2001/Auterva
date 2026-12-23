@@ -17,20 +17,23 @@ import {
   createBlock, deleteBlock, historyRange, readCalendar, updateBlock, upcomingRange,
   type BlockResult, type BlockTypeCode, type CalendarBlock, type CalendarRead, type OverlapConflict,
 } from "./calendar-api";
-import { companyContext, errorMessage, isUncertain, readVehicle, type PanelContext, type VehicleDetail } from "./fleet-api";
+import { companyContext, errorMessage, isUncertain, readVehicle, statusLabels, type PanelContext, type VehicleDetail } from "./fleet-api";
 import {
   blockTypeOrder, changedFields, clampMonth, createFields, dayLabel, dayView, emptyValues, monthOf, monthSpan, rangeText,
   saveErrorText, createCandidates, settleDelete, settleEdit, sameValues, sortBlocks, startsInPast, surroundingRange, typeLabel, validateValues, warsawDate,
   valuesOf, type BlockValues, type FieldKey, type Outcome,
 } from "./vehicle-calendar-model";
+import { VehicleStatusBadge } from "./vehicle-status-badge";
 import styles from "./vehicle-calendar.module.css";
 
 const weekdays = ["Pn", "Wt", "Śr", "Cz", "Pt", "So", "Nd"];
+/** ADM-09: every block type has its own icon next to the label (AdminDayCell, BlockEvent); the fill is the same for all types. */
 const typeIcon: Record<BlockTypeCode, LucideIcon> = { BLOCKED: Lock, RESERVED: CalendarCheck, MAINTENANCE: Wrench, OTHER: CircleEllipsis };
 const TypeIcon = ({ type, size = 16 }: { type: string; size?: number }) => {
   const Icon = typeIcon[type as BlockTypeCode] ?? CircleEllipsis;
   return <Icon aria-hidden="true" size={size} />;
 };
+const shortDate = (date: string) => `${date.slice(8, 10)}.${date.slice(5, 7)}.${date.slice(0, 4)}`;
 
 type Load = { state: "loading" } | { state: "error"; code: string } | { state: "ready" };
 type Month = { status: "loading" } | { status: "error"; code: string } | { status: "ready"; read: CalendarRead };
@@ -443,7 +446,7 @@ export function VehicleCalendar({ context = companyContext, vehicleId, today: in
 
   const name = vehicle?.name?.trim() || "Pojazd bez nazwy";
   const activityText = vehicle ? (vehicle.availableFrom || vehicle.availableTo
-    ? `Aktywny ${vehicle.availableFrom ? `od ${longDate(vehicle.availableFrom)}` : "bez daty początku"}${vehicle.availableTo ? ` do ${longDate(vehicle.availableTo)}` : ", bez daty końca"}.`
+    ? `Aktywny ${vehicle.availableFrom ? `od ${shortDate(vehicle.availableFrom)}` : "bez daty początku"}${vehicle.availableTo ? ` do ${shortDate(vehicle.availableTo)}` : ", bez daty końca"}.`
     : "Aktywność pojazdu nie ma ustawionych dat.") : "";
   const pastWarn = open && panel === "form" && startsInPast(values, today) && (editor.mode === "create" || values.from !== baseline.from || values.to !== baseline.to);
   const dialogBlock = editor.mode === "edit" ? editor.block : null;
@@ -473,14 +476,22 @@ export function VehicleCalendar({ context = companyContext, vehicleId, today: in
   return (
     <section className={styles.page} aria-busy={cal.status === "loading"}>
       <title>{title}</title>
+      {/* ADM-09: "Pojazdy / {name} / Kalendarz", the title with the vehicle line, then status and "Pojazd". */}
+      <nav className={styles.crumbs} aria-label="Ścieżka">
+        <ol>
+          <li><a href={`${context.hrefBase}/pojazdy/`}>Pojazdy</a></li>
+          <li><a href={`${context.hrefBase}/pojazdy/${vehicleId}/`}>{name}</a></li>
+          <li aria-current="page">Kalendarz</li>
+        </ol>
+      </nav>
       <header className={styles.head}>
-        <div>
-          <h2 className={styles.title} ref={heading} tabIndex={-1}>Kalendarz: {name}</h2>
-          <p className={styles.muted}>{activityText}</p>
+        <div className={styles.headText}>
+          <h2 className={styles.title} ref={heading} tabIndex={-1} aria-label={`Kalendarz pojazdu: ${name}`}>Kalendarz pojazdu</h2>
+          <p className={styles.subtitle}>{name}{vehicle ? ` • ${statusLabels[vehicle.status]}` : ""} • czas polski</p>
         </div>
-        <div className={styles.headLinks}>
-          <a href={`${context.hrefBase}/pojazdy/${vehicleId}/`}>Wróć do pojazdu</a>
-          <a href={`${context.hrefBase}/pojazdy/`}>Lista pojazdów</a>
+        <div className={styles.headActions}>
+          {vehicle && <VehicleStatusBadge status={vehicle.status} />}
+          <a className={styles.headLink} href={`${context.hrefBase}/pojazdy/${vehicleId}/`}>Pojazd<span className={styles.srOnly}> {name}</span></a>
         </div>
       </header>
 
@@ -545,7 +556,7 @@ export function VehicleCalendar({ context = companyContext, vehicleId, today: in
             <li><span className={`${styles.mark} ${styles.dayInactive}`} aria-hidden="true"><Ban size={12} /></span>Poza aktywnością pojazdu</li>
             <li><span className={`${styles.mark} ${styles.dayToday}`} aria-hidden="true" />Dzisiaj</li>
           </ul>
-          {monthBlocks.length === 0 && cal.status === "ready" ? <p className={styles.muted}>Brak blokad w tym miesiącu.</p> : null}
+          {cal.status === "ready" ? <p className={styles.muted}>{monthBlocks.length === 0 ? "Brak blokad w tym miesiącu. " : ""}{activityText}</p> : null}
         </section>
 
         <aside className={styles.aside} aria-label="Blokady pojazdu">
@@ -683,13 +694,13 @@ export function VehicleCalendar({ context = companyContext, vehicleId, today: in
             </FormField>
             <FormField id="bc-internalNote" label="Notatka prywatna" optionalLabel="(opcjonalnie)" error={errors.internalNote}
               hint="Prywatna, do 2000 znaków. Nie wpisuj danych klientów, których nie potrzebujesz.">
-              <Textarea value={values.internalNote} maxLength={2000} rows={4} disabled={archived || busy || locked} onChange={(event) => set("internalNote", event.target.value)} />
+              <Textarea value={values.internalNote} maxLength={2000} rows={3} disabled={archived || busy || locked} onChange={(event) => set("internalNote", event.target.value)} />
             </FormField>
             {editor.mode === "edit" && dialogBlock && (
               <>
                 {/* D-48: the copy opens over the fleet calendar (ADM-10 state=bulk-copy) with the saved block's dates; full width on mobile (OVR-07-mobile-edit). */}
                 <a className={`${styles.copyLink} ${styles.copyLinkBody}`} href={copyHref(context.hrefBase, vehicleId, dialogBlock)}><Copy aria-hidden="true" size={18} />Kopiuj na inne auta</a>
-                <div><Button variant="destructive" size="sm" icon={<Trash2 aria-hidden="true" size={16} />} disabled={busy || locked} onClick={() => { setPanel("delete"); setDirectDelete(false); }}>Usuń blokadę</Button></div>
+                <div><Button variant="destructive" size="sm" disabled={busy || locked} onClick={() => { setPanel("delete"); setDirectDelete(false); }}>Usuń blokadę</Button></div>
               </>
             )}
           </form>

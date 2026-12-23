@@ -17,7 +17,8 @@ describe("formularz nowej firmy (#25)", () => {
     expect(Object.keys(validateCompanyForm(emptyCompanyForm)).sort()).toEqual(["adminEmail", "name", "periodKind", "slug"]);
     const ok = { ...emptyCompanyForm, name: "A", adminEmail: "A@B.PL", slug: "alfa", periodKind: "trial" as const };
     expect(validateCompanyForm(ok)).toEqual({});
-    expect(validateCompanyForm({ ...ok, slug: "admin" }).slug).toMatch(/zarezerwowany/);
+    expect(validateCompanyForm({ ...ok, slug: "admin" }).slug).toBe("Ta nazwa jest zarezerwowana. Wpisz inną.");
+    expect(Object.values(validateCompanyForm(emptyCompanyForm)).join(" ")).not.toMatch(/slug/i);
     expect(validateCompanyForm({ ...ok, periodKind: "paid", paidThrough: "2026-02-30" }).paidThrough).toBeDefined();
     expect(toCreateBody(ok, "k")).toMatchObject({ adminEmail: "a@b.pl", trialGranted: true, paidThrough: null });
   });

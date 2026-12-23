@@ -583,6 +583,31 @@
       "testPaths": ["tests/e2e/public-vehicle.spec.ts", "tests/e2e/public-site.spec.ts", "tests/unit/vehicle-gallery.test.tsx"]
     },
     {
+      "issue": 473,
+      "scope": "Wygląd aplikacji według makiet i decyzji D-67 i D-68: jasne menu strony firmy na cały ekran na telefonie (OVR-01, DS-NAV-004; natywny dialog, Escape, powrót fokusu, bez JS lista details), galeria pojazdu z dużym zdjęciem i miniaturami, kopiowanie kanałów i wiadomości w arkuszu kontaktu (OVR-04), jedna odznaka statusu publikacji pojazdu na liście, w kalendarzu i w formularzu. Porównanie ekranów telefonu, ADM-10 i kanonicznego PUB-03 z makietami prowadzi design/REJESTR_MAKIET.md.",
+      "referenceScreenIds": ["OVR-01", "OVR-04", "PUB-01", "PUB-03", "ADM-05", "ADM-06", "ADM-07", "ADM-09"],
+      "codePaths": [
+        "src/components/public/public-mobile-menu.tsx",
+        "src/components/public/public-chrome.tsx",
+        "src/components/public/vehicle-gallery.tsx",
+        "src/components/public/contact-sheet.tsx",
+        "src/components/public/public-home.tsx",
+        "src/components/admin/vehicle-status-badge.tsx",
+        "src/components/admin/vehicle-list.tsx",
+        "src/components/admin/vehicle-calendar.tsx",
+        "src/components/admin/vehicle-form.tsx"
+      ],
+      "testPaths": [
+        "tests/unit/public-mobile-menu.test.tsx",
+        "tests/unit/vehicle-gallery.test.tsx",
+        "tests/unit/contact-sheet.test.tsx",
+        "tests/unit/admin-status-badges.test.tsx",
+        "tests/unit/vehicle-calendar.test.tsx",
+        "tests/unit/vehicle-form-status.test.tsx",
+        "tests/e2e/a11y-platform-public.spec.ts"
+      ]
+    },
+    {
       "issue": 338,
       "scope": "PUB-03 po D-44 (#297): termin wybiera się wyłącznie w kalendarzu (pierwszy klik/Enter = początek, drugi = koniec, ten sam dzień dwa razy lub „Tylko ten dzień” = jeden dzień, „Wyczyść termin”); usunięte pola Od/Do i przycisk Sprawdź; usunięta pozycja „Minął” z legendy, dni minione nadal niewybieralne (aria-disabled, nazwa „miniony”). Bez zmian: klawiatura siatki, zakres w URL (?from&to), brak starego wyniku, kontakt bez rezerwacji. Zmiana SPEC (sekcja PUB-03) jest w PR #329; filtry dat katalogu poza zakresem.",
       "referenceScreenIds": ["PUB-03"],
@@ -2336,7 +2361,7 @@
     },
     {
       "issue": 47,
-      "scope": "Pełne zarządzanie firmą przez superadmina pod kartą firmy i chroniony podgląd (ADM-08, FLOW-MVP-11, PLT-03): trasy /firmy/{id}/pojazdy (lista #34), pojazdy/nowy i pojazdy/{id} (formularz #35 ze zdjęciami #36), pojazdy/{id}/kalendarz (#39) na wspólnych komponentach przez PanelContext platformy i zagnieżdżone API firmy; wejścia „Zarządzaj flotą” i „Podgląd strony (chroniony)” z karty firmy, linki „Podgląd” w liście i formularzu tylko w kontekście platformy; /firmy/{id}/podglad (strona główna oferty) i podglad/pojazdy/{id} renderowane po stronie serwera z modułu preview #46 po bramce platformy (host, rola, MFA, firma z URL), z baner „to nie jest publiczny adres”, informacją o wyłączonej stronie publicznej (okres/archiwum), noindex (meta i X-Robots-Tag), bez linków na adres publiczny i bez SEO, opis jako tekst. Superadmin działa jako własny aktor (audyt), w archiwum D-23 nadal zarządza flotą (komunikat o archiwizacji), firma B nie dostaje danych A, anonim bez danych. Poprawka platformContext (trasy /firmy/{id}). Bez zmian backendu; podgląd po stronie admina firmy (ADM-08 w panelu firmy) poza zakresem. Porównanie z Penpotem odroczone (#263).",
+      "scope": "Pełne zarządzanie firmą przez superadmina pod kartą firmy i chroniony podgląd (ADM-08, FLOW-MVP-11, PLT-03): trasy /firmy/{id}/pojazdy (lista #34), pojazdy/nowy i pojazdy/{id} (formularz #35 ze zdjęciami #36), pojazdy/{id}/kalendarz (#39) na wspólnych komponentach przez PanelContext platformy i zagnieżdżone API firmy; wejścia „Zarządzaj firmą” i „Podgląd strony (chroniony)” z karty firmy, linki „Podgląd” w liście i formularzu tylko w kontekście platformy; /firmy/{id}/podglad (strona główna oferty) i podglad/pojazdy/{id} renderowane po stronie serwera z modułu preview #46 po bramce platformy (host, rola, MFA, firma z URL), z baner „to nie jest publiczny adres”, informacją o wyłączonej stronie publicznej (okres/archiwum), noindex (meta i X-Robots-Tag), bez linków na adres publiczny i bez SEO, opis jako tekst. Superadmin działa jako własny aktor (audyt), w archiwum D-23 nadal zarządza flotą (komunikat o archiwizacji), firma B nie dostaje danych A, anonim bez danych. Poprawka platformContext (trasy /firmy/{id}). Bez zmian backendu; podgląd po stronie admina firmy (ADM-08 w panelu firmy) poza zakresem. Porównanie z Penpotem odroczone (#263).",
       "relatedRequirementIds": ["C-F016", "C-F017", "C-F018", "C-F058", "C-F099", "C-F104", "DS-N22"],
       "referenceScreenIds": ["ADM-08", "PLT-03", "FLOW-MVP-11"],
       "codePaths": [
@@ -8766,7 +8791,7 @@
         "FR-ADM-046"
       ],
       "originalPriority": "UNSPECIFIED",
-      "variantsSpec": "carousel, mosaic",
+      "variantsSpec": "carousel, large photo + thumbnails (D-68)",
       "statesSpec": "1 image, many images, loading",
       "penpot": {
         "pageId": "a4abf4c9-2e1f-80fd-8008-afc9717972ba",
@@ -8785,7 +8810,7 @@
       ],
       "viewports": {
         "mobile": "carousel swipe",
-        "desktop": "mosaic + thumbnails"
+        "desktop": "large photo + thumbnails"
       },
       "contractRef": "design/handoff/components.md#ds-med-002--vehiclegallery"
     },

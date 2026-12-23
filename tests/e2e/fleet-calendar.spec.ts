@@ -79,7 +79,7 @@ test("fleet calendar: company and superadmin reach the vehicle and the block, is
     await expect(region.getByRole("link", { name: "Auto Beta", exact: true })).toBeVisible();
     await expect(page.getByText("Obce Auto")).toHaveCount(0);
     await expect(page.getByText("Auto Archiwalne")).toHaveCount(0);
-    await expect(page.getByText("2 pojazdy · horyzont 14 dni · Europe/Warsaw")).toBeVisible();
+    await expect(page.getByText("2 pojazdy · horyzont 14 dni · czas polski")).toBeVisible();
     const html = await page.content();
     expect(html).not.toMatch(/FLEETCAL-REF-SECRET|FLEETCAL-NOTE-SECRET/);
     await noOverflow(page, "admin desktop 1440");
@@ -137,7 +137,7 @@ test("fleet calendar: company and superadmin reach the vehicle and the block, is
     const sRegion = sPage.getByRole("region", { name: /przewijany poziomo/ });
     await expect(sRegion.getByRole("link", { name: "Auto Alfa", exact: true })).toBeVisible();
     await expect(sPage.getByText("Obce Auto")).toHaveCount(0);
-    await expect(sPage.getByText(`Firma: Firma Kalendarza Floty A ${tag}`)).toBeVisible();
+    await expect(sPage.getByText(`Zarządzasz firmą: Firma Kalendarza Floty A ${tag}`)).toBeVisible();
     expect(await sPage.content()).not.toMatch(/FLEETCAL-REF-SECRET|FLEETCAL-NOTE-SECRET/);
     await sRegion.getByRole("link", { name: /Auto Alfa: Serwis/ }).click();
     await expect(sPage).toHaveURL(new RegExp(`/firmy/${orgA}/pojazdy/${carAlfa}/kalendarz/\\?blok=${blockMaint}`));

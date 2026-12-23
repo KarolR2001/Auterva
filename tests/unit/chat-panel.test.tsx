@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent } from "@testing-library/react";
 
 import { ChatPanel } from "../../src/components/chat/chat-panel";
-import { loadDraft, loadPending } from "../../src/components/chat/draft-store";
+import { loadDraft, loadPending, saveDraft } from "../../src/components/chat/draft-store";
 import { navigation } from "../../src/components/panel/unsaved-changes-guard";
 import { PanelShell } from "../../src/components/panel/panel-shell";
 
@@ -52,6 +52,22 @@ describe("czat firmy (#52)", () => {
     const unload = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(unload);
     expect(unload.defaultPrevented).toBe(false); // chat draft is the exception of the #14 guard
+  });
+
+  it("pole wiadomości rośnie z treścią, także po wczytaniu szkicu, i wraca do jednej linii po wyczyszczeniu", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json(history([])));
+    // A browser without field-sizing; jsdom has no layout, so 24 px per line stands in for the text height.
+    vi.spyOn(CSS, "supports").mockReturnValue(false);
+    vi.spyOn(HTMLTextAreaElement.prototype, "scrollHeight", "get").mockImplementation(function (this: HTMLTextAreaElement) { return 32 + 24 * this.value.split("\n").length; });
+    saveDraft("konto-a", "conv-1", "raz\ndwa\ntrzy");
+    const user = userEvent.setup();
+    renderChat();
+    const field = await screen.findByRole("textbox", { name: /Napisz wiadomość/ });
+    await waitFor(() => expect(field).toHaveStyle({ height: "104px" }));
+    await user.type(field, "{Enter}cztery");
+    expect(field).toHaveStyle({ height: "128px" });
+    await user.clear(field);
+    expect(field).toHaveStyle({ height: "56px" });
   });
 
   it("sukces wysyłki wynika z odpowiedzi serwera; po 5xx ponowienie używa tego samego clientMessageId", async () => {
@@ -121,7 +137,7 @@ describe("czat firmy (#52)", () => {
     await user.type(screen.getByRole("textbox", { name: /Napisz wiadomość/ }), "do wysłania");
     await user.click(screen.getByRole("button", { name: "Wyślij" }));
     await waitFor(() => expect(screen.getByText("Niepewny wynik wysyłki")).toBeInTheDocument());
-    await user.click(screen.getAllByRole("link", { name: "Dashboard" })[0]);
+    await user.click(screen.getAllByRole("link", { name: "Pulpit" })[0]);
     const dialog = screen.getByRole("alertdialog", { name: "Niezapisane zmiany" });
     expect(dialog).toHaveTextContent("Zostaje na tym urządzeniu");
     expect(screen.queryByRole("button", { name: "Odrzuć zmiany" })).toBeNull();

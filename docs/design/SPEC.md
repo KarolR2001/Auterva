@@ -296,7 +296,7 @@ Shared/Button — style=primary, size=lg, state=default, icon=leading, width=fil
 | `status.warning` | `TriangleAlert` | `#151515` | 2 px dashed `#737373` | `alpha.ink.04` | trójkąt i tekst ostrzeżenia |
 | `status.error` | `OctagonX` | `#151515` | 2 px solid `#151515` | wzór ukośnych linii z `alpha.ink.08` | prefiks „Błąd:” i instrukcja naprawy |
 | `status.info` | `Info` | `#424242` | 1 px solid `#737373` | transparent | ikona informacji |
-| `status.draft` | `FilePenLine` | `#151515` | 1 px dashed `#737373` | transparent | etykieta „Szkic” |
+| `status.draft` | `FileText` | `#151515` | 1 px dashed `#737373` | transparent | etykieta „Szkic” |
 | `status.archived` | `Archive` | `#424242` | 1 px dotted `#737373` | `alpha.ink.04` | etykieta „Zarchiwizowany” |
 
 ### 4.2.6. Zweryfikowane kontrasty
@@ -533,7 +533,7 @@ Przy `prefers-reduced-motion: reduce`:
 | Lista pojazdów klienta | 1 kolumna | 2 kolumny | 3 kolumny, opcjonalnie 4 na wide |
 | Lista pojazdów admina | karty | karty lub tabela uproszczona | pełna tabela |
 | Filtry klienta | przycisk otwierający bottom sheet | panel nad listą | poziomy toolbar lub sidebar |
-| Galeria | karuzela swipe, 1 duże zdjęcie | duże + miniatury | mozaika + lightbox |
+| Galeria | karuzela swipe, 1 duże zdjęcie | duże + miniatury | duże + miniatury + lightbox (D-68) |
 | Szczegóły pojazdu | jedna kolumna, sticky CTA na dole | dwie sekcje | treść + sticky panel dostępności |
 | Formularz pojazdu | akordeony, sticky „Zapisz” | sekcje, 2 kolumny pól | szeroki formularz + panel statusu |
 | Modal | pełnoekranowy sheet lub bottom sheet | dialog 640–720 px | dialog 560–800 px |
@@ -723,7 +723,7 @@ Każdy komponent musi mieć wariant mobilny i desktopowy, jeżeli sposób prezen
 | ID | Komponent | Warianty | Mobile | Desktop | Stany |
 |---|---|---|---|---|---|
 | `DS-MED-001` | `ResponsiveImage` | vehicle, logo, decorative | właściwe `sizes` | właściwe `sizes` | loading, error, fallback |
-| `DS-MED-002` | `VehicleGallery` | carousel, mosaic | carousel swipe | mosaic + thumbnails | 1 image, many images, loading |
+| `DS-MED-002` | `VehicleGallery` | carousel, large photo + thumbnails (D-68) | carousel swipe | large photo + thumbnails | 1 image, many images, loading |
 | `DS-MED-003` | `GalleryThumbnail` | default, selected | horizontal scroll | vertical/horizontal list | selected, focus |
 | `DS-MED-004` | `Lightbox` | image, gallery | full-screen | modal/full-screen | keyboard, swipe, zoom optional |
 | `DS-MED-005` | `ImageAdminTile` | cover, regular, uploading, failed | 2 kolumny | 3–5 kolumn | drag handle, alt edit, delete |
@@ -932,7 +932,7 @@ Każdy komponent musi mieć wariant mobilny i desktopowy, jeżeli sposób prezen
 
 #### Desktop
 
-- główne zdjęcie + 2–4 pomocnicze w mozaice,
+- jedno duże zdjęcie, pod nim licznik ze strzałkami i rząd miniatur (D-68),
 - przycisk „Zobacz wszystkie zdjęcia”,
 - lightbox z klawiaturą, licznikiem i miniaturami,
 - lazy loading zdjęć poza pierwszym ekranem.
@@ -1038,7 +1038,7 @@ Nie należy wymuszać poziomego scrolla szerokiej tabeli jako podstawowego rozwi
 
 Sidebar zawiera:
 
-1. Dashboard,
+1. Pulpit,
 2. Pojazdy,
 3. Czat z Autervą,
 4. Ustawienia,

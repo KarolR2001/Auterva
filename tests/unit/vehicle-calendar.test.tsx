@@ -122,6 +122,54 @@ describe("#39 kalendarz pojazdu", () => {
     expect(await day(/15 listopada 2026, wolny/)).toBeInTheDocument();
     expect(await day(/11 listopada 2026, wolny/)).toBeInTheDocument();
     expect(screen.getAllByText("Serwis").length).toBeGreaterThan(0);
+    expect(screen.getByText(/Aktywny od 01\.01\.2026, bez daty końca\./)).toBeInTheDocument();
+  });
+
+  it("ADM-09: typ blokady ma ikonę w dniu, na liście i w legendzie, a numer odniesienia jest osobno", async () => {
+    install({ blocks: [block({ reference: "SER-87" })], calls: [] }); mount();
+    expect((await day(/12 listopada 2026, zajęty, Serwis/)).querySelector("svg.lucide-wrench")).toBeInTheDocument();
+    expect((await day(/15 listopada 2026, wolny/)).querySelector("svg")).toBeNull();
+    const legend = within(screen.getByRole("list", { name: "Legenda kalendarza" })).getAllByRole("listitem");
+    expect(legend.map((entry) => entry.textContent)).toEqual(["Wolny", "Zablokowane", "Zarezerwowane", "Serwis", "Inne", "Poza aktywnością pojazdu", "Dzisiaj"]);
+    const item = (await screen.findByRole("button", { name: /Edytuj blokadę: Serwis/ })).closest("li")!;
+    expect(item.querySelector("svg.lucide-wrench")).toBeInTheDocument();
+    expect(within(item).getByText("Nr: SER-87")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Pokaż wcześniejsze okresy" })).toBeInTheDocument();
+  });
+
+  it("ADM-09: „Dzisiaj” jest zawsze widoczne i wraca z innego miesiąca", async () => {
+    const user = userEvent.setup();
+    install({ blocks: [], calls: [] }); mount();
+    const today = await screen.findByRole("button", { name: "Dzisiaj" });
+    await user.click(screen.getByRole("button", { name: "Następny miesiąc" }));
+    expect(await screen.findByRole("heading", { name: "Grudzień 2026" })).toBeInTheDocument();
+    await user.click(today);
+    expect(await screen.findByRole("heading", { name: "Listopad 2026" })).toBeInTheDocument();
+  });
+
+  it.each([
+    ["PUBLISHED", "Opublikowany", "lucide-circle-check"], ["DRAFT", "Szkic", "lucide-file-text"],
+    ["UNPUBLISHED", "Ukryty", "lucide-eye-off"], ["ARCHIVED", "Zarchiwizowany", "lucide-archive"],
+  ])("ADM-09: status %s w nagłówku ma tekst i ikonę jak na liście pojazdów", async (status, label, icon) => {
+    install({ blocks: [], calls: [] }, { status }); mount();
+    const badge = await screen.findByText(label);
+    expect(badge.querySelector(`svg.${icon}`)).toBeInTheDocument();
+    expect(screen.getByText(`Bus Alfa • ${label} • czas polski`)).toBeInTheDocument();
+  });
+
+  it("ADM-09: siatka ma tylko dni wybranego miesiąca, a strzałki przenoszą fokus przez granicę miesiąca (#479)", async () => {
+    const user = userEvent.setup();
+    install({ blocks: [block()], calls: [] }); mount();
+    const last = await day(/30 listopada 2026, wolny/);
+    // November 2026 starts on Sunday and ends on Monday: six empty cells on each side.
+    const cells = within(screen.getByRole("table")).getAllByRole("cell");
+    expect(cells).toHaveLength(42);
+    expect(cells.filter((cell) => cell.textContent === "")).toHaveLength(12);
+    last.focus();
+    await user.keyboard("{ArrowRight}");
+    await waitFor(() => expect(document.activeElement).toHaveAccessibleName(/, 1 grudnia 2026/));
+    await user.keyboard("{ArrowUp}");
+    await waitFor(() => expect(document.activeElement).toHaveAccessibleName(/, 24 listopada 2026/));
   });
 
   it("dodaje blokadę na jeden dzień z kalendarza i odczytuje stan ponownie", async () => {

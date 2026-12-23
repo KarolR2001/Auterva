@@ -10,6 +10,7 @@ import { Alert } from "../ui/alert";
 import { Button } from "../ui/button";
 import { PasswordInput } from "../ui/password-input";
 import { SecretForm } from "../ui/secret-form";
+import { AuthBrand } from "./auth-brand";
 import { evaluatePassword } from "./password-policy";
 import { PasswordStrength } from "./password-strength";
 import styles from "./auth.module.css";
@@ -63,7 +64,7 @@ function Frame({ title, context = "Zaproszenie do firmy", children }: { title: s
   }, [title]);
   return (
     <main className={styles.page} data-area="company" data-view="activation">
-      <p className={styles.brand}>AUTERVA</p>
+      <AuthBrand />
       <section className={styles.card} aria-labelledby="auth-title">
         <p className={styles.context}>{context}</p>
         <h1 id="auth-title" tabIndex={-1} ref={heading}>{title}</h1>

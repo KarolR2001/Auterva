@@ -1,13 +1,16 @@
 "use client";
 
-import { CalendarClock, CircleCheck, CircleSlash, Globe, GlobeLock } from "lucide-react";
+import { Check, CircleSlash } from "lucide-react";
 import { createContext, useContext, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 
 import type { ServiceStatusDto } from "@/modules/reminders/read";
+import { TRIAL_MS } from "@/modules/service-period/state";
 
 import { Alert } from "../ui/alert";
 import { PanelShell } from "./panel-shell";
+import { ExpiredNotice } from "./panel-states";
 import styles from "./panel.module.css";
+import stateStyles from "./panel-states.module.css";
 
 const REFRESH_MS = 60_000;
 
@@ -22,6 +25,13 @@ export function formatLocalDate(value: string): string {
     : new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Warsaw", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(value));
   const [year, month, day] = iso.split("-");
   return `${day}.${month}.${year}`;
+}
+
+/** "16.10.2026, 16:30" in Europe/Warsaw (F03-06: the trial is an instant, not a calendar day). */
+export function formatLocalDateTime(value: string | Date): string {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("pl-PL", { timeZone: "Europe/Warsaw", day: "2-digit", month: "2-digit",
+    year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(value)).map((part) => [part.type, part.value]));
+  return `${parts.day}.${parts.month}.${parts.year}, ${parts.hour}:${parts.minute}`;
 }
 
 function isStatus(body: unknown): body is ServiceStatusDto {
@@ -76,7 +86,8 @@ export function ServiceStatusProvider({ initial, publicHost, children, ...shell 
 
   return (
     <ServiceStatusContext.Provider value={{ dto, refresh, publicHost }}>
-      <PanelShell {...shell} accessState={dto.expiredNotice ? "service-expired" : "allowed"} expiredNotice={dto.expiredNotice}>
+      {/* F08-03: the expired notice is page content under the top bar (ServiceReminder), not a strip above the shell. */}
+      <PanelShell {...shell} accessState="allowed">
         <ServiceReminder />
         {children}
       </PanelShell>
@@ -90,33 +101,46 @@ function useStatus(): Value {
   return value;
 }
 
-/** Non-blocking reminder: a status region above the page, never a dialog or an overlay. */
+/** Non-blocking reminder or expired notice: a status region above the page, never a dialog or an overlay. */
 export function ServiceReminder() {
   const { dto, refresh } = useStatus();
+  // The expired notice follows the last good read; a failed refresh only drops the (period-bound) reminders.
+  const expired = dto.expiredNotice ? <ExpiredNotice area="company" notice={dto.expiredNotice} /> : null;
   if (refresh === "failed") {
-    return <Alert tone="info" title="Nie udało się odświeżyć statusu usługi">Panel działa dalej. Przypomnienie pojawi się po kolejnym odczycie.</Alert>;
+    return <div className={stateStyles.serviceNotice}>{expired}<Alert tone="info" title="Nie udało się odświeżyć statusu usługi">Panel działa dalej. Przypomnienie pojawi się po kolejnym odczycie.</Alert></div>;
   }
+  if (expired) return <div className={stateStyles.serviceNotice}>{expired}</div>;
   const reminder = dto.reminders.at(-1);
-  if (!reminder || dto.expiredNotice) return null;
+  if (!reminder) return null;
   return (
-    <Alert tone={reminder.offsetDays === 0 ? "warning" : "info"} title="Przypomnienie o okresie usługi">
-      {reminder.message}{" "}
-      <a className={styles.textLink} href="/admin/usluga">Zobacz status usługi</a>
-    </Alert>
+    <div className={stateStyles.serviceNotice}>
+      <Alert tone={reminder.offsetDays === 0 ? "warning" : "info"} title="Przypomnienie o okresie usługi">
+        {reminder.message}{" "}
+        <a className={styles.textLink} href="/admin/usluga">Zobacz status usługi</a>
+      </Alert>
+    </div>
   );
 }
 
-function periodLines(dto: ServiceStatusDto): { label: string; detail: string }[] {
+function periodLines(dto: ServiceStatusDto): string[] {
   const { period } = dto;
-  const lines: { label: string; detail: string }[] = [];
-  if (period.headline === "NOT_STARTED") return [{ label: "Okres usługi", detail: "Rozpocznie się po rejestracji administratora." }];
+  const lines: string[] = [];
+  if (period.headline === "NOT_STARTED") return ["Rozpocznie się po rejestracji administratora."];
   if (period.paidThrough) {
-    lines.push({ label: "Opłata", detail: period.paidValid ? `Opłacone do ${formatLocalDate(period.paidThrough)} włącznie` : `Opłata wygasła ${formatLocalDate(period.paidThrough)}` });
+    lines.push(period.paidValid ? `Opłacone do ${formatLocalDate(period.paidThrough)} włącznie`
+      : `Opłacony okres zakończył się ${formatLocalDate(period.paidThrough)} z końcem dnia.`);
   }
   if (period.trialEndsAt) {
-    lines.push({ label: "Okres próbny", detail: period.trialValid ? `Okres próbny do ${formatLocalDate(period.trialEndsAt)} (to nie jest opłata)` : `Okres próbny zakończył się ${formatLocalDate(period.trialEndsAt)}` });
+    // F03-06: start and end with the time; the one-time trial always lasts 336 h, so its start is the end minus that.
+    if (period.trialValid) {
+      const end = new Date(period.trialEndsAt);
+      lines.push(`Od ${formatLocalDateTime(new Date(end.getTime() - TRIAL_MS))}`, `Do ${formatLocalDateTime(end)}`,
+        `czas polski · ${TRIAL_MS / 86_400_000} dni (okres próbny to nie jest opłata)`);
+    } else lines.push(`Okres próbny zakończył się ${formatLocalDateTime(period.trialEndsAt)} (czas polski).`);
   }
-  if (!lines.length) lines.push({ label: "Okres usługi", detail: "Brak aktywnego okresu." });
+  if (!lines.length) lines.push("Brak aktywnego okresu.");
+  // F08-03 / D-11: the end of the period never takes the panel away.
+  if (period.headline === "EXPIRED") lines.push("Konto i flota pozostają dostępne.");
   return lines;
 }
 
@@ -129,42 +153,64 @@ const siteText: Record<ServiceStatusDto["site"]["state"], string> = {
   REGISTRATION_PENDING: "Strona publiczna będzie dostępna po rejestracji administratora.",
 };
 
-/** Read-only status card (TEN-04): the company never edits the period, trial, payment or host. */
+/**
+ * Read-only status page (TEN-04): page header with a link to the chat, then one 560 px card with the period, the
+ * public site and its address. The company never edits the period, trial, payment or host.
+ */
 export function ServiceStatusCard(): ReactNode {
   const { dto, refresh, publicHost } = useStatus();
   const visible = dto.site.publicVisible;
-  const SiteIcon = visible ? Globe : GlobeLock;
-  const headline = { PAID: "Opłacony", TRIAL: "Okres próbny", EXPIRED: "Zakończony", NOT_STARTED: "Nie rozpoczął się" }[dto.period.headline];
+  const headline = { PAID: "Opłacony", TRIAL: "Okres próbny", EXPIRED: "Okres zakończony", NOT_STARTED: "Nie rozpoczął się" }[dto.period.headline];
   const active = dto.period.headline === "PAID" || dto.period.headline === "TRIAL";
   return (
-    <section className={styles.serviceCard} aria-labelledby="service-status-title" data-testid="service-status">
-      <div className={styles.serviceHead}>
-        <h2 id="service-status-title" className={styles.serviceTitle}>Status usługi</h2>
-        <span className={`${styles.chip} ${active ? styles.chipOk : styles.chipOff}`}>
-          {active ? <CircleCheck aria-hidden="true" size={16} /> : <CircleSlash aria-hidden="true" size={16} />}{headline}
-        </span>
-      </div>
-      {refresh === "failed" ? <p className={styles.serviceNote}>Dane mogą być nieaktualne. Ponawiamy odczyt.</p> : null}
-      <dl className={styles.serviceRows}>
-        {periodLines(dto).map((line) => (
-          <div key={line.label} className={styles.serviceRow}>
-            <dt className={styles.serviceLabel}><CalendarClock aria-hidden="true" size={16} />{line.label}</dt>
-            <dd className={styles.serviceValue}>{line.detail}</dd>
+    // The card below is the named region; the page wrapper is no second landmark with the same name (axe landmark-unique).
+    <div className={styles.servicePage} data-testid="service-status">
+      <header className={styles.serviceHeader}>
+        <h2 id="service-page-title" className={styles.servicePageTitle}>Status usługi</h2>
+        <a className={styles.linkButton} href="/admin/czat">{dto.period.headline === "EXPIRED" ? "Napisz w sprawie przedłużenia" : "Napisz do Autervy"}</a>
+      </header>
+      <section className={styles.serviceCard} aria-labelledby="service-status-title">
+        <h3 id="service-status-title" className={styles.serviceTitle}>Status usługi</h3>
+        <p className={styles.serviceLead}>Okres, widoczność i dostęp pozostają niezależne.</p>
+        {refresh === "failed" ? <p className={styles.serviceNote}>Dane mogą być nieaktualne. Ponawiamy odczyt.</p> : null}
+        <dl className={styles.serviceRows}>
+          <div className={styles.serviceRow}>
+            <dt className={styles.serviceLabel}>Okres usługi</dt>
+            <dd className={styles.serviceValue}>
+              <span className={`${styles.chip} ${active ? styles.chipOk : styles.chipOff}`}>
+                {active ? <Check aria-hidden="true" size={16} /> : <CircleSlash aria-hidden="true" size={16} />}{headline}
+              </span>
+              {periodLines(dto).map((line) => <span key={line} className={styles.serviceDetail}>{line}</span>)}
+            </dd>
           </div>
-        ))}
-        <div className={styles.serviceRow}>
-          <dt className={styles.serviceLabel}><SiteIcon aria-hidden="true" size={16} />Strona publiczna</dt>
-          <dd className={styles.serviceValue}>
-            <span className={`${styles.chip} ${visible ? styles.chipOk : styles.chipOff}`}>
-              {visible ? <CircleCheck aria-hidden="true" size={16} /> : <CircleSlash aria-hidden="true" size={16} />}{visible ? "Widoczna" : "Niewidoczna"}
-            </span>
-            <span className={styles.serviceDetail}>{siteText[dto.site.state]}</span>
-            {visible && publicHost ? <span className={styles.serviceDetail}>Adres: <a className={`${styles.textLink} ${styles.serviceHost}`} href={`https://${publicHost}/`}>{publicHost}</a></span> : null}
-          </dd>
-        </div>
-      </dl>
-      <p className={styles.serviceNote}>Okres usługi, okres próbny i adres zmienia wyłącznie Auterva.</p>
-      <div className={styles.serviceActions}><a className={styles.linkButton} href="/admin/czat">Napisz do Autervy</a></div>
-    </section>
+          <div className={styles.serviceRow}>
+            <dt className={styles.serviceLabel}>Strona publiczna</dt>
+            <dd className={styles.serviceValue}>
+              <span className={`${styles.chip} ${visible ? styles.chipOk : styles.chipOff}`}>
+                {visible ? <Check aria-hidden="true" size={20} /> : <CircleSlash aria-hidden="true" size={16} />}{visible ? "Widoczna" : dto.site.state === "PERIOD_EXPIRED" ? "Wyłączona" : "Niewidoczna"}
+              </span>
+              {visible ? null : <span className={styles.serviceDetail}>{siteText[dto.site.state]}</span>}
+            </dd>
+          </div>
+          {/* F03-06: the panel opens only for an active administrator account (archiving ends the session). */}
+          <div className={styles.serviceRow}>
+            <dt className={styles.serviceLabel}>Konto administratora</dt>
+            <dd className={styles.serviceValue}>
+              <span className={`${styles.chip} ${styles.chipOk}`}><Check aria-hidden="true" size={16} />Aktywne</span>
+            </dd>
+          </div>
+          {publicHost ? (
+            <div className={styles.serviceRow}>
+              <dt className={styles.serviceLabel}>Adres publiczny</dt>
+              <dd className={`${styles.serviceValue} ${styles.serviceValueText}`}>
+                {/* PRD 15.8: the address stays readable while the site is off, but there is nothing to open. */}
+                {visible ? <a className={styles.serviceHost} href={`https://${publicHost}/`}>{publicHost}</a>
+                  : <span className={styles.serviceDetail}>{publicHost}</span>}
+              </dd>
+            </div>
+          ) : null}
+        </dl>
+      </section>
+    </div>
   );
 }

@@ -52,7 +52,7 @@ Osobny wariant komponentu jest potrzebny tylko wtedy, gdy zmienia się anatomia 
 | Flota admina | karty rekordów | karty lub tabela uproszczona | pełna tabela |
 | Filtry | przycisk + bottom sheet | panel nad listą | toolbar lub sidebar |
 | Szczegóły pojazdu | jedna kolumna, kontakt przy dolnej krawędzi | dwie sekcje | treść + sticky availability aside |
-| Galeria | jedno duże zdjęcie, przewijane miniatury dopiero gdy mieszczą się bez ścisku | duże zdjęcie + miniatury | mozaika + lightbox |
+| Galeria | jedno duże zdjęcie, przewijane miniatury dopiero gdy mieszczą się bez ścisku | duże zdjęcie + miniatury | duże zdjęcie + miniatury + lightbox (D-68) |
 | Formularz pojazdu | sekcje/akordeony, sticky actions | sekcje i pola w dwóch kolumnach | szeroki formularz + panel statusu |
 | Dialog | pełny/bottom sheet, gdy treść wymaga | 640–720 px | 560–800 px zależnie od wariantu |
 | FilterSheet | bottom sheet, 16 px gutter; pełny zestaw filtrów | opcjonalny prawy drawer 520 px, inset 24 px | ta sama treść i akcje `apply`/`clear`; licznik nie zmienia anatomii |

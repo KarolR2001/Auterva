@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { actionLabel, actionLabels, formatValue, auditQuery, emptyAuditFilters, entityLabels, summarize, warsawDayStartUtc } from "@/modules/audit/view";
 import { auditReadActions, auditReadEntityTypes } from "@/modules/audit/read";
-import { formatAuditTime } from "@/components/audit/audit-log";
+import { formatAuditTime, rangeText } from "@/components/audit/audit-log";
 
 describe("audit view (ADM-17)", () => {
+  it("writes one day as one date and a month range in short form", () => {
+    expect(rangeText("2026-09-18", "2026-09-18")).toBe("18.09.2026");
+    expect(rangeText("2026-09-18", "2026-09-24")).toBe("18–24.09.2026");
+    expect(rangeText("2026-09-18", "2026-10-02")).toBe("18.09.2026–02.10.2026");
+  });
   it("every label key is accepted by the API and every API action has a label", () => {
     for (const key of Object.keys(actionLabels)) expect(auditReadActions).toContain(key);
     for (const key of Object.keys(entityLabels)) expect(auditReadEntityTypes).toContain(key);
