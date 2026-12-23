@@ -11,7 +11,7 @@
 .title:focus { outline: none; }
 .subtitle { margin: 0; font-size: var(--font-size-14); line-height: var(--line-height-20); color: var(--text-secondary); overflow-wrap: anywhere; }
 .headActions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
-.statusChip { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-width: 176px; min-height: 36px; padding: 0 var(--space-4); box-sizing: border-box;
+.statusChip { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: 36px; padding: 0 var(--space-4); box-sizing: border-box;
   font-size: var(--font-size-14); font-weight: var(--font-weight-medium); border: var(--border-width-hairline) dashed var(--border-strong); border-radius: var(--radius-full); }
 .statusChip[data-public] { border-style: solid; }
 .statusDot { width: 6px; height: 6px; border-radius: var(--radius-full); background: currentColor; }

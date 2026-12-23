@@ -122,6 +122,7 @@ describe("#39 kalendarz pojazdu", () => {
     expect(await day(/15 listopada 2026, wolny/)).toBeInTheDocument();
     expect(await day(/11 listopada 2026, wolny/)).toBeInTheDocument();
     expect(screen.getAllByText("Serwis").length).toBeGreaterThan(0);
+    expect(screen.getByText(/Aktywny od 01\.01\.2026, bez daty końca\./)).toBeInTheDocument();
   });
 
   it("ADM-09: typ blokady ma ikonę w dniu, na liście i w legendzie, a numer odniesienia jest osobno", async () => {

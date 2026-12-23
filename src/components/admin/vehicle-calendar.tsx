@@ -447,7 +447,7 @@ export function VehicleCalendar({ context = companyContext, vehicleId, today: in
 
   const name = vehicle?.name?.trim() || "Pojazd bez nazwy";
   const activityText = vehicle ? (vehicle.availableFrom || vehicle.availableTo
-    ? `Aktywny ${vehicle.availableFrom ? `od ${longDate(vehicle.availableFrom)}` : "bez daty początku"}${vehicle.availableTo ? ` do ${longDate(vehicle.availableTo)}` : ", bez daty końca"}.`
+    ? `Aktywny ${vehicle.availableFrom ? `od ${shortDate(vehicle.availableFrom)}` : "bez daty początku"}${vehicle.availableTo ? ` do ${shortDate(vehicle.availableTo)}` : ", bez daty końca"}.`
     : "Aktywność pojazdu nie ma ustawionych dat.") : "";
   const pastWarn = open && panel === "form" && startsInPast(values, today) && (editor.mode === "create" || values.from !== baseline.from || values.to !== baseline.to);
   const dialogBlock = editor.mode === "edit" ? editor.block : null;
