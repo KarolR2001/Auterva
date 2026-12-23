@@ -48,11 +48,12 @@ test("unavailable result shows the nearest term and applies it to the calendar, 
   expect(new URL(window.location.href).searchParams.get("to")).toBe("2026-11-26");
 });
 
-test("without dates the card explains how to choose the term and holds no contact action (PUB-03)", () => {
+test("without dates the card explains how to choose the term and offers a plain inquiry (PUB-03, FLOW-MVP-04/13)", () => {
   render(<AvailabilityPanel {...props} />);
   const card = screen.getByRole("region", { name: "Sprawdź termin" });
   expect(card.textContent).toContain("Wybierz w kalendarzu dzień początku i dzień końca terminu (ten sam dzień dwa razy to jeden dzień). Dostępność jest informacyjna i nie stanowi rezerwacji terminu.");
-  expect(within(card).queryByRole("link")).toBeNull();
+  expect(within(card).getByText("Porozmawiaj o swoim wyjeździe")).toBeTruthy();
+  expect(within(card).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([["Skontaktuj się", "/kontakt/?vehicle=atlas"]]);
   expect(screen.getByTestId("availability-result").textContent).toBe("");
 });
 
