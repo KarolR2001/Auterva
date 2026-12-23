@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -533,5 +533,248 @@ describe("archiwizacja, restore i odblokowanie w karcie (#49)", () => {
     await waitFor(() => expect(ops).toHaveLength(2));
     expect(ops[1].body.expectedOrganizationVersion).toBe(4);
     expect(ops[1].body.eventKey).not.toBe(ops[0].body.eventKey);
+  });
+});
+
+describe("kolejna operacja nie wysyła starej wersji (#487)", () => {
+  const archivedAt = "2026-11-01T10:00:00.000Z";
+  const locked = { visible: false, domainReady: true, unlockRequired: true, requiresPaid: true };
+  type Write = { path: string; version: number };
+  type Reply = PlatformCompany | "error";
+
+  /** Every read of the company waits until the test answers it or its time limit ends; writes answer at once. */
+  function heldReads(writeStatus = 200) {
+    const writes: Write[] = [];
+    const reads: ((reply: Reply) => void)[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url.includes("/domains/")) return Response.json({ aliasHostname: "alfa.oferta.example", domain: null });
+      if (init?.method === "POST" || init?.method === "PATCH") {
+        const body = JSON.parse(String(init.body));
+        writes.push({ path: url.split("/").at(-2)!, version: body.expectedOrganizationVersion ?? body.expectedVersion });
+        return Response.json({}, { status: writeStatus });
+      }
+      if (!url.endsWith(`/api/platform/companies/${ID}/`)) return Response.json({}, { status: 500 });
+      const reply = await new Promise<Reply>((resolve, reject) => {
+        reads.push(resolve);
+        init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+      });
+      return reply === "error" ? Response.json({}, { status: 500 }) : Response.json(reply);
+    });
+    return { writes, reads };
+  }
+  function open(initial: PlatformCompany) {
+    render(
+      <PanelShell area="platform" accessState="allowed" title="Firmy" currentPath="/firmy" onLogout={vi.fn()}>
+        <CompanyCard initial={initial} justSaved={false} />
+      </PanelShell>,
+    );
+    return userEvent.setup();
+  }
+  // `hidden`: an open dialog hides the card behind it from the accessibility tree.
+  const button = (name: string) => screen.getByRole("button", { name, hidden: true });
+  const field = () => screen.getByLabelText("Opłacono do dnia włącznie");
+
+  async function unlock(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(button("Odblokuj stronę publiczną"));
+    await user.click(button("Odblokuj stronę"));
+  }
+  async function savePeriod(user: ReturnType<typeof userEvent.setup>, date: string) {
+    await user.clear(field());
+    await user.type(field(), date);
+    await user.click(button("Zapisz zmiany"));
+  }
+
+  it("operacja w sekcji archiwum blokuje obie sekcje do końca odczytu, a następna wysyła nową wersję", async () => {
+    const { writes, reads } = heldReads();
+    const user = open(company({ publication: locked }));
+    await user.type(field(), "2027-01-31");
+    await unlock(user);
+    await waitFor(() => expect(reads).toHaveLength(1));
+    expect(button("Archiwizuj firmę")).toBeDisabled();
+    expect(button("Zapisz zmiany")).toBeDisabled();
+    expect(within(screen.getByRole("dialog")).getByRole("button", { name: "Zapisywanie…" })).toBeVisible();
+    expect(screen.queryByText(/została odblokowana/)).toBeNull();
+
+    reads[0](company({ organizationVersion: 4 }));
+    expect(await screen.findByText(/Strona publiczna została odblokowana/)).toBeVisible();
+    // The button that opened the dialog is gone: focus goes to the section heading, not to the page body.
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Archiwum i publikacja" })).toHaveFocus());
+    await user.click(button("Archiwizuj firmę"));
+    await user.click(button("Archiwizuj"));
+    await waitFor(() => expect(writes).toEqual([{ path: "public-unlock", version: 3 }, { path: "archive", version: 4 }]));
+  });
+
+  it("po archiwizacji fokus wraca na przycisk, który ją otworzył", async () => {
+    const { reads } = heldReads();
+    const user = open(company());
+    await user.click(button("Archiwizuj firmę"));
+    await user.click(button("Archiwizuj"));
+    await waitFor(() => expect(reads).toHaveLength(1));
+    reads[0](company({ archivedAt, organizationVersion: 4 }));
+    await waitFor(() => expect(button("Przywróć firmę")).toHaveFocus());
+    expect(button("Przywróć firmę")).toBeEnabled();
+  });
+
+  it("zapis okresu blokuje obie sekcje do końca odczytu i zachowuje datę wpisaną w tym czasie", async () => {
+    const { writes, reads } = heldReads();
+    const user = open(company());
+    await savePeriod(user, "2027-01-31");
+    await waitFor(() => expect(reads).toHaveLength(1));
+    expect(button("Zapisywanie")).toBeDisabled();
+    expect(button("Zapisywanie")).toHaveAttribute("aria-busy", "true");
+    expect(button("Archiwizuj firmę")).toBeDisabled();
+    await user.clear(field());
+    await user.type(field(), "2027-02-28");
+
+    reads[0](company({ period: { ...company().period, paidThrough: "2027-01-31", periodVersion: 5 } }));
+    expect(await screen.findByText("Okres usługi został zapisany.")).toBeVisible();
+    expect(field()).toHaveValue("2027-02-28");
+    expect(button("Archiwizuj firmę")).toBeEnabled();
+    await user.click(button("Zapisz zmiany"));
+    await waitFor(() => expect(writes).toEqual([{ path: "period", version: 4 }, { path: "period", version: 5 }]));
+  });
+
+  it("nieudane odświeżenie: zapis potwierdzony, stan oznaczony jako nieaktualny, a ponowny odczyt odblokowuje kartę", async () => {
+    const { writes, reads } = heldReads();
+    const user = open(company({ publication: locked }));
+    await unlock(user);
+    await waitFor(() => expect(reads).toHaveLength(1));
+    reads[0]("error");
+    const section = screen.getByText("Archiwum i publikacja").closest("section")!;
+    expect(await within(section).findByText("Operacja została zapisana.")).toBeVisible();
+    expect(within(section).getByRole("alert")).toHaveTextContent(/Nie udało się odświeżyć danych firmy/);
+    expect(screen.queryByText(/widać rzeczywisty stan/)).toBeNull();
+    expect(screen.queryByText(/w innej sesji/)).toBeNull();
+    expect(button("Archiwizuj firmę")).toBeDisabled();
+    await waitFor(() => expect(within(section).getByRole("heading", { name: "Archiwum i publikacja" })).toHaveFocus());
+
+    await user.click(within(section).getByRole("button", { name: "Odśwież dane firmy" }));
+    await waitFor(() => expect(reads).toHaveLength(2));
+    // Reading again is not saving.
+    expect(within(section).getByRole("button", { name: "Odświeżanie" })).toHaveAttribute("aria-busy", "true");
+    expect(screen.queryByRole("button", { name: "Zapisywanie" })).toBeNull();
+    reads[1]("error");
+    await waitFor(() => expect(within(section).getByRole("button", { name: "Odśwież dane firmy" })).toBeEnabled());
+    await user.click(within(section).getByRole("button", { name: "Odśwież dane firmy" }));
+    await waitFor(() => expect(reads).toHaveLength(3));
+    reads[2](company({ organizationVersion: 4 }));
+    await waitFor(() => expect(button("Archiwizuj firmę")).toBeEnabled());
+    expect(screen.queryByText(/Nie udało się odświeżyć danych firmy/)).toBeNull();
+    await user.click(button("Archiwizuj firmę"));
+    await user.click(button("Archiwizuj"));
+    await waitFor(() => expect(writes.at(-1)).toEqual({ path: "archive", version: 4 }));
+  });
+
+  it("nieudane odświeżenie po zapisie okresu: komunikat podaje zapisaną datę, bez „niezapisanej zmiany”", async () => {
+    const { reads } = heldReads();
+    const user = open(company());
+    await savePeriod(user, "2027-01-31");
+    await waitFor(() => expect(reads).toHaveLength(1));
+    reads[0]("error");
+    expect(await screen.findByText("Okres usługi został zapisany: do 31.01.2027 włącznie.")).toBeVisible();
+    // The field takes the saved date in an effect, just after the message appears.
+    await waitFor(() => expect(screen.queryByText(/Niezapisana zmiana/)).toBeNull());
+    expect(button("Archiwizuj firmę")).toBeDisabled();
+    // The quiet read on window focus is enough to unlock the card.
+    window.dispatchEvent(new Event("focus"));
+    await waitFor(() => expect(reads).toHaveLength(2));
+    reads[1](company({ period: { ...company().period, paidThrough: "2027-01-31", periodVersion: 5 } }));
+    await waitFor(() => expect(button("Archiwizuj firmę")).toBeEnabled());
+    await waitFor(() => expect(field()).toHaveValue("2027-01-31"));
+  });
+
+  it("spóźniony odczyt sprzed operacji nie przywraca starej wersji", async () => {
+    const { writes, reads } = heldReads();
+    const user = open(company({ publication: locked }));
+    window.dispatchEvent(new Event("focus"));
+    await waitFor(() => expect(reads).toHaveLength(1));
+    await unlock(user);
+    await waitFor(() => expect(reads).toHaveLength(2));
+    reads[1](company({ organizationVersion: 4 }));
+    expect(await screen.findByText(/Strona publiczna została odblokowana/)).toBeVisible();
+    reads[0](company({ publication: locked }));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.queryByRole("button", { name: "Odblokuj stronę publiczną" })).toBeNull();
+    await user.click(button("Archiwizuj firmę"));
+    await user.click(button("Archiwizuj"));
+    await waitFor(() => expect(writes.at(-1)).toEqual({ path: "archive", version: 4 }));
+  });
+
+  it("przycisk w dialogu do końca odczytu trzyma fokus i nie wysyła operacji drugi raz ze starą wersją", async () => {
+    const { writes, reads } = heldReads();
+    const user = open(company({ publication: locked }));
+    await unlock(user);
+    await waitFor(() => expect(reads).toHaveLength(1));
+    const confirm = within(screen.getByRole("dialog")).getByRole("button", { name: "Zapisywanie…" });
+    expect(confirm).toHaveAttribute("aria-disabled", "true");
+    expect(confirm).toHaveFocus();
+    // React draws only when act() ends, so this click lands after the operation has ended, on the card not drawn yet.
+    await act(async () => {
+      reads[0](company({ organizationVersion: 4 }));
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(confirm).toBeInTheDocument();
+      confirm.click();
+    });
+    expect(await screen.findByText(/Strona publiczna została odblokowana/)).toBeVisible();
+    expect(writes).toEqual([{ path: "public-unlock", version: 3 }]);
+  });
+
+  it("dwa kliknięcia, zanim karta narysuje blokadę, wysyłają jedną operację", async () => {
+    const { writes, reads } = heldReads();
+    const user = open(company());
+    await user.click(button("Archiwizuj firmę"));
+    const confirm = button("Archiwizuj");
+    await act(async () => {
+      confirm.click();
+      confirm.click();
+    });
+    await waitFor(() => expect(reads).toHaveLength(1));
+    expect(writes).toEqual([{ path: "archive", version: 3 }]);
+  });
+
+  it("odczyt bez odpowiedzi kończy się po 30 s i nie blokuje karty na stałe", async () => {
+    const limits: { ms: number; end: () => void }[] = [];
+    vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+      const controller = new AbortController();
+      limits.push({ ms, end: () => controller.abort(new DOMException("limit", "TimeoutError")) });
+      return controller.signal;
+    });
+    const { reads } = heldReads();
+    const user = open(company());
+    limits.length = 0;
+    await user.click(button("Archiwizuj firmę"));
+    await user.click(button("Archiwizuj"));
+    await waitFor(() => expect(reads).toHaveLength(1));
+    expect(limits.map(({ ms }) => ms)).toEqual([30_000]);
+    limits[0].end();
+    expect(await screen.findByText("Operacja została zapisana.")).toBeVisible();
+    const section = screen.getByText("Archiwum i publikacja").closest("section")!;
+    await waitFor(() => expect(within(section).getByRole("button", { name: "Odśwież dane firmy" })).toBeEnabled());
+  });
+
+  it("odpowiedź zapisu okresu przepadła, a zapis się udał: data wpisana w tym czasie zostaje w polu", async () => {
+    const { writes, reads } = heldReads(503);
+    const user = open(company());
+    await savePeriod(user, "2027-01-31");
+    await waitFor(() => expect(reads).toHaveLength(1));
+    await user.clear(field());
+    await user.type(field(), "2027-02-28");
+    reads[0](company({ period: { ...company().period, paidThrough: "2027-01-31", periodVersion: 5 } }));
+    expect(await screen.findByText(/Zmiana została zapisana/)).toBeVisible();
+    expect(await screen.findByText(/Niezapisana zmiana: okres do 28\.02\.2027/)).toBeVisible();
+    expect(field()).toHaveValue("2027-02-28");
+    await user.click(button("Zapisz zmiany"));
+    await waitFor(() => expect(writes).toEqual([{ path: "period", version: 4 }, { path: "period", version: 5 }]));
+  });
+
+  it("po zapisie okresu przyciskiem fokus trafia na nagłówek sekcji, a nie na stronę", async () => {
+    const { reads } = heldReads();
+    const user = open(company());
+    await savePeriod(user, "2027-01-31");
+    await waitFor(() => expect(reads).toHaveLength(1));
+    reads[0](company({ period: { ...company().period, paidThrough: "2027-01-31", periodVersion: 5 } }));
+    expect(await screen.findByText("Okres usługi został zapisany.")).toBeVisible();
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Okres usługi" })).toHaveFocus());
   });
 });
