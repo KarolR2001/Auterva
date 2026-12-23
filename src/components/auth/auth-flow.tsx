@@ -650,7 +650,7 @@ export function MfaFlow({
         >
           {step === "setup" && (
             <div className={styles.setup}>
-              <p className={styles.intro}>Zeskanuj kod w aplikacji uwierzytelniającej, a następnie wpisz otrzymany kod. To zabezpieczenie będzie potrzebne przy logowaniu.</p>
+              <p className={styles.intro}>Zeskanuj kod w aplikacji uwierzytelniającej, a następnie wpisz otrzymany kod.</p>
               {totpUri && <MfaQr uri={totpUri} />}
               <p className={styles.manualKey}>Nie możesz zeskanować kodu? Wpisz klucz ręcznie:
                 <code className={styles.secret}>{secret.replace(/(.{4})(?=.)/g, "$1 ")}</code>
