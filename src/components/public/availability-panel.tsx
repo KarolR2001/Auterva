@@ -72,7 +72,8 @@ export function AvailabilityPanel({ slug, vehicleName, today, minMonth, maxMonth
   const [month, setMonth] = useState(initial.month);
   const monthRef = useRef(initial.month);
   const [focusDate, setFocusDate] = useState<string | null>(null);
-  const wantFocus = useRef(false);
+  /** The day a key press moves focus to, until the render that shows it. */
+  const wantFocus = useRef<string | null>(null);
   const buttons = useRef(new Map<string, HTMLButtonElement>());
   const [calendar, setCalendar] = useState<Calendar>({ status: "ready", days: initial.days });
   const checks = useRef(createLatest());
@@ -208,7 +209,7 @@ export function AvailabilityPanel({ slug, vehicleName, today, minMonth, maxMonth
     const limit = `${shiftMonth(maxMonth, 1)}-01`;
     if (target >= limit) target = addDays(limit, -1);
     if (target === from) return;
-    wantFocus.current = true; setFocusDate(target);
+    wantFocus.current = target; setFocusDate(target);
     if (target.slice(0, 7) !== month) void loadMonth(target.slice(0, 7));
   }
   function onDayKey(event: React.KeyboardEvent, date: string) {
@@ -246,10 +247,10 @@ export function AvailabilityPanel({ slug, vehicleName, today, minMonth, maxMonth
   const tabStop = focusDate && focusDate.slice(0, 7) === month && focusDate >= today ? focusDate
     : from && from.slice(0, 7) === month && from >= today ? from : firstPick;
   useEffect(() => {
-    if (wantFocus.current && focusDate) {
-      const node = buttons.current.get(focusDate);
-      if (node) { node.focus(); wantFocus.current = false; }
-    }
+    // An effect left over from an earlier render still sees the old day: it must not spend the request (#479).
+    if (!wantFocus.current || focusDate !== wantFocus.current) return;
+    const node = buttons.current.get(focusDate);
+    if (node) { node.focus(); wantFocus.current = null; }
   });
   // A result rendered by the server (shared link, no script before hydration) also needs its alternatives.
   useEffect(() => {

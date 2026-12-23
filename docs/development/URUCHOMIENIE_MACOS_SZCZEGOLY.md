@@ -2,7 +2,7 @@
 
 Prosty skrót do przeklikania (bez testów i bez pracy nad kodem): [URUCHOMIENIE_MACOS](URUCHOMIENIE_MACOS.md).
 
-Instrukcja krok po kroku dla osoby, która po restarcie Maca chce uruchomić Auterva lokalnie: baza, S3, poczta, aplikacja, worker, media-worker i WebSocket. Komendy sprawdzono na macOS (Apple Silicon) z Node 24.20.0, pnpm 12.6.0 i PostgreSQL 18, na bazie portów `44200`. Dokument nie zmienia zakresu ani statusów projektu; szczegóły fixture opisuje [README](../../README.md), odbiór auth [AUTH_QA](AUTH_QA.md), tryb CI [CI](CI.md).
+Instrukcja krok po kroku dla osoby, która po restarcie Maca chce uruchomić Auterva lokalnie: baza, S3, poczta, aplikacja, worker, media-worker i WebSocket. Komendy sprawdzono na macOS (Apple Silicon) z Node 24.20.0, pnpm 12.10.1 i PostgreSQL 18, na bazie portów `44200`. Dokument nie zmienia zakresu ani statusów projektu; szczegóły fixture opisuje [README](../../README.md), odbiór auth [AUTH_QA](AUTH_QA.md), tryb CI [CI](CI.md).
 
 Wszystko działa wyłącznie na `127.0.0.1` i lokalnych danych (`.local/`, ignorowane przez Git). Nie wpisuj tu produkcyjnych danych ani nie publikuj plików `.env`, `.local/fixture-9/secrets.env` i `.local/fixture-9/access.json`.
 
@@ -77,7 +77,7 @@ brew install nvm postgresql@18 colima docker docker-buildx gh gitleaks
    nvm use 24.20.0   # w repozytorium
    node --version    # v24.20.0
    ```
-2. **pnpm 12.6.0** (pole `packageManager`): `corepack enable && corepack prepare pnpm@12.6.0 --activate`; sprawdź `pnpm --version`. (Jeśli pnpm masz już z innego źródła, wystarczy zgodna wersja.)
+2. **pnpm 12.10.1** (pole `packageManager`): `corepack enable && corepack prepare pnpm@12.10.1 --activate`; sprawdź `pnpm --version`. (Jeśli pnpm masz już z innego źródła, wystarczy zgodna wersja.)
 3. **PostgreSQL 18**: po `brew install postgresql@18` dodaj do `~/.zshrc` `export PATH="/opt/homebrew/opt/postgresql@18/bin:$PATH"` (formuła jest „keg-only”; w tej konfiguracji `psql`/`pg_dump` są już w `/opt/homebrew/bin`, ale jeśli `which pg_dump` nic nie zwraca — dopisz PATH). Sprawdź: `psql --version`, `pg_dump --version`, `initdb --version` (18.x). Nie uruchamiaj `brew services start postgresql@18`; fixture tworzy własny klaster w `.local/`.
 4. **colima + docker** (potrzebne do `scripts/ci-local.sh` i budowy obrazów; do samego uruchomienia aplikacji nie): `docker --version`, `docker buildx version`, `colima --version`. Jeśli `docker buildx` nie jest widoczny, wykonaj `brew info docker-buildx` i dodaj wskazaną linię `cliPluginsExtraDirs` do `~/.docker/config.json` (do potwierdzenia na świeżej maszynie).
 5. **gh**: `gh auth login`, `gh auth status` (potrzebne do PR-ów, nie do uruchomienia aplikacji).

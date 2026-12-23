@@ -158,6 +158,56 @@ test("availability panel: calendar range, late answer dropped, error clears resu
   }
 });
 
+// #479: a key pressed right after the month data is painted used to send focus back to the old day and drop the move.
+test("availability calendar: a key pressed as the month data arrives still moves focus to the new day", async ({ baseURL, page }) => {
+  if (!baseURL) throw new Error("Missing trusted ingress URL");
+  const port = Number(new URL(baseURL).port);
+  const db = createPrismaClient(process.env.DATABASE_URL ?? "");
+  const [org, car] = Array.from({ length: 2 }, () => randomUUID());
+  const host = `avail-key-${org}.example.test`;
+  const now = new Date();
+  const slug = `f-${car}`;
+  try {
+    await db.organization.create({ data: { id: org, slug: `avail-key-${org}`, name: "Firma Fokusu E2E", firstAdminRegisteredAt: now } });
+    await db.serviceAccess.create({ data: { organizationId: org, trialGranted: true, trialStartedAt: now, trialEndsAt: new Date(now.getTime() + 336 * 3_600_000) } });
+    await db.siteSettings.create({ data: { organizationId: org, publicName: "Firma Fokusu E2E", phone: "+48 600 000 479" } });
+    await db.hostMapping.create({ data: { hostname: host, organizationId: org, area: "COMPANY_PUBLIC", status: "ACTIVE" } });
+    await db.vehicle.create({ data: { id: car, organizationId: org, status: "PUBLISHED", availableFrom: sqlDate(availabilityToday()), slug, name: "Auto Fokusu" } });
+    let release = () => {};
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    await page.route("**/api/public/vehicles/*/calendar*", async (route) => { await held; await route.continue(); });
+    await page.goto(`http://${host}:${port}/pojazdy/${slug}/`);
+    const focused = page.locator("#kalendarz table button:focus");
+    const month = await page.locator("#calendar-title").textContent();
+    await page.locator("#kalendarz table button[tabindex='0']").focus();
+    for (let step = 0; step < 6 && (await page.locator("#calendar-title").textContent()) === month; step += 1) await page.keyboard.press("ArrowDown");
+    // The next month is shown, its data is still on the way.
+    await expect(page.locator("#calendar-title")).not.toHaveText(month ?? "");
+    await expect(focused).toHaveAttribute("aria-label", /stan nieznany/);
+    const before = await focused.getAttribute("aria-label");
+    // The observer runs right after React paints the data and before its pending effects: the moment of the race.
+    await page.evaluate(() => {
+      const day = document.activeElement as HTMLElement;
+      new MutationObserver((_, observer) => {
+        observer.disconnect();
+        day.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
+      }).observe(day, { attributes: true, attributeFilter: ["aria-label"] });
+    });
+    release();
+    await expect(page.locator("#kalendarz table button[tabindex='0']")).toHaveAttribute("aria-label", /, (dostępny|niedostępny)/);
+    await expect(focused).toHaveCount(1);
+    await expect(focused).toHaveAttribute("tabindex", "0");
+    expect((await focused.getAttribute("aria-label"))?.split(",")[1]).not.toBe(before?.split(",")[1]);
+  } finally {
+    await db.vehicle.deleteMany({ where: { organizationId: org } });
+    await db.hostMapping.deleteMany({ where: { organizationId: org } });
+    await db.siteSettings.deleteMany({ where: { organizationId: org } });
+    await db.serviceAccess.deleteMany({ where: { organizationId: org } });
+    await db.organization.deleteMany({ where: { id: org } });
+    await db.$disconnect();
+  }
+});
+
 test("availability calendar: one Tab stop, arrows move by day and week across months, readable names", async ({ baseURL, page }) => {
   if (!baseURL) throw new Error("Missing trusted ingress URL");
   const port = Number(new URL(baseURL).port);
