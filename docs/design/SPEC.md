@@ -748,7 +748,7 @@ Każdy komponent musi mieć wariant mobilny i desktopowy, jeżeli sposób prezen
 | `DS-AVL-009` | `AdminDayCell` | free, reserved, maintenance, blocked, other, past, inactive, unknown, today, selected | 48 px | 48 px | typ + ikona/label w szczegółach |
 | `DS-AVL-010` | `BlockEvent` | reserved, maintenance, blocked, other × list, bar, bar-day, card | list / card | list / bar | default |
 | `DS-AVL-011` | `BlockTypeBadge` | 4 typy | text+icon | text+icon | prywatny, tylko admin |
-| `DS-AVL-012` | `BlockForm` | create, edit, quick | full-screen sheet | dialog/side panel | valid, conflict, saving, delete confirm |
+| `DS-AVL-012` | `BlockForm` | create, edit, quick (wybór pojazdu, §11.4) | sheet od dołu | dialog 640 px | valid, conflict, version conflict, saving, delete confirm |
 | `DS-AVL-013` | `QuickBlockFlow` (usunięty 29.11.2026 — szybka blokada to okno wyboru pojazdu i `OVR-06`, SPEC 11.4) | 4 kroki, single screen | stepper/one-column | compact dialog | vehicle, dates, type, save |
 | `DS-AVL-014` | `BlockConflictCard` | single, multiple conflicts | stack | panel/table | edit existing, cancel, optional merge |
 | `DS-AVL-015` | `UpcomingBlocksList` | dashboard, vehicle | cards | list/table | empty, loading |
@@ -1174,7 +1174,7 @@ Nie pokazuje komunikatu sukcesu dla niezapisanej operacji i nie tworzy kolejki z
 | `OVR-05` | Lightbox galerii | full-screen | full-screen/modal | zdjęcie / „Zobacz wszystkie” |
 | `OVR-06` | Dodaj blokadę | full-screen sheet | dialog/side drawer | kalendarz, dashboard |
 | `OVR-07` | Edytuj blokadę | full-screen sheet | side drawer/dialog | blokada w kalendarzu |
-| `OVR-08` | Konflikt blokad | dialog/sheet | dialog/inline panel | nieudany zapis zakresu |
+| `OVR-08` | Konflikt blokad | ostrzeżenie w formularzu `OVR-06`/`OVR-07` | ostrzeżenie w formularzu `OVR-06`/`OVR-07` | nieudany zapis zakresu |
 | `OVR-09` | Potwierdzenie publikacji | dialog | dialog | „Opublikuj” |
 | `OVR-10` | Potwierdzenie ukrycia | dialog | dialog | „Ukryj” |
 | `OVR-11` | Potwierdzenie archiwizacji | dialog | dialog | „Archiwizuj” |
@@ -1186,7 +1186,7 @@ Nie pokazuje komunikatu sukcesu dla niezapisanej operacji i nie tworzy kolejki z
 | `OVR-17` | User menu / Więcej | sheet `DS-NAV-010` | dropdown `DS-NAV-010` | przycisk użytkownika w topbarze / „Więcej” w dolnej nawigacji |
 | `OVR-18` | Szczegóły wpisu audytu | sheet | expandable row/dialog | wpis logu |
 | `OVR-19` | Zakończ sesję | dialog | dialog | karta sesji |
-| `OVR-20` | Podgląd SEO | card/sheet | panel | ustawienia SEO |
+| `OVR-20` | Podgląd SEO | karta w treści `ADM-13` | karta w treści `ADM-13` | sekcja „Prezentacja i SEO”; bez osobnej nakładki (decyzja właściciela 9.12.2026), komponent `DS-SET-006` |
 
 ---
 
@@ -1595,7 +1595,7 @@ W produkcie opcje zależą od bieżącego statusu pojazdu: `PUBLISHED` pozwala u
 
 - kalendarz + panel boczny blokad,
 - wybór zakresu otwiera formularz po prawej lub dialog,
-- kliknięcie eventu pokazuje szczegóły i edycję,
+- wybór blokady otwiera od razu edycję (`OVR-07`), bez panelu podglądu,
 - skróty „Dzisiaj” i „Następny miesiąc”.
 
 ### Stany i połączenia
@@ -1611,23 +1611,24 @@ W produkcie opcje zależą od bieżącego statusu pojazdu: `PUBLISHED` pozwala u
 
 ### Desktop
 
-- sticky pierwsza kolumna z pojazdami,
-- sticky header dat,
-- pozioma oś dni lub tygodni,
-- bloki jako pasy,
-- filtry pojazdów/kategorii,
-- kliknięcie komórki lub zakresu otwiera szybki formularz,
-- kliknięcie pojazdu prowadzi do `ADM-09`.
+- pojazdy × dni w zakresie „14 dni” albo „Miesiąc”; w obu zakresach jedna kolumna na dzień (min. 44 px), przewijanie w poziomie,
+- przypięta pierwsza kolumna z pojazdami i nagłówek dat z wyróżnionym dniem dzisiejszym,
+- blokady jako pasy z ikoną typu; pasek dłuższy niż jeden dzień ma też nazwę typu i zakres,
+- dni poza aktywnością pojazdu kropkowane,
+- pasek sterowania: poprzedni/następny zakres, „Dzisiaj”, „14 dni”, „Miesiąc”, filtr „Status pojazdu”,
+- „Szybka blokada” i „Blokada zbiorcza” w nagłówku strony; komórki siatki nie są interaktywne,
+- wybór blokady otwiera ją w `ADM-09`, wybór pojazdu prowadzi do `ADM-09`.
 
 ### Mobile
 
 Pełna macierz nie jest podstawowym widokiem. Ekran pokazuje:
 
-- przełącznik „Według pojazdu / Według daty”,
-- listę pojazdów z najbliższym wolnym/zajętym okresem,
-- rozwijane listy blokad,
-- quick block,
-- link do kalendarza konkretnego pojazdu.
+- ten sam pasek sterowania i te same działania w nagłówku co desktop,
+- karty pojazdów: nazwa, liczba blokad w zakresie i stan dzisiaj („dziś wolny” / „dziś niedostępny”),
+- na karcie wszystkie blokady z zakresu (ikona, typ, daty) jako linki do `ADM-09`,
+- link „Kalendarz” do kalendarza pojazdu (`ADM-09`).
+
+Bez przełącznika „Według pojazdu / Według daty” i bez rozwijanych list (decyzja właściciela 28.11.2026).
 
 ### Stany
 
@@ -1666,7 +1667,7 @@ Ustawienia działają pod jedną trasą z widokami sekcji. Na mobile są to prze
 - liczba wyróżnionych pojazdów,
 - widoczność cen,
 - disclaimer dostępności,
-- podgląd search/social snippet.
+- podgląd wyniku wyszukiwania w treści sekcji (`OVR-20`), bez podglądu social.
 
 ### Treści prawne
 
@@ -2040,7 +2041,7 @@ Cel: zakończenie w kilku krokach bez utraty pełnej walidacji formularza blokad
 2. wybór zakresu przecinającego istniejącą blokadę,
 3. `OVR-06`,
 4. próba zapisu,
-5. `OVR-08`,
+5. `OVR-08` (ostrzeżenie w formularzu),
 6. przejście do istniejącej blokady,
 7. edycja zakresu lub anulowanie,
 8. poprawny zapis.
@@ -2072,7 +2073,7 @@ Każda makieta route-level musi posiadać co najmniej wariant bazowy oraz stany 
 | Success | dostępny termin, kontakt otwarty | zapis/publikacja/usunięcie | `AvailabilityResult`, `Toast` |
 | Unavailable | niedostępny termin | pojazd niedostępny dziś | status + alternatywna akcja |
 | Validation error | niepoprawne daty | błędne pola formularza | inline errors + summary |
-| Domain conflict | nie dotyczy publicznie | nakładające się blokady, slug | `ConflictPanel` |
+| Domain conflict | nie dotyczy publicznie | nakładające się blokady, slug | ostrzeżenie `Alert` w formularzu |
 | Network error | retry bez utraty kontekstu | retry; zapis bez fałszywego sukcesu | `ErrorState`, `OfflineBanner` |
 | Offline | zwykły błąd sieci/odczytu | dedykowany PWA state | `OfflineScreen` |
 | Unauthorized | nie dotyczy | login/session expired | `PermissionState`, `SessionExpiredDialog` |
@@ -2158,7 +2159,7 @@ Główne makiety high-fidelity należy tworzyć dla `M` i `D`. `M-XS`, `T-P`, `T
 | `ADM-06` New vehicle | ✓ | ✓ | initial, validation, uploading |
 | `ADM-07` Edit vehicle | ✓ | ✓ | dirty, published, hidden, archived |
 | `ADM-08` Preview | ✓ | ✓ | draft banner |
-| `ADM-09` Vehicle calendar | ✓ | ✓ | no blocks, selected block, conflict |
+| `ADM-09` Vehicle calendar | ✓ | ✓ | no blocks, loading, saved, deleted |
 | `ADM-10` Fleet calendar | ✓ | ✓ | mobile list, desktop matrix |
 | `ADM-11–14` Settings | ✓ | ✓ | each section, dirty/error/saved |
 | `ADM-15` Account | ✓ | ✓ | password error/success |
@@ -2167,7 +2168,7 @@ Główne makiety high-fidelity należy tworzyć dla `M` i `D`. `M-XS`, `T-P`, `T
 | `ADM-18` Offline | ✓ | ✓ | reconnecting/online restored |
 | `ADM-19–21` System states | ✓ | ✓ | unauthorized, 404, error |
 | `OVR-06/07` Block form | ✓ | ✓ | create/edit/saving |
-| `OVR-08` Conflict | ✓ | ✓ | one/multiple conflict |
+| `OVR-08` Conflict | ✓ | ✓ | ostrzeżenie w formularzu z jednym kolidującym wpisem |
 | `OVR-09–13` Confirms | ✓ component | ✓ component | publish, hide, archive, image, unsaved |
 | `OVR-14` Session expired | ✓ | ✓ | — |
 | `OVR-15/16` PWA | ✓ | ✓ | install/update/dirty |
@@ -2540,8 +2541,8 @@ Dla każdego komponentu w Storybooku lub równoważnej dokumentacji powinny istn
 | `FR-ADM-030`–`FR-ADM-035` | `ADM-06`, `ADM-07`, `ADM-08` | VehicleForm, FormSection, SlugField, ValidationSummary, FormActions, preview banner |
 | `FR-ADM-040`–`FR-ADM-046` | `ADM-06`, `ADM-07`, `OVR-12` | FileDropzone, UploadQueue, ReorderableGallery, ImageAltEditor, CoverMarker, ConfirmDialog |
 | `FR-ADM-050`–`FR-ADM-054` | `ADM-09`, `OVR-06`, `OVR-07` | AdminVehicleCalendar, BlockEvent, BlockForm |
-| `FR-ADM-055` | `OVR-08` | ConflictPanel, BlockConflictCard |
-| `FR-ADM-056` | `ADM-04`, `ADM-09`, `OVR-06` | QuickBlockFlow, mobile sticky action |
+| `FR-ADM-055` | `OVR-06`, `OVR-07`, `OVR-08` | BlockForm (stan conflict), Alert |
+| `FR-ADM-056` | `ADM-04`, `ADM-09`, `ADM-10`, `OVR-06` | Dialog (okno wyboru pojazdu, §11.4), BlockForm, mobile sticky action |
 | `FR-ADM-057` | `ADM-10` | FleetCalendarGrid, FleetCalendarMobileList |
 | `FR-ADM-058` | wszystkie kalendarze po zapisie | Toast, local refresh/loading state |
 | `FR-ADM-060`–`FR-ADM-063` | `ADM-11`–`ADM-14` | CompanyDetailsForm, ContactChannelEditor, PresentationSettingsForm, SEOFields, LegalContentEditor |

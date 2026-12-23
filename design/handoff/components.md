@@ -4733,7 +4733,7 @@ Kontrakt: projekt i kontrakt komponentu; zapis ustawień, generowanie metadanych
 - Variant Set `7cf0d39f-ce5c-80f6-8008-cf2ff7da10a1`, głowa biblioteczna `9425204d-c5c4-807f-8008-b692869fcb3f`. Minimalna macierz ma tylko osie `viewport=mobile|desktop` oraz `state=default|limit`. Długości i treści pól są danymi runtime.
 - Kompozycja używa realnych `DS-FRM-026 FormSection`, dwóch `DS-FRM-001 FormField`, dwóch `DS-FRM-029 CharacterCounter`, `DS-FRM-031 UnsavedIndicator` i jednego `DS-ACT-001 Button`.
 - Stan `limit` zachowuje wartości, pokazuje tekstowy warning dla tytułu oraz tekst i ikonę przekroczenia opisu. Kolor nie jest jedynym nośnikiem stanu.
-- Search/social preview należy do `DS-SET-006 SEOPreview`. `SEOFields` zawiera wyłącznie jawny slot kompozycyjny, więc nie powstaje drugi podgląd.
+- Podgląd wyniku wyszukiwania należy do `DS-SET-006 SEOPreview`. `SEOFields` zawiera wyłącznie jawny slot kompozycyjny, więc nie powstaje drugi podgląd.
 - Statyczny Penpot potwierdza 4/4 kombinacje, brak `variantError`, dozwoloną paletę i brak przepełnień.
 
 ## DS-SET-006 — SEOPreview
@@ -4811,17 +4811,17 @@ Implementacja filtruje `safeDiff` po stronie serwera i nie przyjmuje surowego ob
 
 Kontrakt: projekt i kontrakt komponentu; autoryzacja, transakcja zapisu, wykrywanie konfliktu współbieżnego, audyt i unieważnienie publicznego cache wymagają testów implementacji.
 
-- Variant Set `7cf0d39f-ce5c-80f6-8008-cf2ff7da74b5`, głowa biblioteczna `9425204d-c5c4-807f-8008-b69fc772a86b`, strona `01 — System projektu / sekcja Admin`. Osie to wyłącznie `viewport=mobile|desktop` oraz `scenario=create|edit|quick|saving|conflict|delete-confirm`.
+- Variant Set `7cf0d39f-ce5c-80f6-8008-cf2ff7da74b5`, głowa biblioteczna `9425204d-c5c4-807f-8008-b69fc772a86b`, strona `01 — System projektu / sekcja Admin`. Osie to wyłącznie `viewport=mobile|desktop` oraz `scenario=create|edit|quick|saving|conflict|version-conflict|delete-confirm` (14 wariantów; od 27.11.2026 według `src/components/admin/vehicle-calendar.tsx`).
 - Źródła mobile: create `9425204d-c5c4-807f-8008-b69db1a140b1`, edit `9425204d-c5c4-807f-8008-b69e92469948`, quick `9425204d-c5c4-807f-8008-b69e92501653`, saving `9425204d-c5c4-807f-8008-b69e92593c86`, conflict `9425204d-c5c4-807f-8008-b69e926251f0`, delete-confirm `9425204d-c5c4-807f-8008-b69e926b75f2`.
 - Źródła desktop: create `9425204d-c5c4-807f-8008-b69e5d5ec456`, edit `9425204d-c5c4-807f-8008-b69ea195b4f0`, quick `9425204d-c5c4-807f-8008-b69ea19f42ad`, saving `9425204d-c5c4-807f-8008-b69ea1a89603`, conflict `9425204d-c5c4-807f-8008-b69ea1b22390`, delete-confirm `9425204d-c5c4-807f-8008-b69ea1bbb6d2`.
-- Wspólna anatomia składa realne `DS-FRM-007 Select`, `DS-FRM-014 DateRangeField`, dwa `DS-FRM-001 FormField`, `DS-FBK-001 Alert`, `DS-FRM-031 UnsavedIndicator` oraz `DS-ACT-001 Button`. Mobile ma pełną kolumnę/sheet, desktop układ dialog/side-panel z polami w dwóch kolumnach.
+- Anatomia: okno „Dodaj okres niedostępności” / „Edytuj blokadę” z nazwą pojazdu w opisie, pola „Od” i „Do (włącznie)” obok siebie, „Typ”, „Numer odniesienia (opcjonalnie)”, „Notatka prywatna (opcjonalnie)”; składa `DS-FRM-001 FormField`, `DS-FRM-007 Select`, `DS-FBK-001 Alert` i `DS-ACT-001 Button`. Nie ma pola „Pojazd” ani stałego wskaźnika niezapisanych zmian. Mobile to arkusz od dołu 390 px, desktop okno 640 px.
 - Daty są `LocalDate` w `Europe/Warsaw`, data końcowa jest wliczona, a zakres jednodniowy jest poprawny. Warstwa API zapisuje SQL `DATE` bez konwersji do północy UTC.
 - Typ przyjmuje `RESERVED`, `MAINTENANCE`, `BLOCKED` lub `OTHER`. Typ, `reference` i `internalNote` są prywatne i nie mogą trafiać do publicznego API, HTML ani RSC props. Publiczny widok otrzymuje wyłącznie dostępny albo niedostępny.
-- `create` zapisuje nową blokadę. `edit` pokazuje autora/źródło i czas zmiany, pozwala zapisać lub przejść do osobnego potwierdzenia usunięcia. Każda mutacja wymaga wpisu audytowego.
-- `quick` ukrywa pola opcjonalne i deleguje maksymalnie czterokrokowy przepływ do `DS-AVL-013 QuickBlockFlow`; nie jest jego duplikatem. `conflict` zatrzymuje zapis i posiada slot dla `DS-FBK-019 ConflictPanel`. Oba zależne komponenty pozostają osobnymi pozycjami katalogu.
+- `create` zapisuje nową blokadę. `edit` pozwala zapisać, skopiować blokadę na inne auta (D-48) albo przejść do potwierdzenia usunięcia. Każda mutacja wymaga wpisu audytowego.
+- `quick` to okno wyboru pojazdu w `ADM-10` („Pojazd”, „Dalej” / „Anuluj”); „Dalej” otwiera `ADM-09` ze zwykłym formularzem `create` (SPEC 11.4). `conflict` zatrzymuje zapis i pokazuje w formularzu ostrzeżenie z istniejącym wpisem oraz „Przejdź do istniejącego wpisu” i „Zmień daty”. `version-conflict` to edycja blokady zmienionej w tym czasie przez kogoś innego: ostrzeżenie z aktualnym stanem z serwera i „Wczytaj aktualną wersję”.
 - `saving` wyłącza pola i akcje ponownego zapisu oraz ustawia `aria-busy`; sukces pojawia się dopiero po potwierdzeniu serwera i odświeżeniu danych. `delete-confirm` nie jest domyślnym stanem edycji i wymaga jawnej decyzji.
-- Opcjonalne scalenie konfliktujących zakresów jest future-only i nie jest aktywną akcją MVP. Opuszczenie dirty form deleguje ochronę do `OVR-13`.
-- Poniżej 390 px formularz używa kolumny 288 px, kontrolek 256 px i pionowych akcji. Statycznie sprawdzono 320/430/768/1024/1920 px, 12/12 kombinacji, brak `variantError`, obcych kolorów, automatycznych nazw i overflow.
+- Opcjonalne scalenie konfliktujących zakresów jest future-only i nie jest aktywną akcją MVP. Zamknięcie okna z niezapisanymi danymi pyta w formularzu „Odrzucić wpisane dane?”; opuszczenie strony chroni `OVR-13`.
+- Poniżej 390 px formularz używa kolumny 288 px, kontrolek 256 px i pionowych akcji. Kontrola statyczna 320/430/768/1024/1920 px (12/12 kombinacji) dotyczyła wersji sprzed 27.11.2026.
 
 ```ts
 type BlockType = "RESERVED" | "MAINTENANCE" | "BLOCKED" | "OTHER";
@@ -4834,6 +4834,7 @@ type BlockFormProps = {
     | "quick"
     | "saving"
     | "conflict"
+    | "version-conflict"
     | "delete-confirm";
   vehicleId: string;
   startDate: string; // YYYY-MM-DD, LocalDate
@@ -4885,6 +4886,8 @@ type QuickBlockFlowProps = {
 
 ## DS-FBK-019 — ConflictPanel
 
+> **Stan od 27.11.2026:** aplikacja i plansze OVR-08 pokazują konflikt jako ostrzeżenie w formularzu blokady (`DS-AVL-012 BlockForm scenario=conflict`) z jednym kolidującym wpisem. Osobny panel nie ma odpowiednika w `src/`; punkty poniżej są historyczne.
+
 Kontrakt: projekt i kontrakt komponentu. Wykrywanie konfliktu, blokada współbieżnych zapisów oraz autoryzacja pozostają odpowiedzialnością serwera i wymagają testów implementacji.
 
 - Variant Set `7cf0d39f-ce5c-80f6-8008-cf2ff7da95c1`, głowa biblioteczna `9425204d-c5c4-807f-8008-b6a20bbe51a9`, strona `01 — System projektu / sekcja Admin`. Minimalne osie to wyłącznie `viewport=mobile|desktop` i `conflicts=single|multiple`.
@@ -4916,6 +4919,8 @@ type ConflictPanelProps = {
 ```
 
 ## DS-AVL-014 — BlockConflictCard
+
+> **Stan od 27.11.2026:** używana tylko w `DS-FBK-019 ConflictPanel`, który nie ma odpowiednika w `src/`. Obowiązuje ostrzeżenie w `DS-AVL-012 BlockForm scenario=conflict`; punkty poniżej są historyczne.
 
 Kontrakt: projekt i kontrakt komponentu. Pobranie konfliktu, autoryzacja edycji i ochrona przed zapisem współbieżnym pozostają odpowiedzialnością serwera.
 
@@ -4980,9 +4985,9 @@ Kontrakt: macierz floty dla tabletu i desktopu. Pobranie danych, wirtualizacja, 
 
 Dwie kombinacje według `src/components/admin/fleet-calendar.tsx` (28.11.2026): `week/origin` — 14 dni (5–18 października 2026, kolumny 60 px) i `month/origin` — „1–31 października 2026”, kolumna na każdy dzień 44 px (`minmax(44px, 1fr)`), widoczne dni 1–20 i pasek poziomego przewijania. Warianty `day` i `month/middle` oraz tygodniowe kolumny miesiąca usunięto, bo aplikacja ich nie ma. Każdy wariant ma 1120×688 px, sześć wierszy pojazdów, sticky nagłówek dat, sticky pierwszą kolumnę i podpis z aplikacji: „Wybierz blokadę, aby zobaczyć szczegóły. Kropkowane dni to okres poza aktywnością pojazdu. Dziś: …”.
 
-Każdy wariant składa jedną rzeczywistą instancję `DS-AVL-018 CalendarToolbar` i instancje `DS-AVL-010 BlockEvent layout=bar` / `bar-day` (44 px, wyśrodkowane w wierszu 72 px). W wariancie `day` paski są ukryte — żadna przykładowa blokada nie obejmuje 5 października. Aplikacja ma tylko zakresy „14 dni” i „Miesiąc”, oba z kolumnami dni co najmniej 44 px; warianty `day` i `month` z kolumnami tygodni są rozbieżne (rejestr makiet). Nie powstał osobny komponent wiersza, komórki ani wydarzenia. Typy blokad są prywatne i występują wyłącznie w adminie. Kliknięcie nazwy pojazdu jest kontraktem przejścia do `ADM-09`; komórka lub zakres uruchamia quick block.
+Każdy wariant składa jedną rzeczywistą instancję `DS-AVL-018 CalendarToolbar` i instancje `DS-AVL-010 BlockEvent layout=bar` / `bar-day` (44 px, wyśrodkowane w wierszu 72 px). Komórki dni nie są interaktywne; „Szybka blokada” jest przyciskiem w nagłówku strony (SPEC 11.4). Nie powstał osobny komponent wiersza, komórki ani wydarzenia. Typy blokad są prywatne i występują wyłącznie w adminie. Kliknięcie nazwy pojazdu lub blokady prowadzi do `ADM-09`.
 
-Końcowy render `ADM-10 desktop` używa jednej instancji 1120×616 px. Linie kolumn i wierszy są widoczną częścią macierzy, a nie warstwą zasłoniętą przez nieprzezroczyste wiersze.
+Końcowy render `ADM-10 desktop` używa jednej instancji 1120×688 px. Linie kolumn i wierszy są widoczną częścią macierzy, a nie warstwą zasłoniętą przez nieprzezroczyste wiersze.
 
 Na 320 i 390 px macierz jest jawnie N/A i musi zostać zastąpiona przez `DS-AVL-017 FleetCalendarMobileList`.
 
@@ -4993,8 +4998,7 @@ type FleetCalendarGridProps = {
   visibleRange: { from: LocalDate; to: LocalDate };
   onRangeChange: (range: { from: LocalDate; to: LocalDate }) => void;
   onOpenVehicle: (vehicleId: string) => void;
-  onQuickBlock: (vehicleId: string, range: DateRange) => void;
-  onOpenBlock: (blockId: string) => void;
+  onOpenBlock: (vehicleId: string, blockId: string) => void;
 };
 ```
 

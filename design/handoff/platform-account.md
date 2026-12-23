@@ -27,7 +27,7 @@ Zarządzanie zespołem, drugie konto superadmina, wyłączenie MFA, zaufane urz�
 
 ## Makiety i odbiór
 
-Kanoniczne boardy PLT-10 w pliku Penpota `b564c72c-f31f-81ec-8008-af198a313438`:
+Kanoniczne boardy PLT-10 są od 23.11.2026 w plikach Scenariusze Mobile `e7ca6b81-c0d3-8029-8008-fd63c3e8ce4a` i Scenariusze Desktop `3db45ae8-1dfd-81ce-8008-fd641392cefa`:
 
 | Wariant | Strona scenariusza                     | Board `state=default`                  | Viewport       | Pozycja „Konto” w menu platformy                  |
 | ------- | -------------------------------------- | -------------------------------------- | -------------- | ------------------------------------------------- |

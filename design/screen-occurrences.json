@@ -1,6 +1,6 @@
 {
  "schemaVersion": 1,
- "purpose": "Gdzie w plikach Penpota powtarza się ten sam ekran. Kolumna screen wskazuje ekran kanoniczny z design/traceability.json (items lub platform.screens). Stan prac i reguły: design/REJESTR_MAKIET.md.",
+ "purpose": "Gdzie w plikach Penpota powtarza się ten sam ekran. Kolumna screen wskazuje ekran kanoniczny z design/traceability.json (items lub platform.screens); null oznacza planszę bez ekranu kanonicznego, przy roli „stan” z wyjaśnieniem w note. Stan prac i reguły: design/REJESTR_MAKIET.md.",
  "roles": {
   "kanoniczna": "wzorzec ekranu; najpierw poprawiany",
   "stan": "kopia ekranu kanonicznego w stanie scenariusza; po zmianie wzorca wymaga tej samej poprawki",
@@ -109,31 +109,36 @@
      "id": "4e2ad814-13be-80ec-8008-ccb35bcd1872",
      "name": "FLOW-MVP-09 / M / 02 — Zmiana treści i plików publicznych",
      "role": "stan",
-     "screen": "PLT-03"
+     "screen": null,
+     "note": "Ustawienia firmy → Wygląd publiczny (superadmin); brak planszy kanonicznej i ID w SPEC 8.3"
     },
     {
      "id": "4e2ad814-13be-80ec-8008-ccb60bbf8525",
      "name": "FLOW-MVP-09 / M / 03E — Błąd zapisu i ponowienie",
      "role": "stan",
-     "screen": "PLT-03"
+     "screen": null,
+     "note": "Ustawienia firmy → Wygląd publiczny (superadmin); brak planszy kanonicznej i ID w SPEC 8.3"
     },
     {
      "id": "4e2ad814-13be-80ec-8008-ccb60b5b0fae",
      "name": "FLOW-MVP-09 / M / 02U — Błędny plik logo, dane zachowane",
      "role": "stan",
-     "screen": "PLT-03"
+     "screen": null,
+     "note": "Ustawienia firmy → Wygląd publiczny (superadmin); brak planszy kanonicznej i ID w SPEC 8.3"
     },
     {
      "id": "4e2ad814-13be-80ec-8008-ccb3a3c49322",
      "name": "FLOW-MVP-09 / M / 03 — Zapisane nowe treści publiczne",
      "role": "stan",
-     "screen": "PLT-03"
+     "screen": null,
+     "note": "Ustawienia firmy → Wygląd publiczny (superadmin); brak planszy kanonicznej i ID w SPEC 8.3"
     },
     {
      "id": "4e2ad814-13be-80ec-8008-ccb35b917fe7",
      "name": "FLOW-MVP-09 / M / 01 — Zapisane treści publiczne firmy",
      "role": "stan",
-     "screen": "PLT-03"
+     "screen": null,
+     "note": "Ustawienia firmy → Wygląd publiczny (superadmin); brak planszy kanonicznej i ID w SPEC 8.3"
     },
     {
      "id": "4e2ad814-13be-80ec-8008-ccaacecd969f",
@@ -1251,31 +1256,36 @@
      "id": "4e2ad814-13be-80ec-8008-ccb47ad54924",
      "name": "FLOW-MVP-09 / D / 02 — Zmiana treści i plików publicznych",
      "role": "stan",
-     "screen": "PLT-03"
+     "screen": null,
+     "note": "Ustawienia firmy → Wygląd publiczny (superadmin); brak planszy kanonicznej i ID w SPEC 8.3"
     },
     {
      "id": "4e2ad814-13be-80ec-8008-ccb59a5a37e2",
      "name": "FLOW-MVP-09 / D / 03E — Błąd zapisu i ponowienie",
      "role": "stan",
-     "screen": "PLT-03"
+     "screen": null,
+     "note": "Ustawienia firmy → Wygląd publiczny (superadmin); brak planszy kanonicznej i ID w SPEC 8.3"
     },
     {
      "id": "4e2ad814-13be-80ec-8008-ccb5808238a3",
      "name": "FLOW-MVP-09 / D / 02U — Błędny plik logo, dane zachowane",
      "role": "stan",
-     "screen": "PLT-03"
+     "screen": null,
+     "note": "Ustawienia firmy → Wygląd publiczny (superadmin); brak planszy kanonicznej i ID w SPEC 8.3"
     },
     {
      "id": "4e2ad814-13be-80ec-8008-ccb47b75c2a5",
      "name": "FLOW-MVP-09 / D / 03 — Zapisane nowe treści publiczne",
      "role": "stan",
-     "screen": "PLT-03"
+     "screen": null,
+     "note": "Ustawienia firmy → Wygląd publiczny (superadmin); brak planszy kanonicznej i ID w SPEC 8.3"
     },
     {
      "id": "4e2ad814-13be-80ec-8008-ccb47a87f822",
      "name": "FLOW-MVP-09 / D / 01 — Zapisane treści publiczne firmy",
      "role": "stan",
-     "screen": "PLT-03"
+     "screen": null,
+     "note": "Ustawienia firmy → Wygląd publiczny (superadmin); brak planszy kanonicznej i ID w SPEC 8.3"
     },
     {
      "id": "4e2ad814-13be-80ec-8008-ccadc80b0a41",

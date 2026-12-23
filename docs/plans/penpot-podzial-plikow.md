@@ -1,5 +1,9 @@
 # Plan: podział projektu Penpota na kilka plików ze wspólnymi tokenami
 
+> **Status: wykonany 23–26.11.2026.** Wybrano wariant C, czyli cztery pliki: System (00, 01), Ekrany (02, 03), Scenariusze Mobile (14, 16) i Scenariusze Desktop (15). ID stron i plansz się nie zmieniły; `traceability.json` ma schemat 4 i listę `penpot.files`. System jest od 26.11.2026 biblioteką współdzieloną, a pozostałe pliki przyjmują zmiany przez „Aktualizuj”.
+>
+> Poniżej jest plan sprzed wykonania, zachowany jako uzasadnienie. Nie opisuje bieżącego stanu: opis wariantu A jako zalecanego, kroki i otwarte decyzje są nieaktualne. Zasady pracy i kolejka: [rejestr makiet](../../design/REJESTR_MAKIET.md).
+
 Cel: Penpot MCP przestaje się zawieszać (timeouty odczytu/eksportu, „tab suspended”), a makiety dalej mają jedno źródło tokenów i działające mapowanie `design/traceability.json`.
 
 Numer issue: do nadania przy zakładaniu zadania (jedna rola wykonawcza: Frontend/design; zmianę w Penpocie wykonuje jeden wyznaczony agent).

@@ -22,7 +22,7 @@ Logikę i zakres określa [PRD MVP 3.1](../docs/product/PRD.md), wygląd [SPEC](
 4. Obejrzyj rzeczywisty board i render w 390 oraz 1440 px; sprawdź odpowiadające mu stany i warianty komponentów. Zmiana nazwy nie zmienia ID; brak ID trzeba zgłosić i poprawić na podstawie nowego odczytu, bez zgadywania.
 5. W implementacji stosuj naturalny Flex/Grid i tokeny. Nie kopiuj sztywnych współrzędnych, wysokości fixture, timerów sukcesu, adresów DEMO ani prywatnych danych do publicznego widoku.
 
-Odczyt z 22.10.2026 obejmował 7 stron i 175 komponentów biblioteki w jednym pliku. Po podziale (23.11.2026) komponenty ma tylko System (169; sześć komponentów, których wzorce leżały na stronach ekranów i scenariuszy, jest teraz tylko w kopiach: np. `MfaVerificationForm`, `FeatureCard`). Instancje w plikach Ekrany i Scenariusze są zamrożoną referencją i nie dostają aktualizacji z Systemu; komponenty zmieniaj w Systemie, tokeny importuj do wszystkich plików. Katalog SPEC ma 180 pozycji, w tym aliasy i kompozycje. `16 — Reference / Scenario descriptions` zawiera opisy, nie dodatkowe trasy aplikacji. Biblioteczny fallback `Inter Tight` nie zmienia wymagania użycia Inter Variable w kodzie.
+Odczyt z 22.10.2026 obejmował 7 stron i 175 komponentów biblioteki w jednym pliku. Po podziale (23.11.2026) komponenty ma tylko System. Od 26.11.2026 jest on biblioteką współdzieloną: komponent zmieniasz wyłącznie w Systemie, a Ekrany, Scenariusze Mobile i Scenariusze Desktop przyjmują zmianę przez „Aktualizuj” w panelu bibliotek. Po aktualizacji sprawdź odczytem, czy instancje rzeczywiście dostały nową wersję. Nie odłączaj instancji i nie twórz lokalnych kopii. Tokeny importuj do wszystkich plików. Katalog SPEC ma 180 pozycji, w tym aliasy i kompozycje. `16 — Reference / Scenario descriptions` zawiera opisy, nie dodatkowe trasy aplikacji. Biblioteczny fallback `Inter Tight` nie zmienia wymagania użycia Inter Variable w kodzie.
 
 ## Porównanie FE i QA
 
@@ -34,6 +34,6 @@ Odczyt z 22.10.2026 obejmował 7 stron i 175 komponentów biblioteki w jednym pl
 
 ## Znane ograniczenia mapowania
 
-- `knownGaps.missingBoardReferences` zawiera **7 nieodnalezionych ID** dla OVR-14, OVR-15 i OVR-17. Wymagania wygasłej sesji, instalacji PWA i menu pozostają aktualne; źródła DS-FBK-020, DS-PWA-001 i DS-NAV-011 istnieją na stronie Systemu.
+- `knownGaps.missingBoardReferences` zawiera **9 ID bez planszy**: 7 historycznych dla OVR-14, OVR-15 i OVR-17 oraz 2 dla OVR-20, usunięte 9.12.2026 (podgląd wyszukiwania jest w treści ADM-13). Wymagania wygasłej sesji, instalacji PWA i menu pozostają aktualne; źródła DS-FBK-020, DS-PWA-001 i DS-NAV-011 istnieją na stronie Systemu.
 - Odczyt struktury wykazał **52 puste cele interakcji** na stronach scenariuszy. Przed użyciem prototypu trzeba sprawdzić aktualny cel; nie uznawać pustej akcji za działający przepływ.
 - Prototypy **P-01, P-02 i A-03 są odłożone decyzją właściciela**. Ich wejścia pozostają w indeksie. Pozostałe grafy są referencją projektu, nie wynikiem testów aplikacji.

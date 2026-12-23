@@ -494,7 +494,7 @@ Poniższe punkty są propozycjami do osobnego backlogu, nie obowiązkami MVP:
 
 ## Załącznik A. Dokładne ścieżki w Penpocie
 
-Odczyt MCP: 22.10.2026; ponowny audyt wybranych referencji i interakcji: 23.10.2026. Plik `Nowy plik 2`, ID `b564c72c-f31f-81ec-8008-af198a313438`. Ścieżka oznacza rzeczywistą nazwę strony i boardu, nie proponowany URL aplikacji. ID pozwala odszukać obiekt mimo późniejszej zmiany nazwy.
+Odczyt MCP: 22.10.2026; ponowny audyt wybranych referencji i interakcji: 23.10.2026. Plik `Nowy plik 2`, ID `b564c72c-f31f-81ec-8008-af198a313438`. Od 23.11.2026 strony są w czterech plikach, a podany plik to dziś „Auterva — System” (strony 00 i 01); aktualny plik każdej strony wskazuje `penpot.files` i `penpot.pages[].fileId` w `design/traceability.json`. Ścieżka oznacza rzeczywistą nazwę strony i boardu, nie proponowany URL aplikacji. ID pozwala odszukać obiekt mimo późniejszej zmiany nazwy.
 
 - Potwierdzono 7 stron, 175 komponentów biblioteki, 15 stylów kolorów i 17 stylów typografii.
 - Tokeny: `Primitives` — 94, `Semantic/Light` — 56, `Component` — 24; razem 174 tokeny natywne. Lokalny manifest ma 175; `font.family.sans` jest udokumentowanym wyjątkiem API.
@@ -644,8 +644,8 @@ W obrębie każdej sekcji pełna ścieżka to **nazwa strony → ścieżka board
 | `OVR-18` | mobile | `overlay / OVR-18-mobile-audit-details` | `1e066793-8858-8051-8008-cf445e1a8a60` |
 | `OVR-19` | desktop | `overlay / OVR-19-desktop-end-session` | `1e066793-8858-8051-8008-cf444f10c249` |
 | `OVR-19` | mobile | `overlay / OVR-19-mobile-end-session` | `1e066793-8858-8051-8008-cf443e7400c5` |
-| `OVR-20` | desktop | `overlay / OVR-20-desktop-seo-preview` | `1e066793-8858-8051-8008-cf445e1a8a47` |
-| `OVR-20` | mobile | `overlay / OVR-20-mobile-seo-preview` | `1e066793-8858-8051-8008-cf445e1a8a39` |
+| `OVR-20` (usunięty 9.12.2026) | desktop | `overlay / OVR-20-desktop-seo-preview` | `1e066793-8858-8051-8008-cf445e1a8a47` |
+| `OVR-20` (usunięty 9.12.2026) | mobile | `overlay / OVR-20-mobile-seo-preview` | `1e066793-8858-8051-8008-cf445e1a8a39` |
 | `TEN-04` | desktop | `TEN-04 / Service status / Desktop / state=paid` | `269b07ba-69e5-8066-8008-c84b97fb8699` |
 | `TEN-04` | desktop | `TEN-04 / Service status matrix / Desktop` | `269b07ba-69e5-8066-8008-c84b98294f79` |
 | `TEN-04` | mobile | `TEN-04 / Service status / Mobile / state=paid` | `1e066793-8858-8051-8008-cf3e997ecc13` |
@@ -1111,7 +1111,7 @@ Poniższy indeks obejmuje rzeczywiste boardy nazwane `FLOW-MVP-*` na stronach 14
 | `DS-AVL-009 / AdminDayCell / Variant Set` | `a4abf4c9-2e1f-80fd-8008-aff2244d9b8d` |
 | `DS-AVL-010 / BlockEvent / Variant Set` | `a4abf4c9-2e1f-80fd-8008-aff284d9b0a4` |
 | `DS-AVL-012 / BlockForm` | `9425204d-c5c4-807f-8008-b69fc772a86b` |
-| `DS-AVL-013 / QuickBlockFlow` | `9425204d-c5c4-807f-8008-b6aa574115b9` |
+| `DS-AVL-013 / QuickBlockFlow` (usunięty 29.11.2026) | `9425204d-c5c4-807f-8008-b6aa574115b9` |
 | `DS-AVL-014 / BlockConflictCard` | `9425204d-c5c4-807f-8008-b6b26ff583b2` |
 | `DS-AVL-015 / UpcomingBlocksList` | `92bfc32e-2dd6-801a-8008-be56a08ef429` |
 | `DS-AVL-016 / FleetCalendarGrid` | `92bfc32e-2dd6-801a-8008-be64e9debf8b` |

@@ -29,4 +29,4 @@
 
 - Zachowaj powiązanie wymaganie → ekran/stan → Penpot ID → istniejący kod/test. Alias DS i plansza opisowa nie oznaczają nowego komponentu lub trasy.
 - Porównaj rzeczywistą aplikację z odczytanym boardem i kontraktem; testuj zachowanie według `docs/quality-gates.md`. Status projektu nie jest statusem wdrożenia.
-- Raportuj zmienione pliki/ID, wykonane sprawdzenia i otwarte braki. Nie zmieniaj siedmiu brakujących referencji ani odłożonych prototypów na pozornie potwierdzone.
+- Raportuj zmienione pliki/ID, wykonane sprawdzenia i otwarte braki. Nie zmieniaj dziewięciu brakujących referencji z `knownGaps` (7 historycznych OVR-14/15/17 i 2 usunięte plansze OVR-20) ani odłożonych prototypów na pozornie potwierdzone.

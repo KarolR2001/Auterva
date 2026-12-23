@@ -28,7 +28,7 @@ Makiety są statycznym kontraktem układu i nawigacji. Testy API, rzeczywiste zu
 
 ## Referencje ekranów
 
-Plik Penpota: `b564c72c-f31f-81ec-8008-af198a313438`. Strony scenariuszy: Mobile `fb4e1683-f05f-8095-8008-c755dff0027c`, Desktop `fb4e1683-f05f-8095-8008-c755dff4dae6`. Pary rzeczywistych ID są w `design/traceability.json` → `ACC-07.scenarioStateBoards`:
+Pliki Penpota (od 23.11.2026 scenariusze są w osobnych plikach): Scenariusze Mobile `e7ca6b81-c0d3-8029-8008-fd63c3e8ce4a`, strona `fb4e1683-f05f-8095-8008-c755dff0027c`; Scenariusze Desktop `3db45ae8-1dfd-81ce-8008-fd641392cefa`, strona `fb4e1683-f05f-8095-8008-c755dff4dae6`. Pary rzeczywistych ID są w `design/traceability.json` → `ACC-07.scenarioStateBoards`:
 
 - `recoveryCode`: 07D (wpisanie), 07D1 (niepoprawny lub użyty), 07D2 (sprawdzanie), 07D3 (limit);
 - `recoveryPassword`: 07E, po przyjęciu kodu i przed nowym TOTP;
