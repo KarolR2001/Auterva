@@ -3305,7 +3305,7 @@ type ImageUploaderProps = {
 ```
 
 - Macierz ma 22 warianty: 10 dla `logo` i 12 dla `vehicle`.
-- **`logo`:** empty składa prawdziwy `FileDropzone`; mobile pokazuje dwie równorzędne akcje aparat/pliki, desktop jedną akcję wyboru w polu i dodatkowe drag & drop.
+- **`logo`:** empty składa prawdziwy `FileDropzone`; mobile pokazuje dwie równorzędne akcje aparat/pliki, desktop jedną akcję wyboru w polu. Aplikacja nie obsługuje upuszczania plików (stan 23.12.2026), zgodnie ze SPEC `DS-FRM-023`.
 - **`vehicle`** (od 23.12.2026 według `src/components/admin/vehicle-photos.tsx`): nagłówek „Zdjęcia pojazdu (3 z 30)”, podpowiedź z liczbą wolnych miejsc, „Dodaj zdjęcia” i „Odśwież listę”, wiersze kolejki, lista zdjęć. Szerokość 324 px (mobile) i 526 px (desktop). Na telefonie oba przyciski są w polu z przerywaną ramką.
 - Kolejka i lista to instancje `DS-MED-005` i `DS-MED-006`, więc zmiana wiersza zdjęcia działa we wszystkich stanach.
 - `ready` to lista bez komunikatu, `success` dodaje komunikat „Dodano zdjęcie: przod.jpg”, `progress` pokazuje plik wysyłany i oczekujący, `error` plik do ponowienia i plik odrzucony, `retry` ponowne wysyłanie jednego pliku. Błąd jednego pliku nie zmienia pozostałych.
@@ -5202,7 +5202,7 @@ type GalleryThumbnailProps = {
 
 ## DS-MED-004 — Lightbox
 
-Kontrakt: projekt komponentu. Klawiatura, swipe, focus trap i powrót fokusu wymagają testów implementacji w przeglądarce.
+Kontrakt: projekt komponentu. Klawiatura, focus trap i powrót fokusu wymagają testów implementacji w przeglądarce.
 
 - Variant Set: `efe3ac9b-6991-807f-8008-cf25429dca86`; głowa biblioteczna: `dc32726c-e29a-8032-8008-b6e6f3721f80`.
 - Cztery źródła pokrywają wyłącznie potrzebne kombinacje: mobile/gallery `dc32726c-e29a-8032-8008-b6e68506d08a`, mobile/single `dc32726c-e29a-8032-8008-b6e6bbb8b6c8`, desktop/gallery `dc32726c-e29a-8032-8008-b6e6d0bc57d8` i desktop/single `dc32726c-e29a-8032-8008-b6e6e522e268`.
@@ -5679,7 +5679,7 @@ type LogoUploaderProps = {
 ```
 
 - Dozwolony jest dokładnie jeden plik. Replace nie pokazuje dwóch aktywnych podglądów; poprzednie poprawne logo pozostaje do sukcesu nowego uploadu.
-- Mobile i desktop mają ten sam model; desktop dodaje drag/drop jako skrót.
+- Mobile i desktop mają ten sam model; pliki wybiera się przyciskiem. Aplikacja nie obsługuje upuszczania plików (stan 23.12.2026).
 
 ## DS-SET-008 — AuditFilters
 

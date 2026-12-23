@@ -286,7 +286,7 @@ Katalog aliasu `1e066793-8858-8051-8008-cf32e1096c33` pokazuje realną listę ka
 `DS-MED-010 LogoUploader` ma ten sam single-file model w obu viewportach:
 
 - mobile jest tap-first i pokazuje wybór pliku/aparatu;
-- desktop dodaje drag/drop, ale pozostawia dostępny przycisk wyboru;
+- na desktopie pliki również wybiera się przyciskiem; aplikacja nie obsługuje upuszczania plików (stan 23.12.2026);
 - preview, replace, remove i invalid zachowują tę samą semantykę;
 - poprzednie poprawne logo nie znika podczas błędnej zamiany.
 
