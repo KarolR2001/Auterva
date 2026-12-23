@@ -135,12 +135,17 @@ test("vehicle detail: gallery by mouse and keyboard, availability result, calend
     await expect(page.getByText("<b>pogrubienie</b>", { exact: false })).toBeVisible();
     expect(await page.evaluate(() => (window as unknown as { __xss?: number }).__xss)).toBeUndefined();
     await expect(page.getByRole("heading", { name: "Wyposażenie" })).toBeVisible();
-    await expect(page.getByText("Kuchnia: 2 palniki")).toBeVisible();
+    const chip = page.getByRole("listitem").filter({ hasText: "Kuchnia: 2 palniki" });
+    await expect(chip).toBeVisible();
+    await expect(chip.locator("svg")).toHaveCount(1);
 
     // Availability: a free range, then a blocked one; the reason of the block never appears.
     await page.setViewportSize({ width: 1440, height: 1024 });
+    const start = page.getByText(/^Wybierz w kalendarzu dzień początku i dzień końca terminu/);
+    await expect(start).toBeVisible();
     await pickRange(page, day(1), day(2));
     await expect(page.getByText("Pojazd jest dostępny")).toBeVisible();
+    await expect(start).toHaveCount(0);
     await expect(page.getByTestId("calendar-range")).toHaveText(`Wybrano ${formatRangeCompact(day(1), day(2))} · 2 dni włącznie`);
     await expect(page.getByRole("link", { name: "Skontaktuj się", exact: true }).last())
       .toHaveAttribute("href", `/kontakt/?vehicle=${slug}&from=${day(1)}&to=${day(2)}`);
@@ -148,7 +153,7 @@ test("vehicle detail: gallery by mouse and keyboard, availability result, calend
     await expect(page.getByText("Pojazd nie jest dostępny w całym wybranym terminie")).toBeVisible();
     await expect(page.getByRole("link", { name: "Skontaktuj się po alternatywę" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Zmień termin" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Zobacz dostępne pojazdy", exact: true }))
+    await expect(page.getByRole("link", { name: "Zobacz pojazdy dostępne w tym terminie", exact: true }))
       .toHaveAttribute("href", `/pojazdy/?from=${day(4)}&to=${day(6)}`);
     if (process.env.PUB_SHOTS) {
       for (const [label, width, height] of [["m", 390, 844], ["d", 1440, 1024]] as const) {

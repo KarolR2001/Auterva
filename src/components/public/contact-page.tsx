@@ -1,4 +1,4 @@
-import { CalendarDays, Phone, Star } from "lucide-react";
+import { ArrowRight, CalendarDays, Phone, Star } from "lucide-react";
 
 import { LinkButton, PublicPage, type PublicBrand, type PublicContact } from "./public-chrome";
 import { CopyButton } from "./copy-button";
@@ -74,7 +74,7 @@ export function ContactPage({ contact, brand, header, termsAvailable }: { contac
                   <div className={styles.channelActions}>
                     {channel.preferred
                       ? <LinkButton href={channel.href} variant="inverse" className={styles.channelButton}>{action}</LinkButton>
-                      : <a href={channel.href} className={styles.channelLink}>{action}<span aria-hidden="true">{"\u00a0→"}</span></a>}
+                      : <a href={channel.href} className={styles.channelLink}>{action}<ArrowRight aria-hidden="true" size={16} /></a>}
                     <CopyButton value={channel.value} label={`Kopiuj: ${label} ${channel.value}`} />
                   </div>
                 </li>
@@ -110,7 +110,7 @@ export function ContactPage({ contact, brand, header, termsAvailable }: { contac
                   {/* The full address is read in "Dane firmy"; the overlay repeats it visually only. */}
                   <p className={styles.factLabel} aria-hidden="true">Adres</p>
                   <p className={styles.mapStreet} aria-hidden="true">{place[0]}</p>
-                  {map ? <a href={map} className={styles.mapLink} rel="noopener noreferrer">Otwórz w mapach <span aria-hidden="true">→</span></a> : null}
+                  {map ? <a href={map} className={styles.mapLink} rel="noopener noreferrer">Otwórz w mapach<ArrowRight aria-hidden="true" size={16} /></a> : null}
                 </div>
               </div>
             ) : null}

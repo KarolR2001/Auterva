@@ -1,4 +1,4 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Check } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 
@@ -101,7 +101,7 @@ export default async function VehiclePage({ params, searchParams }: Props) {
               <>
                 <h2 className={styles.detailH2}>Wyposażenie</h2>
                 <ul className={styles.features}>{features.map((feature) => (
-                  <li key={feature.code} className={`${styles.chip} ${styles.featureChip}`}>{feature.value ? `${feature.code}: ${feature.value}` : feature.code}</li>
+                  <li key={feature.code} className={styles.chip}><Check aria-hidden="true" size={16} />{feature.value ? `${feature.code}: ${feature.value}` : feature.code}</li>
                 ))}</ul>
               </>
             ) : null}

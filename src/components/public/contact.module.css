@@ -19,13 +19,13 @@
 .channels { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); margin: 0 0 var(--space-8); padding: 0; list-style: none; }
 .channel { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-5) var(--space-6); border-color: var(--border-default); }
 .channelBody { min-width: 0; }
-/* PUB-04: caps label 12 px, value 24/28 px bold, one sentence and a text link „… →”; „Kopiuj” stays (SPEC 9.4). */
+/* PUB-04: caps label 12 px, value 24/28 px bold, one sentence and a text link with an arrow icon; „Kopiuj” stays (SPEC 9.4). */
 .channelLabel { display: flex; align-items: center; gap: var(--space-1); margin: 0 0 var(--space-3); font-size: var(--font-size-12); line-height: var(--line-height-16);
   font-weight: var(--font-weight-semibold); letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-secondary); }
 .channelValue { margin: 0 0 var(--space-2); font-size: var(--font-size-24); line-height: var(--line-height-32); font-weight: var(--font-weight-bold); overflow-wrap: anywhere; }
 .channelNote { margin: 0; font-size: var(--font-size-16); line-height: var(--line-height-24); color: var(--text-secondary); }
 .channelActions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); }
-.channelLink { display: inline-flex; align-items: center; min-height: var(--touch-target-mobile); color: var(--text-primary); font-size: var(--font-size-16);
+.channelLink { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--touch-target-mobile); color: var(--text-primary); font-size: var(--font-size-16);
   font-weight: var(--font-weight-semibold); text-decoration: none; border-radius: var(--radius-xs); }
 .channelLink:hover { text-decoration: underline; text-underline-offset: 3px; }
 .channelLink:focus-visible, .inlineLink:focus-visible { outline: var(--border-width-active) solid var(--focus-ring); outline-offset: var(--focus-offset); }
@@ -139,7 +139,7 @@
 .mapPin { position: absolute; left: 50%; top: 42%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border: 8px solid var(--surface-inverse); border-radius: 50%; background: var(--surface-default); }
 .mapOverlay { position: relative; display: grid; gap: var(--space-1); max-width: 300px; padding: var(--space-5); border-radius: var(--radius-lg); background: var(--surface-default); }
 .mapStreet { margin: 0; font-size: var(--font-size-20); line-height: var(--line-height-28); font-weight: var(--font-weight-semibold); overflow-wrap: anywhere; }
-.mapLink { justify-self: start; font-size: var(--font-size-14); font-weight: var(--font-weight-semibold); color: var(--text-link); text-decoration: none; }
+.mapLink { display: inline-flex; align-items: center; gap: var(--space-1); justify-self: start; font-size: var(--font-size-14); font-weight: var(--font-weight-semibold); color: var(--text-link); text-decoration: none; }
 .mapLink:hover { text-decoration: underline; }
 @media (min-width: 1024px) {
   .companyGrid { grid-template-columns: minmax(0, 1fr) minmax(0, 600px); gap: var(--space-8); }

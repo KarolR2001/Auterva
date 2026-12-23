@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 
@@ -48,12 +48,24 @@ test("unavailable result shows the nearest term and applies it to the calendar, 
   expect(new URL(window.location.href).searchParams.get("to")).toBe("2026-11-26");
 });
 
+test("without dates the card explains how to choose the term and holds no contact action (PUB-03)", () => {
+  render(<AvailabilityPanel {...props} />);
+  const card = screen.getByRole("region", { name: "Sprawdź termin" });
+  expect(card.textContent).toContain("Wybierz w kalendarzu dzień początku i dzień końca terminu (ten sam dzień dwa razy to jeden dzień). Dostępność jest informacyjna i nie stanowi rezerwacji terminu.");
+  expect(within(card).queryByRole("link")).toBeNull();
+  expect(screen.getByTestId("availability-result").textContent).toBe("");
+});
+
 test("available result never asks for the nearest term", async () => {
   const user = userEvent.setup();
   const fetchMock = stub((url) => (url.endsWith("/check") ? json({ available: true }) : json({ days: [] })));
   render(<AvailabilityPanel {...props} />);
   await pick(user, 20, 22);
   await screen.findByText("Pojazd jest dostępny w wybranym terminie");
+  // DS-AVL-006/007: the company confirms the term, and the result is not a booking.
+  expect(screen.getByText("Dostępność ma charakter informacyjny i wymaga potwierdzenia przez właściciela.")).toBeTruthy();
+  expect(screen.getByText("Informacja o dostępności nie jest rezerwacją terminu.")).toBeTruthy();
+  expect(screen.queryByText(/^Wybierz w kalendarzu dzień początku/)).toBeNull();
   expect(screen.queryByTestId("nearest")).toBeNull();
   expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith("/next"))).toBe(false);
 });
@@ -66,6 +78,13 @@ test("no term within the horizon shows the 180 days message and no apply button"
   expect((await screen.findByTestId("nearest")).textContent).toContain("Brak wolnego terminu w ciągu 180 dni");
   expect(screen.queryByRole("button", { name: "Ustaw ten termin w kalendarzu" })).toBeNull();
   expect(screen.getByText("Pojazd nie jest dostępny w całym wybranym terminie")).toBeTruthy();
+  expect(screen.getByText("Informacja o dostępności nie jest rezerwacją terminu.")).toBeTruthy();
+  // SPEC 7.7: the actions in this order.
+  const card = screen.getByRole("region", { name: "Sprawdź termin" });
+  const actions = within(card).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")]);
+  expect(actions.slice(0, 3)).toEqual([["Zmień termin", "#kalendarz"],
+    ["Zobacz pojazdy dostępne w tym terminie", "/pojazdy/?from=2026-11-20&to=2026-11-22"],
+    ["Skontaktuj się po alternatywę", "/kontakt/?vehicle=atlas&from=2026-11-20&to=2026-11-22"]]);
 });
 
 test.each([[500], [429], [404]])("API status %i omits the section without a false term", async (status) => {
