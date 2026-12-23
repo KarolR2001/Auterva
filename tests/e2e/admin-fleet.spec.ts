@@ -68,13 +68,14 @@ test("fleet list and dashboard: empty states, filters, keyboard order, hide and 
     // Since #39 the block names the vehicle and links to its calendar.
     await expect(page.getByText("Alfa Trzecia")).toBeVisible();
     await expect(page.getByRole("link", { name: "Alfa Trzecia" })).toHaveAttribute("href", /^\/admin\/pojazdy\/[0-9a-f-]{36}\/kalendarz\/$/);
-    await expect(page.getByText("Niedostępny", { exact: true })).toBeVisible();
+    // The block runs today, so the badge may say "dziś"; a coming one says only "Niedostępny".
+    await expect(page.getByText("Niedostępny dziś", { exact: true })).toBeVisible();
     await expect(page.getByText("Opłacono do")).toBeVisible();
 
     // List: rows in public order, statuses with text, availability today as text.
     await page.goto(`${base}/admin/pojazdy/`);
     const table = page.getByRole("table", { name: "Pojazdy" });
-    await expect(table.getByRole("columnheader")).toHaveText(["Pojazd", "Kategoria", "Publikacja", "Dzisiaj", "Ostatnia zmiana", "Akcje"]);
+    await expect(table.getByRole("columnheader")).toHaveText(["Pojazd", "Kategoria", "Publikacja", "Dziś", "Ostatnia zmiana", "Akcje"]);
     const rows = page.locator("tbody tr");
     await expect(rows).toHaveCount(3);
     await expect(page.getByRole("heading", { level: 3 })).toHaveText(["Alfa Pierwsza", "Beta Szkic", "Alfa Trzecia"]);
