@@ -40,7 +40,7 @@ Pola Textarea M mają Flex, padding 12 px i szerokość fill; treść zawija si�
 
 ### Zdjęcia w formularzu
 
-> Opis tej sekcji dotyczy plansz sprzed 23.12.2026. Od tego dnia `VehicleForm` w Systemie ma w sekcji „Zdjęcia” zagnieżdżony `DS-FRM-023 ImageUploader` i to on jest wzorem; plansze FLOW-04 06–12 przejdą na niego w #483.
+> Opis tej sekcji dotyczy plansz sprzed 23.12.2026. Od tego dnia `VehicleForm` w Systemie ma w sekcji „Zdjęcia” zagnieżdżony `DS-FRM-023 ImageUploader` i to on jest wzorem; plansze FLOW-04 06–12 używają go od 23.12.2026.
 
 Pięć nowych par stanów 06/07/08/09/07a korzysta z istniejących wariantów ImageAdminTile (główne, zwykłe, uploading, failed), ResponsiveImage, ProgressBar, InlineMessage oraz Button/IconButton. Nie dodano masterów. DS-FRM-023/DS-MED-006 pozostały referencją zachowania; ich katalogowych boardów nie skopiowano jako kolejnego sztywnego formularza.
 
@@ -3311,7 +3311,7 @@ type ImageUploaderProps = {
 - `ready` to lista bez komunikatu, `success` dodaje komunikat „Dodano zdjęcie: przod.jpg”, `progress` pokazuje plik wysyłany i oczekujący, `error` plik do ponowienia i plik odrzucony, `retry` ponowne wysyłanie jednego pliku. Błąd jednego pliku nie zmienia pozostałych.
 - Liczba wolnych miejsc to 30 minus gotowe zdjęcia i pliki w kolejce; plik z błędem nie zajmuje miejsca.
 - Usunięcie wymaga potwierdzenia. Jedynego zdjęcia głównego opublikowanego pojazdu nie wolno usunąć bez wybrania zamiennika albo cofnięcia publikacji.
-- Error używa ikony i tekstu, więc status nie zależy od koloru. Postęp korzysta z oszczędnego `aria-live`; zmiany zdjęcia głównego i kolejności wymagają komunikatu dla czytnika.
+- Error używa ikony i tekstu, więc status nie zależy od koloru. Postęp jest tekstem przy pliku i nie jest ogłaszany; region `aria-live` obejmuje komunikaty o wyniku. Zmiany zdjęcia głównego i kolejności wymagają komunikatu dla czytnika.
 - Formaty: JPEG, PNG i WebP, do 10 MB, najwyżej 30 zdjęć na pojazd (D-04).
 
 ## DS-FRM-024 — MarkdownEditor
@@ -5210,7 +5210,7 @@ Kontrakt: projekt komponentu. Klawiatura, swipe, focus trap i powrót fokusu wym
 - Od 23.12.2026 komponent wygląda jak okno w `src/components/public/vehicle-gallery.tsx`: jasne tło, licznik „Zdjęcie 1 z 4”, przyciski z ikonami 44 px (poprzednie, następne, zamknij) i zdjęcie bez przycinania. Rozmiar 352×302 px (mobile) i 960×707 px (desktop). `single` nie ma strzałek.
 - Bez miniatur, nazwy pojazdu i podpisu ujęcia (D-69). Nazwę pojazdu ma nazwa dostępna okna, opis ujęcia tekst alternatywny zdjęcia.
 - Penpot używa istniejących osadzonych mediów V02 480w. Implementacja korzysta z manifestu assetów i wariantów AVIF/WebP 480w/960w, poprawnego `sizes` oraz opisów alternatywnych; aktywne zdjęcie nie powinno być ładowane leniwie po otwarciu, pozostałe mogą.
-- Kontrakt klawiatury: `ArrowLeft` poprzednie, `ArrowRight` następne, `Escape` zamknięcie. Swipe ma przyciski jako równoważny fallback. Po zamknięciu fokus wraca do zdjęcia, które otworzyło warstwę.
+- Kontrakt klawiatury: `ArrowLeft` poprzednie, `ArrowRight` następne, `Escape` zamknięcie. Okno w aplikacji nie obsługuje przesuwania palcem; zdjęcia zmieniają przyciski i strzałki. Po zamknięciu fokus wraca do przycisku, który otworzył okno („Powiększ” lub „Zobacz wszystkie zdjęcia”).
 - Audyt czterech źródeł wykazał 4/4 poprawne kombinacje, zero `variantError`, obcych kolorów, nazw automatycznych i widocznego overflow.
 
 ```ts
@@ -5508,7 +5508,7 @@ Kontrakt: jeden wiersz sekcji „Zdjęcia” w formularzu pojazdu: gotowe zdjęc
 | `layout` | `mobile` (324 px), `desktop` (526 px), `legacy` |
 | `state` | `cover`, `regular`, `uploading`, `queued`, `failed`, `rejected` |
 
-- `legacy` to cztery stare kafelki (`cover`, `regular`, `uploading`, `failed`). Zostają tylko do czasu podmiany kopii na planszach (#483), potem trzeba je usunąć.
+- `legacy` to cztery stare kafelki (`cover`, `regular`, `uploading`, `failed`). Nowe plansze ich nie używają; trzeba je usunąć z Systemu, gdy odczyt potwierdzi brak kopii w każdym pliku.
 - `cover` i `regular`: zdjęcie, „Zdjęcie 1 z 3”, pole „Opis alternatywny” (opcjonalne), „Przesuń wyżej”, „Przesuń niżej”, „Usuń”. `regular` ma też „Ustaw jako główne”, `cover` odznakę „Główne” z gwiazdką.
 - `uploading` i `queued`: nazwa i rozmiar pliku, stan z ikoną, pasek postępu albo „Usuń z kolejki”.
 - `failed` można ponowić („Spróbuj ponownie”), `rejected` nie, bo plik ma zły format lub rozmiar.
@@ -5557,7 +5557,7 @@ type ReorderableGalleryProps = {
 };
 ```
 
-- Region ma nazwę „Kolejność zdjęć pojazdu”. Po zmianie polite live region ogłasza nazwę obrazu oraz pozycję „x z y”.
+- Lista ma nazwę „Gotowe zdjęcia pojazdu”. Po zmianie kolejności region `aria-live="polite"` ogłasza „Zdjęcie przesunięto na pozycję 2 z 3.”
 - Kolejność zmieniają przyciski na każdej szerokości. Przeciągania nie ma (D-70).
 
 ## DS-MED-007 — CoverMarker

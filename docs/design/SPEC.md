@@ -652,7 +652,7 @@ Każdy komponent musi mieć wariant mobilny i desktopowy, jeżeli sposób prezen
 | `DS-FRM-020` | `TagInput` | free tags, predefined features | chips + sheet | chips + combobox | duplicate, max, empty |
 | `DS-FRM-021` | `FeaturePicker` | grouped checkboxes, searchable | sheet/accordion | popover/panel | selected count, no results |
 | `DS-FRM-022` | `FileDropzone` | empty, drag-over, upload | tap-first | drag/drop + browse | invalid type, too large, limit, uploading |
-| `DS-FRM-023` | `ImageUploader` | single logo, multiple vehicle | camera/files choice | drag/drop | progress, success, error, retry |
+| `DS-FRM-023` | `ImageUploader` | single logo, multiple vehicle | camera/files choice | wybór plików przyciskiem | progress, ready, success, error, retry |
 | `DS-FRM-024` | `MarkdownEditor` | description, legal content | textarea + preview tab | split editor/preview | dirty, validation, preview |
 | `DS-FRM-025` | `RichDescriptionField` | plain/markdown | accordion section | full section | sanitized preview |
 | `DS-FRM-026` | `FormSection` | card, accordion, plain | accordion optional | card/plain | complete, incomplete, error count |
@@ -1539,7 +1539,7 @@ W produkcie opcje zależą od bieżącego statusu pojazdu: `PUBLISHED` pozwala u
 - lewa/sticky nawigacja sekcji,
 - formularz 8 kolumn + panel statusu 4 kolumny lub pełna szerokość z action bar,
 - pola grupowane w 2–3 kolumny tylko, gdy ich związek jest oczywisty,
-- zdjęcia w reorderable grid,
+- zdjęcia w jednej kolumnie wierszy, kolejność zmieniana przyciskami (D-70),
 - status publikacji i checklist wymagań widoczne obok.
 
 ### Różnice create/edit

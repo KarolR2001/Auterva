@@ -25,8 +25,8 @@
       "path": "docs/design/SPEC.md",
       "role": "current-design-contract",
       "originalSha256": "57f6591f985e33c7ea225f84b9fa2ac298ff852c2843fb1c54994991608b2027",
-      "sha256": "c6fd1d496e063914f2eff08f9e1b424edebcecb15a4c6753c26fa87fb04078d7",
-      "transformation": "Dodano nadrzędny kontrakt 3.1 i DEC-013–020, aktualne strony Penpota, obowiązkowe MFA, granice ustawień i status prototypów; zachowano fundamenty/komponenty i przeniesiono reguły motion/copy bez historycznych wyników QA. Doprecyzowano nawigację panelu firmy w #94 i platformy w #102, a w #107 menu akcji pojazdu ADM-05 (publikacja tylko w formularzu). Od 10.11.2026 (D-44): PUB-03 bez pól Od/Do i stanu „Minął”, termin wybierany tylko w kalendarzu. 27–29.11.2026: tabela komponentów dostępności i §11.4 (szybka blokada) według aplikacji, oznaczone komponenty usunięte z Penpota decyzją właściciela. 23.12.2026: ADM-09, ADM-10, OVR-06–08 i OVR-20 uzgodnione z tymi tabelami i decyzjami; galeria pojazdu na komputerze według D-68, ikona szkicu i pozycja „Pulpit” jak w aplikacji."
+      "sha256": "c04747f103e94a0ba53303518174ef75d5bdfdadda0a3940ab9ddc152671d184",
+      "transformation": "Dodano nadrzędny kontrakt 3.1 i DEC-013–020, aktualne strony Penpota, obowiązkowe MFA, granice ustawień i status prototypów; zachowano fundamenty/komponenty i przeniesiono reguły motion/copy bez historycznych wyników QA. Doprecyzowano nawigację panelu firmy w #94 i platformy w #102, a w #107 menu akcji pojazdu ADM-05 (publikacja tylko w formularzu). Od 10.11.2026 (D-44): PUB-03 bez pól Od/Do i stanu „Minął”, termin wybierany tylko w kalendarzu. 27–29.11.2026: tabela komponentów dostępności i §11.4 (szybka blokada) według aplikacji, oznaczone komponenty usunięte z Penpota decyzją właściciela. 23.12.2026: ADM-09, ADM-10, OVR-06–08 i OVR-20 uzgodnione z tymi tabelami i decyzjami; galeria pojazdu na komputerze według D-68, pełny ekran galerii według D-69, kolejność zdjęć przyciskami według D-70, ikona szkicu i pozycja „Pulpit” jak w aplikacji."
     }
   ],
   "derivedDocuments": [

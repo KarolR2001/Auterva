@@ -7998,7 +7998,7 @@
       ],
       "originalPriority": "UNSPECIFIED",
       "variantsSpec": "single logo, multiple vehicle",
-      "statesSpec": "progress, success, error, retry",
+      "statesSpec": "progress, ready, success, error, retry",
       "penpot": {
         "pageId": "a4abf4c9-2e1f-80fd-8008-afc9717972ba",
         "boardIds": [
@@ -8008,7 +8008,7 @@
       },
       "viewports": {
         "mobile": "camera/files choice",
-        "desktop": "drag/drop"
+        "desktop": "wybór plików przyciskiem"
       },
       "contractRef": "design/handoff/components.md#ds-frm-023--imageuploader"
     },
