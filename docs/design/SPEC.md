@@ -725,9 +725,9 @@ Każdy komponent musi mieć wariant mobilny i desktopowy, jeżeli sposób prezen
 | `DS-MED-001` | `ResponsiveImage` | vehicle, logo, decorative | właściwe `sizes` | właściwe `sizes` | loading, error, fallback |
 | `DS-MED-002` | `VehicleGallery` | carousel, large photo + thumbnails (D-68) | carousel swipe | large photo + thumbnails | 1 image, many images, loading |
 | `DS-MED-003` | `GalleryThumbnail` | default, selected | horizontal scroll | vertical/horizontal list | selected, focus |
-| `DS-MED-004` | `Lightbox` | image, gallery | full-screen | modal/full-screen | keyboard, swipe, zoom optional |
-| `DS-MED-005` | `ImageAdminTile` | cover, regular, uploading, failed | 2 kolumny | 3–5 kolumn | drag handle, alt edit, delete |
-| `DS-MED-006` | `ReorderableGallery` | drag/drop, keyboard reorder | buttons „w górę/w dół” | drag/drop + keyboard | saving order, conflict |
+| `DS-MED-004` | `Lightbox` | image, gallery | okno na szerokość ekranu | modal | counter, keyboard; bez miniatur (D-69) |
+| `DS-MED-005` | `ImageAdminTile` | cover, regular, uploading, queued, failed, rejected | wiersz: zdjęcie nad treścią | wiersz: miniatura obok treści | alt edit, przyciski kolejności, delete (D-70) |
+| `DS-MED-006` | `ReorderableGallery` | jedna kolumna wierszy | „Przesuń wyżej / niżej” | „Przesuń wyżej / niżej” | saving order, conflict; bez przeciągania (D-70) |
 | `DS-MED-007` | `CoverMarker` | badge + radio/action | visible | visible | dokładnie jedno zdjęcie główne |
 | `DS-MED-008` | `UploadQueue` | files, progress, errors | stack | list/grid | retry, cancel, completed |
 | `DS-MED-009` | `ImageAltEditor` | inline, dialog | sheet | inline/dialog | required, suggested, custom |
@@ -934,7 +934,7 @@ Każdy komponent musi mieć wariant mobilny i desktopowy, jeżeli sposób prezen
 
 - jedno duże zdjęcie, pod nim licznik ze strzałkami i rząd miniatur (D-68),
 - przycisk „Zobacz wszystkie zdjęcia”,
-- lightbox z klawiaturą, licznikiem i miniaturami,
+- lightbox z klawiaturą i licznikiem, bez miniatur (D-69),
 - lazy loading zdjęć poza pierwszym ekranem.
 
 ### 7.6. `DS-AVL-001 AvailabilityChecker`
@@ -1170,7 +1170,7 @@ Nie pokazuje komunikatu sukcesu dla niezapisanej operacji i nie tworzy kolejki z
 | `OVR-02` | Filtry pojazdów | bottom sheet | toolbar/sidebar | „Filtry” |
 | `OVR-03` | Wybór zakresu dat | full-screen sheet | popover/dialog | pole dat |
 | `OVR-04` | Kontakt | bottom sheet | dialog/popover | „Skontaktuj się” |
-| `OVR-05` | Lightbox galerii | full-screen | full-screen/modal | zdjęcie / „Zobacz wszystkie” |
+| `OVR-05` | Lightbox galerii (D-69) | okno na szerokość ekranu | modal | zdjęcie / „Zobacz wszystkie” |
 | `OVR-06` | Dodaj blokadę | sheet od dołu | dialog 640 px | kalendarz, dashboard |
 | `OVR-07` | Edytuj blokadę | sheet od dołu | dialog 640 px | blokada w kalendarzu |
 | `OVR-08` | Konflikt blokad | ostrzeżenie w formularzu `OVR-06`/`OVR-07` | ostrzeżenie w formularzu `OVR-06`/`OVR-07` | nieudany zapis zakresu |
@@ -2659,7 +2659,7 @@ Aktualny rejestr otwartych decyzji D znajduje się w [wymaganiach](../WYMAGANIA_
 | 12 | Maksymalna liczba zdjęć pojazdu | do ustalenia; projekt kolejki powinien obsłużyć min. 12 | upload i galeria |
 | 13 | Zdjęcie hero | użycie wyróżnionego pojazdu lub assetu marki | `PUB-01` |
 | 14 | Czy klient może przełączać grid/list? | domyślnie nie w MVP; jeden zoptymalizowany widok | `PUB-02` |
-| 15 | Czy administrator może zmieniać kolejność drag & drop? | tak, z alternatywą klawiaturową | lista i media |
+| 15 | Czy administrator może zmieniać kolejność drag & drop? | lista pojazdów: tak, z alternatywą klawiaturową; zdjęcia: tylko przyciski (D-70) | lista i media |
 
 ### 19.1. Decyzje, które nie blokują low-fidelity
 
@@ -2867,7 +2867,7 @@ focusu i stan końcowy są identyczne.
 - Usunięcie zdjęcia wskazuje zdjęcie i pojazd. Jednego głównego zdjęcia opublikowanego pojazdu nie usuwać bez zamiennika lub ukrycia auta; komunikat: „To zdjęcie główne. Najpierw wybierz inne zdjęcie główne albo ukryj pojazd.”
 - Zakończenie sesji wskazuje urządzenie i wyjaśnia, że bieżąca sesja pozostaje aktywna. Wylogowanie bieżącego urządzenia pozostaje osobną akcją.
 - Szczegóły audytu pokazują bezpieczne przed/po i aktora, bez surowej encji, pełnego IP, sekretów, tokenów, prywatnych notatek i pełnego czatu.
-- Lightbox pokazuje nazwę pojazdu, podpis ujęcia i licznik. Przy jednym zdjęciu brak nieaktywnych akcji poprzednie/następne. Alt opisuje pojazd i ujęcie, nie powtarza licznika.
+- Lightbox pokazuje licznik, a nazwę pojazdu ma w nazwie dostępnej okna (D-69). Przy jednym zdjęciu brak nieaktywnych akcji poprzednie/następne. Alt opisuje pojazd i ujęcie, nie powtarza licznika.
 - Dialog destrukcyjny ma bezpieczne „Anuluj” z początkowym fokusem. Escape działa jak anulowanie, gdy dopuszcza to kontrakt; nie odsłania prywatnego widoku po utracie sesji. Po zamknięciu fokus wraca do wyzwalacza.
 - W trakcie zapisu akcje uniemożliwiają wielokrotne wykonanie; błąd pozostawia dialog i kontekst, bez fałszywego sukcesu. Pole i komunikat używają powiązań dostępnościowych.
 - Runtime sprawdza szybkie open/close, przerwanie animacji, wiele zmian miesiąca, konkurujące zapytania, błąd uploadu, reduced motion, powrót fokusu i utratę sieci przy dirty form. Makieta nie zalicza tych testów.

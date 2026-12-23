@@ -5208,7 +5208,7 @@ Kontrakt: projekt komponentu. Klawiatura, swipe, focus trap i powrót fokusu wym
 - Cztery źródła pokrywają wyłącznie potrzebne kombinacje: mobile/gallery `dc32726c-e29a-8032-8008-b6e68506d08a`, mobile/single `dc32726c-e29a-8032-8008-b6e6bbb8b6c8`, desktop/gallery `dc32726c-e29a-8032-8008-b6e6d0bc57d8` i desktop/single `dc32726c-e29a-8032-8008-b6e6e522e268`.
 - Osie to `viewport=mobile|desktop` i `mode=gallery|single`. Nie powstały warianty per zdjęcie ani oś zoom; zoom jest opcjonalny w SPEC i pozostaje poza MVP.
 - Od 23.12.2026 komponent wygląda jak okno w `src/components/public/vehicle-gallery.tsx`: jasne tło, licznik „Zdjęcie 1 z 4”, przyciski z ikonami 44 px (poprzednie, następne, zamknij) i zdjęcie bez przycinania. Rozmiar 352×302 px (mobile) i 960×707 px (desktop). `single` nie ma strzałek.
-- **Do decyzji:** SPEC 7.5 wymaga w tym oknie miniatur, a opis OVR-05 w SPEC także nazwy pojazdu i podpisu ujęcia. Aplikacja ich nie ma, komponent również.
+- Bez miniatur, nazwy pojazdu i podpisu ujęcia (D-69). Nazwę pojazdu ma nazwa dostępna okna, opis ujęcia tekst alternatywny zdjęcia.
 - Penpot używa istniejących osadzonych mediów V02 480w. Implementacja korzysta z manifestu assetów i wariantów AVIF/WebP 480w/960w, poprawnego `sizes` oraz opisów alternatywnych; aktywne zdjęcie nie powinno być ładowane leniwie po otwarciu, pozostałe mogą.
 - Kontrakt klawiatury: `ArrowLeft` poprzednie, `ArrowRight` następne, `Escape` zamknięcie. Swipe ma przyciski jako równoważny fallback. Po zamknięciu fokus wraca do zdjęcia, które otworzyło warstwę.
 - Audyt czterech źródeł wykazał 4/4 poprawne kombinacje, zero `variantError`, obcych kolorów, nazw automatycznych i widocznego overflow.
@@ -5512,7 +5512,7 @@ Kontrakt: jeden wiersz sekcji „Zdjęcia” w formularzu pojazdu: gotowe zdjęc
 - `cover` i `regular`: zdjęcie, „Zdjęcie 1 z 3”, pole „Opis alternatywny” (opcjonalne), „Przesuń wyżej”, „Przesuń niżej”, „Usuń”. `regular` ma też „Ustaw jako główne”, `cover` odznakę „Główne” z gwiazdką.
 - `uploading` i `queued`: nazwa i rozmiar pliku, stan z ikoną, pasek postępu albo „Usuń z kolejki”.
 - `failed` można ponowić („Spróbuj ponownie”), `rejected` nie, bo plik ma zły format lub rozmiar.
-- Kolejność zmieniają przyciski, które działają też z klawiatury. Pierwsze zdjęcie nie ma aktywnego „wyżej”, ostatnie „niżej”. Bez uchwytu do przeciągania.
+- Kolejność zmieniają przyciski, które działają też z klawiatury. Pierwsze zdjęcie nie ma aktywnego „wyżej”, ostatnie „niżej”. Bez uchwytu do przeciągania (D-70).
 - Przyciski mają dziś 40–42 px wysokości, jak w aplikacji; na telefonie mają urosnąć do 44 px w kodzie i w komponencie (#489).
 
 ```ts
@@ -5558,7 +5558,7 @@ type ReorderableGalleryProps = {
 ```
 
 - Region ma nazwę „Kolejność zdjęć pojazdu”. Po zmianie polite live region ogłasza nazwę obrazu oraz pozycję „x z y”.
-- Kolejność zmieniają przyciski na każdej szerokości. Przeciągania nie ma.
+- Kolejność zmieniają przyciski na każdej szerokości. Przeciągania nie ma (D-70).
 
 ## DS-MED-007 — CoverMarker
 

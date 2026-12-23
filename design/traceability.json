@@ -8907,7 +8907,7 @@
       ],
       "originalPriority": "UNSPECIFIED",
       "variantsSpec": "image, gallery",
-      "statesSpec": "keyboard, swipe, zoom optional",
+      "statesSpec": "counter, keyboard; bez miniatur (D-69)",
       "penpot": {
         "pageId": "a4abf4c9-2e1f-80fd-8008-afc9717972ba",
         "boardIds": [
@@ -8925,8 +8925,8 @@
         "demo-v02-interior"
       ],
       "viewports": {
-        "mobile": "full-screen",
-        "desktop": "modal/full-screen"
+        "mobile": "okno na szerokość ekranu",
+        "desktop": "modal"
       },
       "contractRef": "design/handoff/components.md#ds-med-004--lightbox"
     },
@@ -8949,8 +8949,8 @@
         "FR-ADM-046"
       ],
       "originalPriority": "UNSPECIFIED",
-      "variantsSpec": "cover, regular, uploading, failed",
-      "statesSpec": "drag handle, alt edit, delete",
+      "variantsSpec": "cover, regular, uploading, queued, failed, rejected",
+      "statesSpec": "alt edit, przyciski kolejności, delete (D-70)",
       "penpot": {
         "pageId": "a4abf4c9-2e1f-80fd-8008-afc9717972ba",
         "boardIds": [
@@ -8964,8 +8964,8 @@
         "demo-v02-front-3q"
       ],
       "viewports": {
-        "mobile": "2 kolumny",
-        "desktop": "3–5 kolumn"
+        "mobile": "wiersz: zdjęcie nad treścią",
+        "desktop": "wiersz: miniatura obok treści"
       },
       "contractRef": "design/handoff/components.md#ds-med-005--imageadmintile"
     },
@@ -8988,8 +8988,8 @@
         "FR-ADM-046"
       ],
       "originalPriority": "UNSPECIFIED",
-      "variantsSpec": "drag/drop, keyboard reorder",
-      "statesSpec": "saving order, conflict",
+      "variantsSpec": "jedna kolumna wierszy",
+      "statesSpec": "saving order, conflict; bez przeciągania (D-70)",
       "penpot": {
         "pageId": "a4abf4c9-2e1f-80fd-8008-afc9717972ba",
         "boardIds": [
@@ -9003,8 +9003,8 @@
         "demo-v02-front-3q"
       ],
       "viewports": {
-        "mobile": "buttons „w górę/w dół”",
-        "desktop": "drag/drop + keyboard"
+        "mobile": "„Przesuń wyżej / niżej”",
+        "desktop": "„Przesuń wyżej / niżej”"
       },
       "contractRef": "design/handoff/components.md#ds-med-006--reorderablegallery"
     },
