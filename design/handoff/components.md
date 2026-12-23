@@ -2419,15 +2419,19 @@ type CalendarLegendProps = {
 
 | Oś | Wartości w katalogu |
 |---|---|
-| `state` | `available`, `unavailable`, `invalid`, `stale` |
+| `state` | `available`, `unavailable`, `unavailable-nearest`, `unavailable-none`, `no-dates`, `invalid`, `stale` |
 | `viewport` | `desktop`, `mobile` |
 | `actions` | `primary`, `alternative`, `repair`, `retry` |
 
-Każdy z czterech stanów istnieje w mobile i desktop. Status zawsze łączy znak, tekst i obramowanie. Wszystkie warianty zawierają disclaimer, że wynik nie jest rezerwacją.
+- `unavailable-nearest`: wynik niedostępny z podpowiedzią „Najbliższy wolny termin” i przyciskiem „Ustaw ten termin w kalendarzu” (D-32).
+- `unavailable-none`: wynik niedostępny, gdy w sprawdzanym okresie nie ma wolnego terminu.
+- `no-dates`: karta przed wyborem dat z częścią „Porozmawiaj o swoim wyjeździe”, przyciskiem „Skontaktuj się” i uwagą, że zapytanie nie jest rezerwacją. Bez przycisku „Wybierz termin”: daty wybiera się w kalendarzu na tej samej stronie.
+
+Każdy stan istnieje w mobile i desktop. Status zawsze łączy znak, tekst i obramowanie. Wszystkie warianty zawierają disclaimer, że wynik nie jest rezerwacją.
 
 ```ts
 type AvailabilityResultProps = {
-  state: "available" | "unavailable" | "invalid" | "stale";
+  state: "available" | "unavailable" | "unavailable-nearest" | "unavailable-none" | "no-dates" | "invalid" | "stale";
   vehicleName?: string;
   rangeLabel?: string;
   onContact?: () => void;
@@ -5508,12 +5512,12 @@ Kontrakt: jeden wiersz sekcji „Zdjęcia” w formularzu pojazdu: gotowe zdjęc
 | `layout` | `mobile` (324 px), `desktop` (526 px), `legacy` |
 | `state` | `cover`, `regular`, `uploading`, `queued`, `failed`, `rejected` |
 
-- `legacy` to cztery stare kafelki (`cover`, `regular`, `uploading`, `failed`). Nowe plansze ich nie używają; trzeba je usunąć z Systemu, gdy odczyt potwierdzi brak kopii w każdym pliku.
+- `legacy` to cztery stare kafelki (`cover`, `regular`, `uploading`, `failed`). Nowe plansze ich nie używają. W Ekranach i scenariuszach kopii nie ma, ale w Systemie używa ich 14 wystąpień na planszach wzorców (siatki 320, 390 i 1024 px, `CoverMarker`). Można je usunąć dopiero po przebudowie tych plansz.
 - `cover` i `regular`: zdjęcie, „Zdjęcie 1 z 3”, pole „Opis alternatywny” (opcjonalne), „Przesuń wyżej”, „Przesuń niżej”, „Usuń”. `regular` ma też „Ustaw jako główne”, `cover` odznakę „Główne” z gwiazdką.
 - `uploading` i `queued`: nazwa i rozmiar pliku, stan z ikoną, pasek postępu albo „Usuń z kolejki”.
 - `failed` można ponowić („Spróbuj ponownie”), `rejected` nie, bo plik ma zły format lub rozmiar.
 - Kolejność zmieniają przyciski, które działają też z klawiatury. Pierwsze zdjęcie nie ma aktywnego „wyżej”, ostatnie „niżej”. Bez uchwytu do przeciągania (D-70).
-- Przyciski mają dziś 40–42 px wysokości, jak w aplikacji; na telefonie mają urosnąć do 44 px w kodzie i w komponencie (#489).
+- Przyciski mają na telefonie (poniżej 768 px) co najmniej 44 px wysokości, a od 768 px 40 px, tak samo w aplikacji i w komponencie (#489).
 
 ```ts
 type ImageAdminTileProps = {
