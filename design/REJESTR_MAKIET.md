@@ -52,7 +52,7 @@ Kolumna **Aplikacja**: `#472` i `#474` to otwarte PR. Tych zmian nie ma w `main`
 | Komponenty wzorców w pliku **System** (jedyne źródło, biblioteka współdzielona od 26.11) | `AdminTopbar` (viewport × status × role: firma online/offline/update, superadmin „SA”; desktop „Panel / {tytuł}”, mobile sam tytuł; bez wyszukiwarki), `AdminBottomNavigation` (active × notification × role: Start/Pojazdy/Czat/Więcej, Firmy/Wiadomości/Więcej, kropka), `AdminSidebar` (role × active: Pulpit, Pojazdy, Czat z Autervą, Ustawienia, Konto / Firmy, Wiadomości, Konto), `PageHeader` (tytuł 32/700 mobile, 40/600 desktop, opis 14). Wzór: `src/components/panel/panel-shell.tsx`, `panel.module.css`, `ui/page-header.module.css`. Plansze używają tylko instancji z biblioteki System; tytuł to nadpisanie `Topbar / Title`. | strona 03: **tak, 27.11** (100 `AdminTopbar`, 51 `AdminBottomNavigation`, 51 `AdminSidebar` zamiast odłączonych kopii, 2 `PageHeader`); strona 02: **tak, 27.11** (70 `PublicHeader`/`PublicFooter` strony firmy + 2 w „Hero” PUB-01; nazwa firmy, telefon i stopka prawna zachowane; na desktopie margines nagłówka nadpisany do 120 px, a przy planszach 1320 px do 60 px, czyli do krawędzi treści). Prototyp P-01 (odłożony) bez zmian | **tak, 27.11** (97 `AdminTopbar`, 93 `AdminBottomNavigation`; lokalne wzorce i plansza `00 — Wzorce mobilne` usunięte) | **tak, 27.11** (91 `AdminTopbar`, 106 `AdminSidebar`, 62 `PageHeader` z zachowanymi tekstami; nagłówek dodany na 7 planszach superadmina) | n/d |
 | Nagłówek mobilny panelu firmy | Po lewej tytuł strony (16/600). Po prawej chip „● Online” (offline: ikona WifiOff, „Offline”, ramka 2 px) i awatar 40 px z ikoną CircleUserRound zamiast inicjałów. Linia tylko na dole. Wzorcem jest aplikacja (`panel-shell.tsx`). | tak, 27.11 (instancje System) | tak, 25.11 (97 plansz) | n/d (pasek boczny) | tak |
 | Nagłówek mobilny superadmina | Tytuł strony i awatar „SA”, bez chipa | n/d | tak, 25.11 | „SA” ujednolicone 23.11 | tak, #474 `4b13c72c` (inicjały w CSS, axe) |
-| Tytuł strony panelu (`PageHeader`) | Instancja `PageHeader` z Systemu: okruszki 14 #151515, tytuł 32/700 (M) / 40/600 (D), opis 14 #424242, bez własnego marginesu; na telefonie 16 px pod paskiem (`shellMain` padding 16) | M: **tak, 27.11** dla ADM-10 (8), ADM-11–16, ADM-22 (8) — luźne teksty zastąpione instancją; ADM-09, ADM-17 czekają na decyzję o kopiach; ADM-18–21 to ekrany stanu (bez `PageHeader`, jak w aplikacji) | nie (luźne teksty 32/700) | tak, 27.11 | tak |
+| Tytuł strony panelu (`PageHeader`) | Instancja `PageHeader` z Systemu: okruszki 14 #151515, tytuł 32/700 (M) / 40/600 (D), opis 14 #424242, bez własnego marginesu; na telefonie 16 px pod paskiem (`shellMain` padding 16) | M: **tak, 27.11** dla ADM-10 (8), ADM-11–16, ADM-22 (8) — luźne teksty zastąpione instancją; ADM-09 i ADM-17 według aplikacji od 27–28.11; ADM-18–21 to ekrany stanu (bez `PageHeader`, jak w aplikacji) | nie (luźne teksty 32/700) | tak, 27.11 | tak |
 | Tytuły stron (np. „Flota · Alfa Campers”) | Takie same jak w aplikacji, lista w sekcji 6. Tytuł w nagłówku to tytuł powłoki (`PanelShell title`), np. „Flota firmy”, „Edycja pojazdu”, „Kalendarz pojazdu”, „Dziennik zmian firmy”, nazwa firmy na karcie; tytuł z nazwą firmy jest w PageHeader | nagłówek tak, 27.11; PageHeader **nie** | tak, 25.11 | nagłówek tak, 27.11; PageHeader ? | tak |
 | Dolne menu panelu firmy | Start \| Pojazdy \| Czat \| Więcej; ikony Lucide; aktywna pozycja w ciemnym kafelku; nieprzeczytane jako kropka 8 px przy „Czat”. Aktywna pozycja jak w aplikacji: kalendarz pojazdu i floty → Pojazdy; Dziennik, Status usługi, Ustawienia, Konto → Więcej | tak, 27.11 (instancje System; usunięte zdublowane menu w ADM-09/10 i TEN-11) | tak, 25.11 (95 plansz) | n/d | tak, #472 |
 | Dolne menu superadmina | Firmy \| Wiadomości \| Więcej; także superadmin w kontekście firmy (ADM-22 superadmin-context) | tak, 27.11 (ADM-22) | tak, 25.11 | n/d | tak |
@@ -67,7 +67,7 @@ Kolumna **Aplikacja**: `#472` i `#474` to otwarte PR. Tych zmian nie ma w `main`
 | Logowanie i MFA | Logo do lewej, Flex, margines 16 px, przyciski z ramką jak F02-07A | tak, 23.12 (D: formularze z Systemu; M: 27.11) | tak, 26.11 (20 ekranów) | tak, 23.12 (obejrzane FLOW-02/04, 07 i PLT-08) | tak, #474 `4c19ff8c`, `fbed5c63` (16 px; PLT-08 ze znakiem) |
 | Strona pojazdu (PUB-03): termin | D-44: bez pól „Od/Do”, termin tylko w kalendarzu | tak, 23.12 (galeria: kolejka, punkt 12) | tak, 23.12 | tak, 23.12 (FLOW-05 i FLOW-04/10, 13) | tak |
 | Dane przykładowe | Administratorka „Anna Nowak”; superadmin „SA”; bez prawdziwych nazwisk | tak, 23.11 | tak | tak, 23.11 | tak |
-| Nazwy | Pulpit, Okres próbny, Nazwa w adresie, czas polski, Dodaj blokadę, Dziennik zmian | tak, 23.11 | tak, 23.11 | tak, 23.11 | tak, #472 |
+| Nazwy | Pulpit, Okres próbny (nie „Trial”), Nazwa w adresie (nie „Slug”), czas polski (nie „Europe/Warsaw”), Dziennik zmian. „Dodaj blokadę” na Pulpicie i jako przycisk zapisu w formularzu; w kalendarzu pojazdu „Dodaj okres niedostępności” (SPEC 9.15) | tak, 23.11, poza „czas polski” na ADM-10 (cofnięte 28.11, sekcja 4) | tak, 23.11 | tak, 23.11 | #472 (w `main` jeszcze „Slug”, „Trial” i „Europe/Warsaw”); ADM-09 do zmiany (sekcja 4) |
 
 ## 3. Ekrany: gdzie są i w jakim stanie
 
@@ -75,16 +75,16 @@ Kody wystąpień w Scenariuszach Mobile (`F06-02` = `FLOW-MVP-06 / M / 02`). ID 
 
 | Ekran | Kod aplikacji | Wystąpienia w Sc. Mobile | Makieta | Aplikacja | Otwarte |
 |---|---|---|---|---|---|
-| ADM-01 Logowanie firmy | `auth/auth-flow.tsx` | F02-06, F03-04, F10-05B | Ekrany 23.11; Mobile 26.11 | #472, #474 | nagłówek/siatka Ekranów |
-| ACC-04 Aktywacja | `auth/activation-flow.tsx` | F02-04…05B (6), F03-02, F12-02, F12-02A | Mobile 26.11 | #474 `4c19ff8c` | — |
-| ACC-07 MFA i kody | `auth/auth-flow.tsx` | F02-07…07J1 (17), F03-05; PLT-10 M ×11 | Mobile 26.11 | #474 | Ekrany ? |
-| ADM-04 Pulpit | `admin/dashboard.tsx` | F02-08, F09-06 | Ekrany 23.11; Mobile 26.11 | #472 | nagłówek Ekranów |
-| ADM-05 Lista pojazdów | `admin/vehicle-list.tsx`, `platform/company-fleet.tsx` | F11-03 | Ekrany 23.11; Mobile 26.11 | #472, #474 `9098c87c` | Ekrany: margines 24 px, nagłówek; aplikacja: pasek „Flota firmy” zamiast „Flota · {nazwa}” |
+| ADM-01 Logowanie firmy | `auth/auth-flow.tsx` | F02-06, F03-04, F10-05B | Ekrany 23.12; Mobile 26.11 | #472, #474 | „Zresetuj je →” (sekcja 4) |
+| ACC-04 Aktywacja | `auth/activation-flow.tsx` | F02-04…05B (6), F03-02, F12-02, F12-02A | Sc. Mobile i Sc. Desktop 9.12 (`AccountActivationForm`) | #474 `4c19ff8c` | porównać aplikację z makietą z 9.12 |
+| ACC-07 MFA i kody | `auth/auth-flow.tsx` | F02-07…07J1 (17), F03-05; PLT-10 M ×11 | Mobile 26.11; Ekrany 23.12 | #474 | — |
+| ADM-04 Pulpit | `admin/dashboard.tsx` | F02-08, F09-06 | Ekrany 23.12; Mobile 26.11 | #472 | — |
+| ADM-05 Lista pojazdów | `admin/vehicle-list.tsx`, `platform/company-fleet.tsx` | F11-03 | Ekrany 23.11; Mobile 26.11 | #472, #474 `9098c87c` | — |
 | ADM-06 Dodaj pojazd | `admin/vehicle-form.tsx` | F04-03 | Mobile: F04-03 przebudowany 26.11, układ płaski | #472 (ADM-06, sekcje) | sekcja 4: F04-03 ≠ ADM-06 |
 | ADM-07 Edycja i zdjęcia | `admin/vehicle-form.tsx`, `admin/vehicle-photos.tsx` | F04-04…12 (10), F08-04, F08-05, F11-04, F11-05 | Mobile 26.11 | #472, #474 `ac8007f1` | — |
 | ADM-08 Podgląd pojazdu | brak dla administratora (jest `platform/company-preview.tsx`) | F04-10 | Mobile 26.11 (D-44) | **brak ekranu**; podgląd SA `4ba1611b` | osobne issue |
 | ADM-09 Kalendarz pojazdu | `admin/vehicle-calendar.tsx` | F11-06, F11-07C3, F11-07D2, F11-08 | System, Ekrany, Sc. Mobile i Sc. Desktop 28.11 (`AdminVehicleCalendar`) | #472, #474 `047d320e`, `ee27a485` | aplikacja w #472/#474 według starszej makiety (sekcja 4) |
-| OVR-06/07/08 Blokada | `admin/vehicle-calendar.tsx`, `ui/dialog.tsx`, `admin/fleet-calendar.tsx` (szybka blokada) | F11-07, F11-07C1–C3, F11-07D1 | System `BlockForm` według aplikacji **tak, 27.11** (14 wariantów z `version-conflict`); Ekrany **tak, 27.11** (10 nakładek to instancje `BlockForm`; OVR-08 single/multiple = wariant `conflict`, bo aplikacja pokazuje jeden kolidujący wpis; połączenia prototypu odtworzone); Sc. Mobile **tak, 27.11** (F11-07, 07C1, 07C2, 07D1; 07C3 to kalendarz bez formularza); Sc. Desktop **tak, 27.11** (FLOW-MVP-11 D 07, 07C1, 07C2, 07D1, okno wyśrodkowane) | #472 | — |
+| OVR-06/07/08 Blokada | `admin/vehicle-calendar.tsx`, `ui/dialog.tsx`, `admin/fleet-calendar.tsx` (szybka blokada) | F11-07, F11-07C1, F11-07C2, F11-07D1 | System `BlockForm` według aplikacji **tak, 27.11** (14 wariantów z `version-conflict`); Ekrany **tak, 27.11** (10 nakładek to instancje `BlockForm`; OVR-08 single/multiple = wariant `conflict`, bo aplikacja pokazuje jeden kolidujący wpis; połączenia prototypu odtworzone); Sc. Mobile **tak, 27.11** (F11-07, 07C1, 07C2, 07D1; 07C3 to kalendarz bez formularza); Sc. Desktop **tak, 27.11** (FLOW-MVP-11 D 07, 07C1, 07C2, 07D1, okno wyśrodkowane) | #472 | teksty formularza w #472/#474 (sekcja 4) |
 | ADM-10 Kalendarz floty | `admin/fleet-calendar.tsx` | — | System i Ekrany 28–29.11 | #472 | aplikacja w #472/#474 według starszej makiety (sekcja 4) |
 | ADM-11–14 Ustawienia | `settings/settings-readonly.tsx`, `legal-documents.tsx`, `settings-extras.tsx` | — | M: **tylko do odczytu, 27.11** (Alert z Systemu, karta sekcji, lista etykieta/wartość, kanały, SEO, dokumenty prawne, panel „Podgląd publiczny”; dane Alfa Campers); D: **tylko do odczytu, 27.11** (PageHeader D, nawigacja 240 + kolumna 856, karta sekcji z ramką 24/40, dane w 2 kolumnach, SEO z boczną kolumną 296) | #472 (odczyt) | ekran „Wygląd publiczny” nie ma planszy kanonicznej (osobny wiersz) |
 | Ustawienia firmy → „Wygląd publiczny” (edytuje superadmin) | `settings/settings-form.tsx`, `media-manager.tsx` | F09-01, 02, 02U, 03, 03E (5) | Sc. Mobile i Sc. Desktop 9.12 (`AppearanceSettingsForm`) | jest w `main` | brak planszy kanonicznej i ID w SPEC 8.3; w `screen-occurrences.json` pole `screen` jest puste |
@@ -94,8 +94,8 @@ Kody wystąpień w Scenariuszach Mobile (`F06-02` = `FLOW-MVP-06 / M / 02`). ID 
 | TEN-04 Status usługi | `panel/service-status.tsx` | F03-06, F07-03, F08-01, F08-03, F08-03B | Mobile 26.11 | #472, #474 `74e1b8b7`, `80503760`, `ee27a485` | tytuł karty i miejsce przycisku czatu (F03-06) |
 | TEN-11 Czat firmy | `chat/chat-panel.tsx` | F06-01…03, F06-07, F06-08, F08-06 (11) | Ekrany 23.11; Mobile 26.11 | #472, #474 `fdc48bd4` | podtytuł różni się między plikami (Ekrany) |
 | PLT-01-02 Lista firm | `platform/company-list.tsx` | kanon, F10-03, F10-04, F11-01 | Mobile 26.11 | #474 `940c2e9a`, `4ba1611b` | — |
-| PLT-03 Karta firmy | `platform/company-card.tsx`, `company-ops.tsx`, `company-domain.tsx`, `company-diagnostics.tsx` | kanon + 6 stanów diag; F03-01/03, F07-01…02, F08-07, F10-01…08, F11-02, F11-10, F12-01, F12-04…07 (26) | Mobile 26.11 | #474 `9ccbcadc`, `865ac7e1` | karta bez edycji danych (sekcja 4) |
-| PLT-04 Dodaj firmę | `platform/new-company-form.tsx` | F02-01…03C (9) | Mobile 26.11 | #474 `130f1132` | — |
+| PLT-03 Karta firmy | `platform/company-card.tsx`, `company-ops.tsx`, `company-domain.tsx`, `company-diagnostics.tsx` | kanon + 6 stanów diag; F03-01/03, F07-01…02, F08-07, F10-01…08, F11-02, F11-10, F12-01, F12-04…07 (26) | Sc. Mobile i Sc. Desktop 9.12 i 23.12 (`CompanyOperations`, `CompanyDomain`) | #474 `9ccbcadc`, `865ac7e1` | karta bez edycji danych (sekcja 4) |
+| PLT-04 Dodaj firmę | `platform/new-company-form.tsx` | F02-01…03C (9) | Sc. Mobile i Sc. Desktop 9.12 (`CompanySetupForm`) | #474 `130f1132` | porównać aplikację z makietą z 9.12 |
 | PLT-08 Logowanie SA | `auth/auth-flow.tsx` | kanon | Mobile 26.11 | #474 `fbed5c63` | „Pokaż” jako ikona oka (spójnie z F02-04) |
 | PLT-09 Wiadomości | `platform/message-inbox.tsx`, `chat/chat-panel.tsx` | kanon ×2, F06-04…06 (6) | Mobile 26.11 | #474 `4390bc89`, `ec1e16d6`, `fdc48bd4` | bez wyszukiwania i „Online” (sekcja 4); podpowiedź pod polem (#435) |
 | PLT-10 Konto SA | `account/*` | kanon + 11 wariantów MFA | Mobile 26.11 | #474 | tytuł „Konto”, układ ADM-15 (#471) |
@@ -109,17 +109,21 @@ Kody wystąpień w Scenariuszach Mobile (`F06-02` = `FLOW-MVP-06 / M / 02`). ID 
 
 ## 4. Stałe rozbieżności i decyzje (nie poprawiać ponownie)
 
-- **Dwie wersje aplikacji (stan 23.12, do zamknięcia przed scaleniem #472 i #474).** PR #472 i #474 dopasowano do makiet z 23–26.11. Makiety z 28.11 i 23.12 powstały według `main` (`6598ddee`), bez tych PR. O tym, co obowiązuje, decyduje kolejność: decyzja właściciela lub D-xx → PRD i SPEC → wzorzec z sekcji 2 → obecna makieta → `main`.
+- **Dwie wersje aplikacji (stan 23.12, do zamknięcia przed scaleniem #472 i #474).** PR #472 i #474 dopasowano do makiet z 23–26.11. Makiety z 28.11, 9.12 i 23.12 powstały według `main` (dziś `6598ddee`), bez tych PR. O tym, co obowiązuje, decyduje kolejność: decyzja właściciela lub D-xx → PRD i SPEC → wzorzec z sekcji 2 → obecna makieta → `main`.
 
   | Element | `main` i makieta | #472/#474 | Obowiązuje | Do zmiany |
   |---|---|---|---|---|
-  | ADM-09: dzień z blokadą | 48 px, ikona typu | 64 px, litera R/S/B/I | makieta (SPEC 6: `AdminDayCell` 48 px, typ + ikona) | aplikacja |
+  | ADM-09: oznaczenie dnia z blokadą | ikona typu | litera R/S/B/I | makieta (SPEC, `AdminDayCell`: „typ + ikona”) | aplikacja |
+  | ADM-09: wysokość dnia | 48 px | 64 px od 768 px, 44 px na telefonie | 48 px (rozstrzygnięcie orkiestratora 23.12: spełnia minimum 44 px, jedna wysokość na każdej szerokości) | aplikacja |
   | ADM-09: główna akcja | „Dodaj okres niedostępności” | „Dodaj blokadę” | makieta (SPEC 9.15) | aplikacja |
   | ADM-09: status publikacji w nagłówku | makieta tak, `main` nie | tak, z przyciskiem „Pojazd” | makieta i PR (SPEC 9.15) | — |
-  | ADM-10: filtr | pole „Status pojazdu” w pasku | przycisk „Filtry • N” | makieta (decyzja 28.11) | aplikacja |
+  | ADM-10: filtr | pole „Status pojazdu” w pasku | przycisk „Filtry • N” | makieta (rozstrzygnięcie orkiestratora 23.12: filtr jest jeden, więc widać jego stan bez dodatkowego kliknięcia; SPEC 9.16 wymaga tylko filtrowania) | aplikacja |
   | ADM-10: strefa czasu | „Europe/Warsaw” | „czas polski” | PR (wzorzec „Nazwy”) | makieta |
-  | PUB-03: wynik „niedostępny” | „Pojazd jest niedostępny w tym terminie”, najpierw „Skontaktuj się po alternatywę” | „Pojazd nie jest dostępny w całym wybranym terminie”, najpierw „Zmień termin” | PR (SPEC, `AvailabilityResult`) | makieta |
-  | PUB-03: wynik „dostępny” | „Pojazd jest dostępny” | „Pojazd jest dostępny w wybranym terminie” | PR (SPEC, `AvailabilityResult`) | makieta |
+  | PUB-03: wynik „niedostępny” | „Pojazd jest niedostępny w tym terminie”, najpierw „Skontaktuj się po alternatywę” | „Pojazd nie jest dostępny w całym wybranym terminie”, najpierw „Zmień termin” | PR (SPEC 7.7, FR-PUB-026) | makieta |
+  | PUB-03: przycisk do listy pojazdów | „Zobacz pojazdy dostępne w tym terminie” | „Zobacz dostępne pojazdy” | makieta (SPEC 7.7 i 9.3) | aplikacja |
+  | PUB-03: wynik „dostępny” | „Pojazd jest dostępny” | „Pojazd jest dostępny w wybranym terminie” | PR (SPEC 7.7, FR-PUB-025) | makieta |
+  | Formularz blokady | okno „Dodaj okres niedostępności”, przycisk „Dodaj blokadę”, podpowiedź o formacie daty | okno „Dodaj blokadę”, przycisk „Zapisz blokadę”, „Wpisz lub wybierz z kalendarza.” | makieta (decyzja 27.11, niżej) | aplikacja |
+  | Karta firmy, „Dodaj firmę” | „Slug”, „Trial” | „Nazwa w adresie”, „Okres próbny” | PR (wzorzec „Nazwy”) | makieta, jeśli ma stare nazwy |
   | Logowanie firmy: link i podpowiedź | bez „Zresetuj je →” | „Zresetuj je →”, „admin@firma.pl” | PR (decyzja 27.11, niżej) | makieta |
 
   Pozostałe pliki zmienione w obu PR porównuje się z makietami przed scaleniem; nowe konflikty dopisz do tej tabeli.

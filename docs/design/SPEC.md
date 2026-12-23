@@ -685,7 +685,7 @@ Każdy komponent musi mieć wariant mobilny i desktopowy, jeżeli sposób prezen
 | `DS-FBK-016` | `SideDrawer` | menu, detail, quick edit | full width | 480–640 px right | dirty state warning |
 | `DS-FBK-017` | `ConfirmDialog` | publish, unpublish, archive, delete | sheet/dialog | dialog | jawna nazwa obiektu i skutek |
 | `DS-FBK-018` | `UnsavedChangesDialog` | stay, discard, save | full dialog | dialog | blokuje przypadkowe wyjście |
-| `DS-FBK-019` | `ConflictPanel` | availability overlap | sheet | dialog/inline | istniejąca blokada, edit link, cancel |
+| `DS-FBK-019` | `ConflictPanel` (w aplikacji konflikt pokazuje `Alert` w formularzu, `OVR-08`) | availability overlap | sheet | dialog/inline | istniejąca blokada, edit link, cancel |
 | `DS-FBK-020` | `SessionExpiredDialog` | re-login, discard | critical overlay | critical modal | nie ujawnia danych po wygaśnięciu |
 | `DS-FBK-021` | `AnnouncementRegion` | polite, assertive | niewidoczny | niewidoczny | wyniki filtrów, zapis, błędy |
 
@@ -750,7 +750,7 @@ Każdy komponent musi mieć wariant mobilny i desktopowy, jeżeli sposób prezen
 | `DS-AVL-011` | `BlockTypeBadge` | 4 typy | text+icon | text+icon | prywatny, tylko admin |
 | `DS-AVL-012` | `BlockForm` | create, edit, quick (wybór pojazdu, §11.4) | sheet od dołu | dialog 640 px | valid, conflict, version conflict, saving, delete confirm |
 | `DS-AVL-013` | `QuickBlockFlow` (usunięty 29.11.2026 — szybka blokada to okno wyboru pojazdu i `OVR-06`, SPEC 11.4) | 4 kroki, single screen | stepper/one-column | compact dialog | vehicle, dates, type, save |
-| `DS-AVL-014` | `BlockConflictCard` | single, multiple conflicts | stack | panel/table | edit existing, cancel, optional merge |
+| `DS-AVL-014` | `BlockConflictCard` (w aplikacji konflikt pokazuje `Alert` w formularzu, `OVR-08`) | single, multiple conflicts | stack | panel/table | edit existing, cancel, optional merge |
 | `DS-AVL-015` | `UpcomingBlocksList` | dashboard, vehicle | cards | list/table | empty, loading |
 | `DS-AVL-016` | `FleetCalendarGrid` | 14 dni, miesiąc | nie używać pełnej macierzy | pojazdy × dni | horizontal scroll, sticky axes |
 | `DS-AVL-017` | `FleetCalendarMobileList` | karty pojazdów | podstawowy | nie używać | default, loading, empty |
@@ -1172,8 +1172,8 @@ Nie pokazuje komunikatu sukcesu dla niezapisanej operacji i nie tworzy kolejki z
 | `OVR-03` | Wybór zakresu dat | full-screen sheet | popover/dialog | pole dat |
 | `OVR-04` | Kontakt | bottom sheet | dialog/popover | „Skontaktuj się” |
 | `OVR-05` | Lightbox galerii | full-screen | full-screen/modal | zdjęcie / „Zobacz wszystkie” |
-| `OVR-06` | Dodaj blokadę | full-screen sheet | dialog/side drawer | kalendarz, dashboard |
-| `OVR-07` | Edytuj blokadę | full-screen sheet | side drawer/dialog | blokada w kalendarzu |
+| `OVR-06` | Dodaj blokadę | sheet od dołu | dialog 640 px | kalendarz, dashboard |
+| `OVR-07` | Edytuj blokadę | sheet od dołu | dialog 640 px | blokada w kalendarzu |
 | `OVR-08` | Konflikt blokad | ostrzeżenie w formularzu `OVR-06`/`OVR-07` | ostrzeżenie w formularzu `OVR-06`/`OVR-07` | nieudany zapis zakresu |
 | `OVR-09` | Potwierdzenie publikacji | dialog | dialog | „Opublikuj” |
 | `OVR-10` | Potwierdzenie ukrycia | dialog | dialog | „Ukryj” |
@@ -2374,7 +2374,7 @@ Komponent nie powinien odwoływać się bezpośrednio do prymitywnego hex, jeże
 | `dialog.width.md` | 640 px |
 | `dialog.width.lg` | 800 px |
 | `calendar.day.mobile` | 44 px minimum |
-| `calendar.day.desktop` | 40–44 px |
+| `calendar.day.desktop` | 40–44 px; w kalendarzu pojazdu w panelu (`ADM-09`) 48 px |
 
 ## 16.3. Mapowanie do Tailwind CSS
 
