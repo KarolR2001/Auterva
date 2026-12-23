@@ -122,6 +122,29 @@ describe("#39 kalendarz pojazdu", () => {
     expect(await day(/15 listopada 2026, wolny/)).toBeInTheDocument();
     expect(await day(/11 listopada 2026, wolny/)).toBeInTheDocument();
     expect(screen.getAllByText("Serwis").length).toBeGreaterThan(0);
+    expect(screen.getByText(/Aktywny od 01\.01\.2026, bez daty końca\./)).toBeInTheDocument();
+  });
+
+  it("ADM-09: typ blokady ma ikonę w dniu, na liście i w legendzie, a numer odniesienia jest osobno", async () => {
+    install({ blocks: [block({ reference: "SER-87" })], calls: [] }); mount();
+    expect((await day(/12 listopada 2026, zajęty, Serwis/)).querySelector("svg.lucide-wrench")).toBeInTheDocument();
+    expect((await day(/15 listopada 2026, wolny/)).querySelector("svg")).toBeNull();
+    const legend = within(screen.getByRole("list", { name: "Legenda kalendarza" })).getAllByRole("listitem");
+    expect(legend.map((entry) => entry.textContent)).toEqual(["Wolny", "Zablokowane", "Zarezerwowane", "Serwis", "Inne", "Poza aktywnością pojazdu", "Dzisiaj"]);
+    const item = (await screen.findByRole("button", { name: /Edytuj blokadę: Serwis/ })).closest("li")!;
+    expect(item.querySelector("svg.lucide-wrench")).toBeInTheDocument();
+    expect(within(item).getByText("Nr: SER-87")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Pokaż wcześniejsze okresy" })).toBeInTheDocument();
+  });
+
+  it("ADM-09: „Dzisiaj” jest zawsze widoczne i wraca z innego miesiąca", async () => {
+    const user = userEvent.setup();
+    install({ blocks: [], calls: [] }); mount();
+    const today = await screen.findByRole("button", { name: "Dzisiaj" });
+    await user.click(screen.getByRole("button", { name: "Następny miesiąc" }));
+    expect(await screen.findByRole("heading", { name: "Grudzień 2026" })).toBeInTheDocument();
+    await user.click(today);
+    expect(await screen.findByRole("heading", { name: "Listopad 2026" })).toBeInTheDocument();
   });
 
   it("dodaje blokadę na jeden dzień z kalendarza i odczytuje stan ponownie", async () => {
@@ -134,7 +157,7 @@ describe("#39 kalendarz pojazdu", () => {
     expect(within(dialog).getByLabelText(/^Od/)).toHaveValue("2026-11-20");
     expect(within(dialog).getByLabelText(/^Do/)).toHaveValue("2026-11-20");
     await user.selectOptions(within(dialog).getByLabelText(/^Typ/), "MAINTENANCE");
-    await user.click(within(dialog).getByRole("button", { name: "Zapisz blokadę" }));
+    await user.click(within(dialog).getByRole("button", { name: "Dodaj blokadę" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     const post = server.calls.find((call) => call.method === "POST")!;
     expect(post.body).toEqual({ fields: { from: "2026-11-20", to: "2026-11-20", type: "MAINTENANCE" } });
@@ -163,12 +186,12 @@ describe("#39 kalendarz pojazdu", () => {
       fail: (call) => (call.method === "POST" ? reply(409, { code: "BLOCK_OVERLAP", conflict: { id: "ex", from: existing.from, to: existing.to, type: "MAINTENANCE", version: 7 } }) : null) };
     install(server); mount();
     await user.click(await day(/11 listopada 2026, wolny/));
-    await user.click(screen.getAllByRole("button", { name: "Dodaj blokadę" })[0]!);
+    await user.click(screen.getAllByRole("button", { name: "Dodaj okres niedostępności" })[0]!);
     const dialog = await screen.findByRole("dialog");
     await user.clear(within(dialog).getByLabelText(/^Do/));
     await user.type(within(dialog).getByLabelText(/^Do/), "2026-11-13");
     await user.type(within(dialog).getByLabelText(/Numer odniesienia/), "MOJ-NR");
-    await user.click(within(dialog).getByRole("button", { name: "Zapisz blokadę" }));
+    await user.click(within(dialog).getByRole("button", { name: "Dodaj blokadę" }));
     expect(await within(dialog).findByText("Termin nakłada się na istniejącą blokadę.")).toBeInTheDocument();
     expect(within(dialog).getByLabelText(/Numer odniesienia/)).toHaveValue("MOJ-NR");
     expect(within(dialog).getByLabelText(/^Do/)).toHaveValue("2026-11-13");
@@ -272,16 +295,16 @@ describe("#39 kalendarz pojazdu", () => {
     const user = userEvent.setup();
     const server: Server = { blocks: [], calls: [] };
     install(server); mount();
-    await user.click((await screen.findAllByRole("button", { name: "Dodaj blokadę" }))[0]!);
+    await user.click((await screen.findAllByRole("button", { name: "Dodaj okres niedostępności" }))[0]!);
     const dialog = await screen.findByRole("dialog");
     await user.type(within(dialog).getByLabelText(/^Od/), "2026-11-01");
     await user.type(within(dialog).getByLabelText(/^Do/), "2026-11-03");
     expect(await within(dialog).findByText("Termin zaczyna się w przeszłości.")).toBeInTheDocument();
-    await user.click(within(dialog).getByRole("button", { name: "Zapisz blokadę" }));
+    await user.click(within(dialog).getByRole("button", { name: "Dodaj blokadę" }));
     expect(await within(dialog).findByText("Potwierdź zapis okresu z przeszłości.")).toBeInTheDocument();
     expect(server.calls.some((call) => call.method === "POST")).toBe(false);
     await user.click(within(dialog).getByLabelText("Rozumiem, zapisz okres z przeszłości"));
-    await user.click(within(dialog).getByRole("button", { name: "Zapisz blokadę" }));
+    await user.click(within(dialog).getByRole("button", { name: "Dodaj blokadę" }));
     await waitFor(() => expect(server.calls.some((call) => call.method === "POST")).toBe(true));
   });
 
@@ -299,11 +322,11 @@ describe("#39 kalendarz pojazdu", () => {
       return null;
     };
     install(server); mount();
-    await user.click((await screen.findAllByRole("button", { name: "Dodaj blokadę" }))[0]!);
+    await user.click((await screen.findAllByRole("button", { name: "Dodaj okres niedostępności" }))[0]!);
     const dialog = await screen.findByRole("dialog");
     await user.type(within(dialog).getByLabelText(/^Od/), "2026-11-20");
     await user.type(within(dialog).getByLabelText(/^Do/), "2026-11-21");
-    await user.click(within(dialog).getByRole("button", { name: "Zapisz blokadę" }));
+    await user.click(within(dialog).getByRole("button", { name: "Dodaj blokadę" }));
     expect(await within(dialog).findByText("Nie wiemy, czy zmiana została zapisana.")).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Sprawdź stan" }));
     // A block of the same range is only a candidate: the user confirms it, nothing is claimed automatically.
@@ -321,15 +344,15 @@ describe("#39 kalendarz pojazdu", () => {
     let lose = true;
     server.fail = (call) => { if (call.method === "POST" && lose) { lose = false; throw new TypeError("network"); } return null; };
     install(server); mount();
-    await user.click((await screen.findAllByRole("button", { name: "Dodaj blokadę" }))[0]!);
+    await user.click((await screen.findAllByRole("button", { name: "Dodaj okres niedostępności" }))[0]!);
     const dialog = await screen.findByRole("dialog");
     await user.type(within(dialog).getByLabelText(/^Od/), "2026-11-20");
     await user.type(within(dialog).getByLabelText(/^Do/), "2026-11-21");
-    await user.click(within(dialog).getByRole("button", { name: "Zapisz blokadę" }));
+    await user.click(within(dialog).getByRole("button", { name: "Dodaj blokadę" }));
     await user.click(await within(dialog).findByRole("button", { name: "Sprawdź stan" }));
     expect(await within(dialog).findByText(/Zmiana nie została zapisana/)).toBeInTheDocument();
     expect(within(dialog).getByLabelText(/^Od/)).toHaveValue("2026-11-20");
-    await user.click(within(dialog).getByRole("button", { name: "Zapisz blokadę" }));
+    await user.click(within(dialog).getByRole("button", { name: "Dodaj blokadę" }));
     await waitFor(() => expect(server.calls.filter((call) => call.method === "POST")).toHaveLength(2));
   });
 
@@ -356,7 +379,7 @@ describe("#39 kalendarz pojazdu", () => {
     const server: Server = { blocks: [], calls: [] };
     server.fail = (call) => { if (call.method === "POST") throw new TypeError("network"); return null; };
     install(server); mount();
-    await user.click((await screen.findAllByRole("button", { name: "Dodaj blokadę" }))[0]!);
+    await user.click((await screen.findAllByRole("button", { name: "Dodaj okres niedostępności" }))[0]!);
     const dialog = await screen.findByRole("dialog");
     await user.type(within(dialog).getByLabelText(/^Od/), "2026-11-20");
     await user.type(within(dialog).getByLabelText(/^Do/), "2026-11-21");
@@ -412,7 +435,7 @@ describe("#39 kalendarz pojazdu", () => {
     expect(order.indexOf(links[0]!)).toBeLessThan(order.indexOf(within(dialog).getByRole("button", { name: "Zamknij" })));
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    await user.click(screen.getAllByRole("button", { name: "Dodaj blokadę" })[0]!);
+    await user.click(screen.getAllByRole("button", { name: "Dodaj okres niedostępności" })[0]!);
     expect(within(await screen.findByRole("dialog")).queryByRole("link", { name: "Kopiuj na inne auta" })).not.toBeInTheDocument();
   });
 
@@ -441,7 +464,7 @@ describe("#39 kalendarz pojazdu", () => {
     const server: Server = { blocks: [block()], calls: [] };
     install(server, { status: "ARCHIVED" }); mount();
     expect(await screen.findByText("Pojazd jest zarchiwizowany.")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Dodaj blokadę" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Dodaj okres niedostępności" })).toBeNull();
     expect(screen.getByRole("button", { name: /Usuń blokadę/ })).toBeInTheDocument();
   });
 });
