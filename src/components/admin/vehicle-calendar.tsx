@@ -1,6 +1,6 @@
 "use client";
 
-import { Ban, CalendarCheck, CalendarPlus, ChevronLeft, ChevronRight, CircleEllipsis, Copy, History, Lock, Pencil, Trash2, Wrench, type LucideIcon } from "lucide-react";
+import { Archive, Ban, CalendarCheck, CalendarPlus, ChevronLeft, ChevronRight, CircleCheck, CircleEllipsis, Copy, EyeOff, FileText, History, Lock, Pencil, Trash2, Wrench, type LucideIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { addDays, longDate, monthDays, monthLabel, shiftMonth } from "@/modules/public-offer/presentation";
@@ -32,8 +32,10 @@ const TypeIcon = ({ type, size = 16 }: { type: string; size?: number }) => {
   const Icon = typeIcon[type as BlockTypeCode] ?? CircleEllipsis;
   return <Icon aria-hidden="true" size={size} />;
 };
-/** "Blokady w listopadzie": month names in the locative case. */
-const monthIn = ["styczniu", "lutym", "marcu", "kwietniu", "maju", "czerwcu", "lipcu", "sierpniu", "wrześniu", "październiku", "listopadzie", "grudniu"];
+/** Publication badge (StatusBadge) with the same icons as the vehicle list. */
+const statusBadge: Record<VehicleDetail["status"], { Icon: LucideIcon; tone: string }> = {
+  DRAFT: { Icon: FileText, tone: styles.badgeDraft }, PUBLISHED: { Icon: CircleCheck, tone: "" },
+  UNPUBLISHED: { Icon: EyeOff, tone: styles.badgeUnavailable }, ARCHIVED: { Icon: Archive, tone: styles.badgeArchived } };
 const shortDate = (date: string) => `${date.slice(8, 10)}.${date.slice(5, 7)}.${date.slice(0, 4)}`;
 
 type Load = { state: "loading" } | { state: "error"; code: string } | { state: "ready" };
@@ -446,6 +448,7 @@ export function VehicleCalendar({ context = companyContext, vehicleId, today: in
   }
 
   const name = vehicle?.name?.trim() || "Pojazd bez nazwy";
+  const badge = vehicle && statusBadge[vehicle.status];
   const activityText = vehicle ? (vehicle.availableFrom || vehicle.availableTo
     ? `Aktywny ${vehicle.availableFrom ? `od ${shortDate(vehicle.availableFrom)}` : "bez daty początku"}${vehicle.availableTo ? ` do ${shortDate(vehicle.availableTo)}` : ", bez daty końca"}.`
     : "Aktywność pojazdu nie ma ustawionych dat.") : "";
@@ -488,10 +491,10 @@ export function VehicleCalendar({ context = companyContext, vehicleId, today: in
       <header className={styles.head}>
         <div className={styles.headText}>
           <h2 className={styles.title} ref={heading} tabIndex={-1} aria-label={`Kalendarz pojazdu: ${name}`}>Kalendarz pojazdu</h2>
-          <p className={styles.subtitle}>{name}{vehicle ? ` • ${statusLabels[vehicle.status]}` : ""}</p>
+          <p className={styles.subtitle}>{name}{vehicle ? ` • ${statusLabels[vehicle.status]}` : ""} • czas polski</p>
         </div>
         <div className={styles.headActions}>
-          {vehicle && <span className={styles.statusChip} data-public={vehicle.status === "PUBLISHED" || undefined}><span className={styles.statusDot} aria-hidden="true" />{statusLabels[vehicle.status]}</span>}
+          {vehicle && badge && <span className={`${styles.badge} ${badge.tone}`}><badge.Icon aria-hidden="true" size={16} />{statusLabels[vehicle.status]}</span>}
           <a className={styles.headLink} href={`${context.hrefBase}/pojazdy/${vehicleId}/`}>Pojazd<span className={styles.srOnly}> {name}</span></a>
         </div>
       </header>
@@ -510,7 +513,6 @@ export function VehicleCalendar({ context = companyContext, vehicleId, today: in
             <button type="button" className={styles.iconButton} aria-label="Następny miesiąc" onClick={() => shiftBy(1)}><ChevronRight aria-hidden="true" size={20} /></button>
             <Button variant="secondary" size="sm" onClick={() => void loadMonth(monthOf(today))}>Dzisiaj</Button>
           </div>
-          <p className={styles.todayLine}><span className={styles.todayRing} aria-hidden="true" />Dziś: {shortDate(today)} • Pełne dni, koniec zakresu wliczony</p>
           {cal.status === "loading" ? <p className={styles.muted} role="status">Ładujemy stany dni…</p> : null}
           {cal.status === "error" ? (
             <Alert tone="error" title="Nie udało się wczytać kalendarza." action={{ label: "Spróbuj ponownie", onClick: () => void loadMonth(month) }}>
@@ -531,11 +533,7 @@ export function VehicleCalendar({ context = companyContext, vehicleId, today: in
               {rows.map((row, at) => (
                 <tr key={at}>
                   {row.map((cell, column) => {
-                    if (!cell) {
-                      // Days of the neighbouring months only complete the grid (ADM-09); their state belongs to that month's view.
-                      const date = addDays(cells[0].date, at * 7 + column - cells[0].weekday);
-                      return <td key={column} className={styles.dayOther} aria-hidden="true">{Number(date.slice(8))}</td>;
-                    }
+                    if (!cell) return <td key={column} />;
                     const view = dayView(cell.date, read);
                     const selected = pick === cell.date;
                     const classes = [styles.day, view.kind === "blocked" ? styles.dayBlocked : view.kind === "free" ? styles.dayFree : view.kind === "inactive" ? styles.dayInactive : "",
@@ -562,7 +560,7 @@ export function VehicleCalendar({ context = companyContext, vehicleId, today: in
             <li><span className={`${styles.mark} ${styles.dayInactive}`} aria-hidden="true"><Ban size={12} /></span>Poza aktywnością pojazdu</li>
             <li><span className={`${styles.mark} ${styles.dayToday}`} aria-hidden="true" />Dzisiaj</li>
           </ul>
-          {cal.status === "ready" ? <p className={styles.muted}>{monthBlocks.length === 0 ? "Brak blokad w tym miesiącu." : `Blokady w ${monthIn[Number(month.slice(5, 7)) - 1]}: ${monthBlocks.length}.`} {activityText}</p> : null}
+          {cal.status === "ready" ? <p className={styles.muted}>{monthBlocks.length === 0 ? "Brak blokad w tym miesiącu. " : ""}{activityText}</p> : null}
         </section>
 
         <aside className={styles.aside} aria-label="Blokady pojazdu">
@@ -689,7 +687,7 @@ export function VehicleCalendar({ context = companyContext, vehicleId, today: in
                 {errors.ack && <p id="bc-ack-error" className={styles.fieldError}>{errors.ack}</p>}
               </Alert>
             )}
-            <FormField id="bc-type" label="Typ" required error={errors.type} hint="Publicznie zawsze: niedostępny.">
+            <FormField id="bc-type" label="Typ" required error={errors.type}>
               <Select value={values.type} disabled={archived || busy || locked} onChange={(event) => set("type", event.target.value as BlockTypeCode)}>
                 {blockTypeOrder.map((type) => <option key={type} value={type}>{typeLabel(type)}</option>)}
               </Select>
@@ -700,13 +698,13 @@ export function VehicleCalendar({ context = companyContext, vehicleId, today: in
             </FormField>
             <FormField id="bc-internalNote" label="Notatka prywatna" optionalLabel="(opcjonalnie)" error={errors.internalNote}
               hint="Prywatna, do 2000 znaków. Nie wpisuj danych klientów, których nie potrzebujesz.">
-              <Textarea value={values.internalNote} maxLength={2000} rows={4} disabled={archived || busy || locked} onChange={(event) => set("internalNote", event.target.value)} />
+              <Textarea value={values.internalNote} maxLength={2000} rows={3} disabled={archived || busy || locked} onChange={(event) => set("internalNote", event.target.value)} />
             </FormField>
             {editor.mode === "edit" && dialogBlock && (
               <>
                 {/* D-48: the copy opens over the fleet calendar (ADM-10 state=bulk-copy) with the saved block's dates; full width on mobile (OVR-07-mobile-edit). */}
                 <a className={`${styles.copyLink} ${styles.copyLinkBody}`} href={copyHref(context.hrefBase, vehicleId, dialogBlock)}><Copy aria-hidden="true" size={18} />Kopiuj na inne auta</a>
-                <div><Button variant="destructive" size="sm" icon={<Trash2 aria-hidden="true" size={16} />} disabled={busy || locked} onClick={() => { setPanel("delete"); setDirectDelete(false); }}>Usuń blokadę</Button></div>
+                <div><Button variant="destructive" size="sm" disabled={busy || locked} onClick={() => { setPanel("delete"); setDirectDelete(false); }}>Usuń blokadę</Button></div>
               </>
             )}
           </form>
