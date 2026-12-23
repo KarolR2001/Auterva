@@ -21,10 +21,10 @@
 .sortShort { display: none; }
 @container (min-width: 640px) and (max-width: 899px) { .sortLong { display: none; } .sortShort { display: inline; } }
 .rowBreak { flex-basis: 100%; height: 0; }
-/* ADM-05 D pills: "Publikacja ↓" in 14 px semibold; the native chevron is replaced by the same Lucide arrow the sort button uses. */
+/* ADM-05 D pills: "Publikacja" with a chevron in 14 px semibold; the native chevron is replaced by the Lucide chevron-down of the board. */
 .toolbar .pill { width: auto; font-size: var(--font-size-14); font-weight: var(--font-weight-semibold); border-radius: var(--radius-sm); }
 select.pill { appearance: none; padding-right: var(--space-10);
-  background: var(--surface-default) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23151515' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14'/%3E%3Cpath d='m19 12-7 7-7-7'/%3E%3C/svg%3E") no-repeat right var(--space-3) center; }
+  background: var(--surface-default) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23151515' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right var(--space-3) center; }
 .toolbar .searchInput { border-radius: var(--radius-sm); font-size: var(--font-size-14); }
 .sortButton { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); cursor: pointer; white-space: nowrap; }
 .sortButton:hover { background: var(--action-secondary-hover); }
@@ -67,6 +67,7 @@ select.pill { appearance: none; padding-right: var(--space-10);
   color: var(--status-success-text); background: var(--status-success-surface); border: var(--border-width-hairline) solid var(--status-success-border); border-radius: var(--radius-full); }
 .badge svg { flex: 0 0 auto; }
 .badgeUnavailable { color: var(--status-unavailable-text); background: var(--status-unavailable-surface); border-color: var(--status-unavailable-border); }
+.badgeHidden { border-color: var(--status-archived-border); }
 .badgeDraft { color: var(--status-draft-text); background: transparent; border-color: var(--status-draft-border); }
 .badgeArchived { color: var(--status-archived-text); background: var(--status-archived-surface); border-color: var(--status-archived-border); }
 .iconButton { display: inline-flex; align-items: center; justify-content: center; width: var(--touch-target-mobile); height: var(--touch-target-mobile); padding: 0;
@@ -185,13 +186,13 @@ select.pill { appearance: none; padding-right: var(--space-10);
 .moreButton:focus-visible { outline: var(--border-width-active) solid var(--focus-ring); outline-offset: var(--focus-offset); }
 /* Order arrows stay (D-42, keyboard order) but read as quiet icon buttons next to the text actions. */
 .moveButton { width: var(--button-height-sm); border-color: transparent; background: transparent; }
-.muted { color: var(--text-secondary); }
+.notPublic { font-weight: var(--font-weight-semibold); }
 .iconButton[aria-disabled="true"] { color: var(--text-disabled); cursor: not-allowed; }
 .rowTitle span:focus-visible, .h2:focus-visible { outline: var(--border-width-active) solid var(--focus-ring); outline-offset: var(--focus-offset); }
-/* Pager (ADM-05 D): "1–6 z 6 pojazdów" on the left, "Poprzednia  1  Następna" with secondary buttons on the right. */
+/* Pager (ADM-05 D): "1–6 z 6 pojazdów" on the left, "Strona 1 z 1", "Poprzednia" and "Następna" on the right. */
 .pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-6); margin-top: var(--space-6); }
 .pagerRange { margin: 0; font-size: var(--font-size-14); line-height: var(--line-height-20); color: var(--text-secondary); }
-.pagerLinks { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); margin-left: auto; }
+.pagerLinks { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-left: auto; }
 .pagerCurrent { font-size: var(--font-size-14); font-weight: var(--font-weight-semibold); }
 /* Cards (ADM-05 M, also on a narrow desktop): photo 112 x 84 with name and category, then publication | today, then
    "Zmieniono: …" | actions; the order arrows (when available) get the last row. */
@@ -219,7 +220,7 @@ select.pill { appearance: none; padding-right: var(--space-10);
 /* 375 px: "Niedostępny dziś" is wider than half of the card, so the badge keeps to the right edge like the actions under it. */
 @container (max-width: 355px) { .table td.cellToday { justify-self: end; } }
 /* Below ~340 px every badge, the date and the actions get their own row so nothing runs into its neighbour; at 390 px (358 px card) they share rows (ADM-05 M). */
-@container (max-width: 339px) { .table td.cellPublication, .table td.cellToday, .table td.cellChanged, .table td.cellActions { grid-column: 1 / -1; } .table td.cellToday, .table td.cellActions { justify-self: start; } }
+@container (max-width: 339px) { .table td.cellPublication, .table td.cellToday, .table td.cellChanged, .table td.cellActions { grid-column: 1 / -1; } .table td.cellToday, .table td.cellActions { justify-self: start; } .pagerCurrent { flex: 1 0 100%; } }
 @container (min-width: 1080px) { .actions:not(.actionsWide) { flex-wrap: nowrap; white-space: nowrap; } }
 /* #298: .actionsWide (full set: arrows, Edytuj, Podgląd, Kalendarz, Więcej) never fits one line in the ~1120 px container, so it keeps wrapping; the former >=1240 px nowrap rule could never apply. */
 @container (min-width: 1040px) { .row:hover { background: var(--surface-subtle); } }

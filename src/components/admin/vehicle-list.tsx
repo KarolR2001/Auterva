@@ -21,7 +21,7 @@ type Notice = { tone: "success" | "error" | "warning"; text: string };
 /** Icon and tone of the publication badge (StatusBadge, category "publication"). */
 const publicationBadge: Record<VehicleStatus, { Icon: typeof Archive; tone: string }> = {
   DRAFT: { Icon: FileText, tone: styles.badgeDraft }, PUBLISHED: { Icon: CircleCheck, tone: "" },
-  UNPUBLISHED: { Icon: EyeOff, tone: styles.badgeUnavailable }, ARCHIVED: { Icon: Archive, tone: styles.badgeArchived } };
+  UNPUBLISHED: { Icon: EyeOff, tone: styles.badgeHidden }, ARCHIVED: { Icon: Archive, tone: styles.badgeArchived } };
 
 const dialogCopy = {
   unpublish: { title: "Ukryć pojazd", button: "Ukryj", text: "Pojazd zniknie z publicznej oferty. Dane i historia zostaną zachowane, a ponowną publikację wykonasz w formularzu pojazdu." },
@@ -225,7 +225,7 @@ export function VehicleList({ context = companyContext, title }: { context?: Pan
   }
 
   /**
-   * One list control: a compact "Label ↓" pill in the desktop toolbar (the label is the first option, no text above the
+   * One list control: a compact pill with a chevron in the desktop toolbar (the label is the first option, no text above the
    * field, mockup ADM-05 D) and a labelled field inside the mobile sheet.
    */
   const choice = (label: string, value: string, onChange: (value: string) => void, blank: string, options: { value: string; label: string }[]) => (
@@ -336,9 +336,8 @@ export function VehicleList({ context = companyContext, title }: { context?: Pan
           <nav className={styles.pager} aria-label="Strony listy">
             <p className={styles.pagerRange}>{rangeSummary(page.page, page.pageSize, page.items.length, page.total)}</p>
             <div className={styles.pagerLinks}>
+              <span className={styles.pagerCurrent}>Strona {page.page} z {Math.max(1, Math.ceil(page.total / page.pageSize))}</span>
               <Button variant="secondary" disabled={query.page <= 1} onClick={() => setQuery({ ...query, page: query.page - 1 })}>Poprzednia</Button>
-              <span className={styles.pagerCurrent}><span className={styles.visuallyHidden}>Strona </span>{page.page}
-                <span className={styles.visuallyHidden}> z {Math.max(1, Math.ceil(page.total / page.pageSize))}</span></span>
               <Button variant="secondary" disabled={page.page * page.pageSize >= page.total} onClick={() => setQuery({ ...query, page: query.page + 1 })}>Następna</Button>
             </div>
           </nav>
@@ -415,7 +414,7 @@ function VehicleRow({ item, index, first, last, context, reorder, compact, savin
           ? (item.availableToday
             ? <span className={styles.badge}><Check aria-hidden="true" size={16} />Dostępny dziś</span>
             : <span className={`${styles.badge} ${styles.badgeUnavailable}`}><CircleSlash aria-hidden="true" size={16} />Niedostępny dziś</span>)
-          : <span className={styles.muted}>{item.status === "ARCHIVED" ? "—" : "— Niepubliczny"}</span>}
+          : <span className={styles.notPublic}>{item.status === "ARCHIVED" ? "—" : "— Niepubliczny"}</span>}
       </td>
       <td className={styles.cellChanged} role="cell">
         <span className={styles.tableOnly}>{changed.long}</span><span className={styles.cardOnly}>Zmieniono: {changed.short}</span>
