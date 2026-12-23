@@ -1,6 +1,6 @@
 "use client";
 
-import { Archive, Ban, CalendarCheck, CalendarPlus, ChevronLeft, ChevronRight, CircleCheck, CircleEllipsis, Copy, EyeOff, FileText, History, Lock, Pencil, Trash2, Wrench, type LucideIcon } from "lucide-react";
+import { Ban, CalendarCheck, CalendarPlus, ChevronLeft, ChevronRight, CircleEllipsis, Copy, History, Lock, Pencil, Trash2, Wrench, type LucideIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { addDays, longDate, monthDays, monthLabel, shiftMonth } from "@/modules/public-offer/presentation";
@@ -23,6 +23,7 @@ import {
   saveErrorText, createCandidates, settleDelete, settleEdit, sameValues, sortBlocks, startsInPast, surroundingRange, typeLabel, validateValues, warsawDate,
   valuesOf, type BlockValues, type FieldKey, type Outcome,
 } from "./vehicle-calendar-model";
+import { VehicleStatusBadge } from "./vehicle-status-badge";
 import styles from "./vehicle-calendar.module.css";
 
 const weekdays = ["Pn", "Wt", "Śr", "Cz", "Pt", "So", "Nd"];
@@ -32,10 +33,6 @@ const TypeIcon = ({ type, size = 16 }: { type: string; size?: number }) => {
   const Icon = typeIcon[type as BlockTypeCode] ?? CircleEllipsis;
   return <Icon aria-hidden="true" size={size} />;
 };
-/** Publication badge (StatusBadge) with the same icons as the vehicle list. */
-const statusBadge: Record<VehicleDetail["status"], { Icon: LucideIcon; tone: string }> = {
-  DRAFT: { Icon: FileText, tone: styles.badgeDraft }, PUBLISHED: { Icon: CircleCheck, tone: "" },
-  UNPUBLISHED: { Icon: EyeOff, tone: styles.badgeUnavailable }, ARCHIVED: { Icon: Archive, tone: styles.badgeArchived } };
 const shortDate = (date: string) => `${date.slice(8, 10)}.${date.slice(5, 7)}.${date.slice(0, 4)}`;
 
 type Load = { state: "loading" } | { state: "error"; code: string } | { state: "ready" };
@@ -448,7 +445,6 @@ export function VehicleCalendar({ context = companyContext, vehicleId, today: in
   }
 
   const name = vehicle?.name?.trim() || "Pojazd bez nazwy";
-  const badge = vehicle && statusBadge[vehicle.status];
   const activityText = vehicle ? (vehicle.availableFrom || vehicle.availableTo
     ? `Aktywny ${vehicle.availableFrom ? `od ${shortDate(vehicle.availableFrom)}` : "bez daty początku"}${vehicle.availableTo ? ` do ${shortDate(vehicle.availableTo)}` : ", bez daty końca"}.`
     : "Aktywność pojazdu nie ma ustawionych dat.") : "";
@@ -494,7 +490,7 @@ export function VehicleCalendar({ context = companyContext, vehicleId, today: in
           <p className={styles.subtitle}>{name}{vehicle ? ` • ${statusLabels[vehicle.status]}` : ""} • czas polski</p>
         </div>
         <div className={styles.headActions}>
-          {vehicle && badge && <span className={`${styles.badge} ${badge.tone}`}><badge.Icon aria-hidden="true" size={16} />{statusLabels[vehicle.status]}</span>}
+          {vehicle && <VehicleStatusBadge status={vehicle.status} />}
           <a className={styles.headLink} href={`${context.hrefBase}/pojazdy/${vehicleId}/`}>Pojazd<span className={styles.srOnly}> {name}</span></a>
         </div>
       </header>

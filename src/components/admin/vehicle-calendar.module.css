@@ -11,12 +11,6 @@
 .title:focus { outline: none; }
 .subtitle { margin: 0; font-size: var(--font-size-14); line-height: var(--line-height-20); color: var(--text-secondary); overflow-wrap: anywhere; }
 .headActions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
-/* StatusBadge (DS-FBK-003), the same pill as on the vehicle list. */
-.badge { display: inline-flex; flex: 0 0 auto; align-items: center; gap: var(--space-2); min-height: 32px; box-sizing: border-box; padding: 0 var(--space-3); font-size: var(--font-size-12); line-height: var(--line-height-16); font-weight: var(--font-weight-semibold); white-space: nowrap;
-  color: var(--status-success-text); background: var(--status-success-surface); border: var(--border-width-hairline) solid var(--status-success-border); border-radius: var(--radius-full); }
-.badgeUnavailable { color: var(--status-unavailable-text); background: var(--status-unavailable-surface); border-color: var(--status-unavailable-border); }
-.badgeDraft { color: var(--status-draft-text); background: transparent; border-color: var(--status-draft-border); }
-.badgeArchived { color: var(--status-archived-text); background: var(--status-archived-surface); border-color: var(--status-archived-border); }
 .headLink { display: inline-flex; align-items: center; justify-content: center; min-width: 112px; min-height: var(--button-height-md); padding: 0 var(--space-4); box-sizing: border-box;
   font-weight: var(--font-weight-semibold); color: var(--action-secondary-content); text-decoration: none; border: var(--border-width-hairline) solid var(--action-secondary-border); border-radius: var(--radius-md); }
 .headLink:hover { background: var(--action-secondary-hover); }

@@ -1,6 +1,6 @@
 "use client";
 
-import { Archive, ArrowDown, ArrowUp, ArrowUpDown, Check, CircleCheck, CircleSlash, Eye, EyeOff, FileText, MoreHorizontal, Plus } from "lucide-react";
+import { Archive, ArrowDown, ArrowUp, ArrowUpDown, Check, CircleSlash, Eye, EyeOff, MoreHorizontal, Plus } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Alert } from "@/components/ui/alert";
@@ -10,6 +10,7 @@ import { TextInput } from "@/components/ui/text-input";
 import { changeStatus, companyContext, emptyQuery, errorMessage, readErrorMessage, isUncertain, listCategories, listFleet, listWholeFleet, queryFromSearch,
   reorderFleet, routes, rowActions, searchFromQuery, statusLabels, statusSummary,
   type FleetItem, type FleetPage, type FleetQuery, type FleetSort, type PanelContext, type VehicleCategory, type VehicleStatus } from "./fleet-api";
+import { VehicleStatusBadge } from "./vehicle-status-badge";
 import styles from "./admin.module.css";
 
 /** Same breakpoint as the toolbar container rule in admin.module.css: below it filters go to a sheet and cards use the short action set. */
@@ -18,10 +19,6 @@ const sortLabels: Record<FleetSort, string> = { order: "Kolejność w ofercie", 
 type Pending = { item: FleetItem; action: "unpublish" | "archive" };
 type View = { state: "loading" } | { state: "error"; code: string } | { state: "ready"; page: FleetPage };
 type Notice = { tone: "success" | "error" | "warning"; text: string };
-/** Icon and tone of the publication badge (StatusBadge, category "publication"). */
-const publicationBadge: Record<VehicleStatus, { Icon: typeof Archive; tone: string }> = {
-  DRAFT: { Icon: FileText, tone: styles.badgeDraft }, PUBLISHED: { Icon: CircleCheck, tone: "" },
-  UNPUBLISHED: { Icon: EyeOff, tone: styles.badgeHidden }, ARCHIVED: { Icon: Archive, tone: styles.badgeArchived } };
 
 const dialogCopy = {
   unpublish: { title: "Ukryć pojazd", button: "Ukryj", text: "Pojazd zniknie z publicznej oferty. Dane i historia zostaną zachowane, a ponowną publikację wykonasz w formularzu pojazdu." },
@@ -374,7 +371,6 @@ function VehicleRow({ item, index, first, last, context, reorder, compact, savin
   const name = item.name ?? "Pojazd bez nazwy";
   const base = `${context.hrefBase}/pojazdy/${item.id}`;
   const changed = changedText(item.updatedAt);
-  const publication = publicationBadge[item.status];
   // Arrows, Edytuj, Podgląd, Kalendarz and Więcej together need a wider column than the table has below ~1220 px.
   const wideActions = reorder && !!context.previewBase && item.status !== "ARCHIVED";
   const imageBase = `${context.apiBase}/vehicles/${item.id}/images`;
@@ -407,8 +403,7 @@ function VehicleRow({ item, index, first, last, context, reorder, compact, savin
         </div>
       </td>
       <td className={styles.cellCategory} role="cell">{item.category?.name ?? "Bez kategorii"}</td>
-      <td className={styles.cellPublication} role="cell"><span className={`${styles.badge} ${publication.tone}`}>
-        <publication.Icon aria-hidden="true" size={16} />{statusLabels[item.status]}</span></td>
+      <td className={styles.cellPublication} role="cell"><VehicleStatusBadge status={item.status} /></td>
       <td className={styles.cellToday} role="cell">
         {item.status === "PUBLISHED"
           ? (item.availableToday

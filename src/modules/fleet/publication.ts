@@ -27,7 +27,7 @@ export function validateVehiclePublication(vehicle: PublicationCandidate): Publi
   const errors: PublicationFieldErrors = {};
   if (!vehicle.name?.trim()) errors.name = "Dodaj nazwę pojazdu.";
   if (!vehicle.slug || vehicle.slug.length > 120 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(vehicle.slug)) {
-    errors.slug = "Dodaj poprawny slug pojazdu.";
+    errors.slug = "Dodaj poprawną nazwę w adresie.";
   }
   if (!vehicle.category) errors.category = "Wybierz kategorię pojazdu.";
   if (!vehicle.shortDescription?.trim()) errors.shortDescription = "Dodaj krótki opis pojazdu.";

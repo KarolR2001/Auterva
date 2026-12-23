@@ -44,8 +44,6 @@ textarea.control { min-height: 120px; resize: vertical; }
 .check input { width: 20px; height: 20px; }
 .card { padding: var(--space-4); background: var(--surface-default); border: var(--border-width-hairline) solid var(--border-default); border-radius: var(--radius-lg); display: grid; gap: var(--space-3); }
 .cardTitle { margin: 0; font-size: var(--font-size-16); font-weight: var(--font-weight-semibold); }
-.badge { display: inline-flex; align-items: center; gap: var(--space-1); width: fit-content; padding: var(--space-1) var(--space-2); font-size: var(--font-size-14); font-weight: var(--font-weight-semibold);
-  border: var(--border-width-hairline) solid var(--border-default); border-radius: var(--radius-md); background: var(--surface-subtle); }
 .checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
 .checkItem { display: flex; align-items: flex-start; gap: var(--space-2); font-size: var(--font-size-14); line-height: var(--line-height-20); }
 .checkItem svg { flex: 0 0 auto; margin-top: 2px; }
@@ -55,19 +53,21 @@ textarea.control { min-height: 120px; resize: vertical; }
 .photoList li { position: relative; }
 .photoCover { position: absolute; left: 0; bottom: 0; padding: 0 var(--space-1); font-size: var(--font-size-12); background: var(--surface-default); border-radius: var(--radius-sm); }
 /* Fixed action bar next to the 240 px sidebar (ADM-06/07 D): state text on the left, buttons 160 px+ on the right.
-   On mobile it sits above the bottom navigation with two 50/50 buttons; the state stays for screen readers. */
+   On mobile it sits above the bottom navigation with two 50/50 buttons; unsaved changes and saving get a row above them,
+   "Zapisano" stays for screen readers. */
 .actionBar { position: fixed; left: 240px; right: 0; bottom: 0; z-index: var(--z-sticky); display: flex; flex-wrap: wrap; gap: var(--space-3); justify-content: flex-end; align-items: center;
   padding: var(--space-5) var(--space-8) var(--space-5) var(--space-8); background: var(--surface-default); border-top: var(--border-width-hairline) solid var(--border-default); }
 .actionBar > button { min-width: 160px; }
 @media (max-width: 767px) {
-  .actionBar { left: 0; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: var(--space-4); }
-  .actionBar > button { min-width: 0; }
-  .actionBar .actionState { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .actionBar { left: 0; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); padding: var(--space-4); }
+  .actionBar > button { flex: 1 1 0; min-width: 0; }
+  .actionBar .actionState { flex: 1 0 100%; margin: 0; }
+  .actionBar .actionState:not([data-pending]) { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 }
 /* WCAG 2.4.11 (#342): a focused field must not end up behind the fixed action bar (it grows when its buttons wrap). */
 :global(:root):has(.actionBar) { scroll-padding-bottom: 128px; }
 /* The doubled :root raises specificity above the shell rule (:root:has(.shellMobileNav), smaller clearance) without !important. */
-@media (max-width: 1023px) { :global(:root):global(:root):has(.actionBar) { scroll-padding-bottom: 208px; } }
+@media (max-width: 1023px) { :global(:root):global(:root):has(.actionBar) { scroll-padding-bottom: 240px; } }
 .actionState { margin-right: auto; font-size: var(--font-size-14); font-weight: var(--font-weight-medium); color: var(--text-secondary); }
 .summary { display: grid; gap: var(--space-2); }
 .summaryList { margin: 0; padding-left: var(--space-5); }

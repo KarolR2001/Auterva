@@ -1,6 +1,6 @@
 "use client";
 
-import { Archive, ChevronDown, ChevronUp, CircleAlert, CircleCheck, Circle, EyeOff, FileText, Plus, Trash2 } from "lucide-react";
+import { Archive, ChevronDown, ChevronUp, CircleAlert, CircleCheck, Circle, EyeOff, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { cloneElement, useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 
@@ -17,6 +17,7 @@ import {
   createCandidates, sections, serverFieldText, statusOutcome, toValues, validateValues, type FormValues, type SectionId,
 } from "./vehicle-form-model";
 import { VehiclePhotos } from "./vehicle-photos";
+import { VehicleStatusBadge } from "./vehicle-status-badge";
 import styles from "./vehicle-form.module.css";
 
 type Load = { state: "loading" } | { state: "error"; code: string } | { state: "ready" };
@@ -31,7 +32,6 @@ const requirementLabels: Record<string, string> = {
 const fieldLabels: Record<string, string> = { ...requirementLabels, brand: "Marka", model: "Model", variant: "Wariant", year: "Rok",
   doors: "Liczba drzwi", transmission: "Skrzynia biegów", drive: "Napęd", fuel: "Paliwo", color: "Kolor", luggage: "Bagaż",
   price: "Cena", priceUnit: "Jednostka ceny", sortOrder: "Pozycja na liście", features: "Wyposażenie" };
-const statusIcon: Record<VehicleStatus, typeof CircleCheck> = { DRAFT: FileText, PUBLISHED: CircleCheck, UNPUBLISHED: EyeOff, ARCHIVED: Archive };
 
 const formatDate = (iso: string) => new Intl.DateTimeFormat("pl-PL", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Warsaw" }).format(new Date(iso));
 
@@ -309,7 +309,6 @@ export function VehicleForm({ context = companyContext, vehicleId, title }: { co
   const toggle = (id: SectionId) => setOpen((current) => { const next = new Set(current); if (next.has(id)) next.delete(id); else next.add(id); return next; });
   const jump = (id: SectionId) => { setOpen((current) => new Set([...current, id])); requestAnimationFrame(() => document.getElementById(`section-${id}-toggle`)?.focus()); };
   const disabled = busy || archived;
-  const StatusIcon = statusIcon[status];
   const primaryLabel = !vehicleId ? "Zapisz szkic" : status === "DRAFT" ? "Zapisz szkic" : "Zapisz zmiany";
   const text = (name: keyof FormValues, label: string, options: { optional?: boolean; hint?: string; type?: string; inputMode?: "numeric" | "decimal"; maxLength?: number } = {}) => (
     <Field id={`vf-${name}`} label={label} optional={options.optional} hint={options.hint} error={errors[name]}>
@@ -400,7 +399,7 @@ export function VehicleForm({ context = companyContext, vehicleId, title }: { co
                   {section.id === "basic" && <>
                     {text("name", "Nazwa pojazdu", { hint: "Szkic można zapisać bez nazwy; do publikacji nazwa jest wymagana." })}
                     <div className={styles.grid2}>
-                      {text("slug", "Nazwa w adresie", { hint: vehicleId ? "Zmiana utworzy przekierowanie ze starego adresu." : "Zostaw puste, a utworzymy go z nazwy.", optional: true })}
+                      {text("slug", "Nazwa w adresie", { hint: !vehicleId ? "Zostaw puste, a utworzymy go z nazwy." : status === "DRAFT" ? "Widoczna w adresie strony po publikacji." : "Zmiana utworzy przekierowanie ze starego adresu.", optional: true })}
                       <Field id="vf-categoryId" label="Kategoria" optional hint="Wymagana do publikacji." error={errors.category ?? errors.categoryId}>
                         <select value={values.categoryId} disabled={disabled} onChange={(event) => { set("categoryId", event.target.value); setErrors((c) => { const { category: _c, ...rest } = c; void _c; return rest; }); }}>
                           <option value="">Wybierz kategorię</option>
@@ -499,7 +498,7 @@ export function VehicleForm({ context = companyContext, vehicleId, title }: { co
         <aside className={styles.aside} aria-label="Status publikacji">
           <div className={styles.card}>
             <h3 className={styles.cardTitle}>Status</h3>
-            <p className={styles.badge}><StatusIcon aria-hidden="true" size={16} />{vehicleId ? statusLabels[status] : "Nowy szkic"}</p>
+            <VehicleStatusBadge status={status} label={vehicleId ? undefined : "Nowy szkic"} />
             {vehicle && <p className={styles.hint}>Ostatnia zmiana: {formatDate(vehicle.updatedAt)}</p>}
             {vehicleId && !archived && context.previewBase && <a className={styles.link} href={`${context.previewBase}/pojazdy/${vehicleId}/`}>Podgląd pojazdu (tylko dla uprawnionych)</a>}
             {vehicleId && !archived && routes.vehicleCalendar && <a className={styles.link} href={`${context.hrefBase}/pojazdy/${vehicleId}/kalendarz/`}>Kalendarz pojazdu</a>}
@@ -524,7 +523,7 @@ export function VehicleForm({ context = companyContext, vehicleId, title }: { co
 
       {!archived && (
         <div className={styles.actionBar} data-fixed-action-bar="">
-          <span className={styles.actionState} role="status">{busy ? "Zapisywanie…" : dirty ? "Niezapisane zmiany" : vehicleId ? "Zapisano" : ""}</span>
+          <span className={styles.actionState} data-pending={busy || dirty || undefined} role="status">{busy ? "Zapisywanie…" : dirty ? "Niezapisane zmiany" : vehicleId ? "Zapisano" : ""}</span>
           <Button variant={status === "PUBLISHED" || !vehicleId ? "primary" : "secondary"} loading={busy} loadingLabel="Zapisywanie…" disabled={vehicleId ? !dirty : false} onClick={() => void saveDraft()}>
             {primaryLabel}
           </Button>
