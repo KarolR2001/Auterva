@@ -432,7 +432,8 @@
      "id": "efe3ac9b-6991-807f-8008-cf19d5c41ed9",
      "name": "FLOW-MVP-02 / M / 01E — Chroniony podgląd nowej firmy",
      "role": "stan",
-     "screen": "PLT-03-preview"
+     "screen": null,
+     "note": "Podgląd strony firmy przez superadmina; ekran nie ma ID w traceability.json"
     },
     {
      "id": "f625007f-d8bc-808b-8008-ccd6dc20c57c",
@@ -654,7 +655,8 @@
      "id": "4e2ad814-13be-80ec-8008-ccb3cab1ee2e",
      "name": "FLOW-MVP-09 / M / 04 — Podgląd publicznej strony firmy",
      "role": "stan",
-     "screen": "PLT-03-preview"
+     "screen": null,
+     "note": "Podgląd strony firmy przez superadmina; ekran nie ma ID w traceability.json"
     },
     {
      "id": "4e2ad814-13be-80ec-8008-ccb41d56ec7d",
@@ -978,7 +980,8 @@
      "id": "89433e5c-4f5c-80ad-8008-d910ad0b18fd",
      "name": "PLT / UserMenu / Mobile / open",
      "role": "kanoniczna",
-     "screen": "PLT-UM"
+     "screen": null,
+     "note": "Menu „Profil” superadmina (PLT-UM w rejestrze); ekran nie ma ID w traceability.json"
     },
     {
      "id": "2e56f6bf-6ab4-8076-8008-dbd5723b79f9",
@@ -1159,7 +1162,7 @@
   "scenariuszeDesktop": {
    "fileId": "3db45ae8-1dfd-81ce-8008-fd641392cefa",
    "pageId": "fb4e1683-f05f-8095-8008-c755dff4dae6",
-   "readAt": "2026-11-27",
+   "readAt": "2026-12-23",
    "mappingMethod": "przypisanie z odpowiednika w Scenariuszach Mobile (ten sam kod kroku albo ta sama nazwa z M zamiast D); przy edycji potwierdź treść planszy",
    "boards": [
     {
@@ -1573,7 +1576,8 @@
      "id": "efe3ac9b-6991-807f-8008-cf18a4fb3a62",
      "name": "FLOW-MVP-02 / D / 01E — Chroniony podgląd nowej firmy",
      "role": "stan",
-     "screen": "PLT-03-preview"
+     "screen": null,
+     "note": "Podgląd strony firmy przez superadmina; ekran nie ma ID w traceability.json"
     },
     {
      "id": "f625007f-d8bc-808b-8008-ccd67c87cb70",
@@ -1795,7 +1799,8 @@
      "id": "4e2ad814-13be-80ec-8008-ccb494bec2c3",
      "name": "FLOW-MVP-09 / D / 04 — Podgląd publicznej strony firmy",
      "role": "stan",
-     "screen": "PLT-03-preview"
+     "screen": null,
+     "note": "Podgląd strony firmy przez superadmina; ekran nie ma ID w traceability.json"
     },
     {
      "id": "4e2ad814-13be-80ec-8008-ccb4cc827d00",
@@ -2113,7 +2118,8 @@
      "id": "89433e5c-4f5c-80ad-8008-d90d3f63bcb7",
      "name": "PLT / UserMenu / Desktop / open",
      "role": "kanoniczna",
-     "screen": "PLT-UM"
+     "screen": null,
+     "note": "Menu „Profil” superadmina (PLT-UM w rejestrze); ekran nie ma ID w traceability.json"
     },
     {
      "id": "2e56f6bf-6ab4-8076-8008-dbd31784a28f",

@@ -997,7 +997,6 @@ Nie należy wymuszać poziomego scrolla szerokiej tabeli jako podstawowego rozwi
 
 #### Pola
 
-- pojazd,
 - data od,
 - data do,
 - typ: rezerwacja, serwis, blokada administracyjna, inny,
@@ -1006,13 +1005,13 @@ Nie należy wymuszać poziomego scrolla szerokiej tabeli jako podstawowego rozwi
 
 #### Wariant create
 
-- pojazd może być wstępnie wybrany,
+- pojazd wynika z kalendarza i jest podany w opisie okna, bez osobnego pola,
 - zapis tworzy blokadę,
 - publiczny kalendarz jest odświeżany po sukcesie.
 
 #### Wariant edit
 
-- pokazuje autora/źródło i datę zmiany w sekcji metadanych,
+- autor i data zmiany są w Dzienniku zmian (`ADM-17`), nie w formularzu,
 - umożliwia zapis lub usunięcie,
 - usunięcie wymaga osobnego potwierdzenia.
 
@@ -1058,7 +1057,7 @@ Dolna nawigacja:
 
 Start prowadzi do `/admin`, Pojazdy do `/admin/pojazdy`, a Czat do `/admin/czat`. Pozycja Czat sygnalizuje nowe wiadomości także przy zamkniętym menu; sama kropka nie zastępuje dostępnej nazwy/stanu. „Więcej” otwiera status usługi (`/admin/usluga`), ustawienia (`/admin/ustawienia`), konto (`/admin/konto`), warunkową instalację PWA i akcję wylogowania. Nie pokazuje w MVP opcjonalnych ekranów dziennika zmian ani przeglądu sesji.
 
-Kalendarz w MVP zawsze dotyczy wybranego pojazdu: Pojazdy → widoczna akcja „Kalendarz”/„Terminy” na jego wierszu lub karcie → `/admin/pojazdy/[id]/kalendarz`. Bez wskazanego pojazdu nie ma aktywnego celu kalendarza; `/admin/kalendarz` (ADM-10) pozostaje SHOULD. W pustej flocie lista prowadzi do dodania pierwszego pojazdu. Główna akcja kontekstowa „Dodaj pojazd” lub „Dodaj blokadę” jest umieszczona w nagłówku albo jako dostępny FAB, ale nie może zasłaniać treści.
+Kalendarz w MVP zawsze dotyczy wybranego pojazdu: Pojazdy → widoczna akcja „Kalendarz”/„Terminy” na jego wierszu lub karcie → `/admin/pojazdy/[id]/kalendarz`. Bez wskazanego pojazdu nie ma aktywnego celu kalendarza; `/admin/kalendarz` (ADM-10) pozostaje SHOULD. W pustej flocie lista prowadzi do dodania pierwszego pojazdu. Główna akcja kontekstowa („Dodaj pojazd”, „Dodaj blokadę” na pulpicie, „Dodaj okres niedostępności” w kalendarzu pojazdu) jest umieszczona w nagłówku albo jako dostępny FAB, ale nie może zasłaniać treści.
 
 W zagnieżdżonej obsłudze firmy superadmin zachowuje własną nawigację platformową i stały kontekst wybranej firmy; powrót prowadzi do jej karty PLT-03, bez przełączenia aktora i bez globalnej floty w koncie firmy.
 
@@ -1594,7 +1593,7 @@ W produkcie opcje zależą od bieżącego statusu pojazdu: `PUBLISHED` pozwala u
 ### Desktop
 
 - kalendarz + panel boczny blokad,
-- wybór zakresu otwiera formularz po prawej lub dialog,
+- wybór zakresu otwiera dialog `OVR-06` (640 px),
 - wybór blokady otwiera od razu edycję (`OVR-07`), bez panelu podglądu,
 - skróty „Dzisiaj” i „Następny miesiąc”.
 
@@ -1962,7 +1961,8 @@ Panel administratora i część publiczna nie mają wspólnej nawigacji użytkow
 | `ADM-06/07` | Publikuj | braki | `ValidationSummary`, bez zmiany trasy |
 | `ADM-06/07` | Podgląd | szkic zapisany lub stan bezpiecznie przekazany | `ADM-08` |
 | `ADM-06/07` | Wyjdź | dirty | `OVR-13` |
-| `ADM-09/10` | Dodaj blokadę | online | `OVR-06` |
+| `ADM-09` | Dodaj okres niedostępności | online | `OVR-06` |
+| `ADM-10` | Szybka blokada | online, wybrany pojazd | `ADM-09` + `OVR-06` |
 | `OVR-06` | Zapisz | brak konfliktu | zamknięcie + odświeżenie + toast |
 | `OVR-06` | Zapisz | konflikt | `OVR-08` |
 | `OVR-07` | Usuń | potwierdzenie | odświeżenie kalendarza |
@@ -2275,7 +2275,7 @@ Każde przeciąganie posiada alternatywę klawiaturową:
 | sprawdzenie | „Sprawdź termin” |
 | kontakt | „Skontaktuj się” |
 | zmiana dat | „Zmień termin” |
-| alternatywy | „Zobacz dostępne pojazdy” |
+| alternatywy | „Zobacz pojazdy dostępne w tym terminie” |
 | zapis admin | „Zapisz zmiany” |
 | szkic | „Zapisz jako szkic” |
 | publikacja | „Opublikuj pojazd” |
@@ -2291,7 +2291,7 @@ Każde przeciąganie posiada alternatywę klawiaturową:
 
 - „Pojazd został zapisany.”
 - „Pojazd został opublikowany.”
-- „Okres niedostępności został dodany.”
+- „Blokada została dodana.”
 - „Ustawienia kontaktowe zostały zaktualizowane.”
 
 #### Walidacja
