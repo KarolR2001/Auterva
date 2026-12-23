@@ -167,8 +167,9 @@ test("unlock transport is versioned and serialized with a paid-term change", asy
   const unlock = await request(randomUUID());
   expect(unlock.status).toBe(422);
   expect((await unlock.json()).code).toBe("PERIOD_PAYMENT_REQUIRED");
+  // The unlock transport reads the real clock, so the paid day must stay in the future.
   await changePaidThrough(db, { ...actor(), organizationId, expectedVersion: 3,
-    paidThrough: "2026-11-30", eventKey: randomUUID(), requestId: randomUUID() });
+    paidThrough: "2099-12-31", eventKey: randomUUID(), requestId: randomUUID() });
   const released = await request(randomUUID());
   expect(released.status).toBe(200);
   expect((await request(randomUUID())).status).toBe(409);

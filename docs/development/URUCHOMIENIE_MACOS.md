@@ -34,7 +34,7 @@ nvm install 24.20.0
 
 ```sh
 # Krok A4. Włącz pnpm w wymaganej wersji (raz).
-corepack enable && corepack prepare pnpm@12.6.0 --activate
+corepack enable && corepack prepare pnpm@12.10.1 --activate
 ```
 
 ```sh
