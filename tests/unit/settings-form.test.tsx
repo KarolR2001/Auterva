@@ -120,7 +120,7 @@ describe("formularz ustawień (superadmin)", () => {
 
   it("sekcja prawna: polityka bez treści i linku jest ostrzeżeniem, regulamin opcjonalny, jest uwaga o zatwierdzeniu", () => {
     render(<SettingsForm snapshot={snapshot} section="prawne" />);
-    expect(screen.getByText("Treść robocza")).toBeInTheDocument();
+    expect(screen.getByText("Treść wymaga zatwierdzenia prawnego")).toBeInTheDocument();
     expect(screen.getByText(/Polityka prywatności jest wymagana/)).toBeInTheDocument();
     expect(screen.getByText("Regulamin jest opcjonalny; brak nie blokuje strony.")).toBeInTheDocument();
   });
@@ -140,5 +140,14 @@ describe("widok ustawień dla admina firmy", () => {
     expect(html).toContain("+48 600 100 200");
     expect(html).toContain("Telefon");
     expect(html).not.toMatch(/<input|Zapisz zmiany/);
+  });
+
+  it("w prezentacji pokazuje podgląd wyniku wyszukiwania, bez karty mediów społecznościowych (ADM-13)", () => {
+    render(<SettingsReadonly snapshot={snapshot} section="prezentacja" />);
+    const preview = screen.getByRole("region", { name: "Podgląd wyniku wyszukiwania" });
+    expect(preview).toHaveTextContent("Tytuł");
+    expect(preview).toHaveTextContent("firma.example.test");
+    expect(screen.getByRole("heading", { name: "Podgląd wyniku wyszukiwania" })).toBeInTheDocument();
+    expect(screen.queryByText(/social|mediach społecznościowych/i)).toBeNull();
   });
 });

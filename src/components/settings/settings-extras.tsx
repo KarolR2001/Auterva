@@ -64,8 +64,8 @@ function LegalPreview({ text }: { text: string }) {
 
 export function LegalApprovalNotice() {
   return (
-    <Alert tone="warning" title="Treść robocza">
-      Treść wymaga akceptacji prawnej przed publikacją. Wpisuj wyłącznie zatwierdzone dokumenty firmy.
+    <Alert tone="warning" title="Treść wymaga zatwierdzenia prawnego">
+      Wpisuj wyłącznie zatwierdzone dokumenty firmy. Przykładowe teksty z fixture lub szkice nie nadają się do publikacji.
     </Alert>
   );
 }
@@ -79,30 +79,13 @@ export function ContactQualityWarning({ snapshot }: { snapshot: SettingsSnapshot
   );
 }
 
-export function SeoSnippet({ title, description, host, social }: {
-  title: string;
-  description: string;
-  host: string | null;
-  /** ADM-13: optional social card under the search result (company name and hero text). */
-  social?: { name: string; text: string };
-}) {
+export function SeoSnippet({ title, description, host }: { title: string; description: string; host: string | null }) {
   return (
-    <section className={`${styles.panel} ${styles.seoCard}`} aria-label="Podgląd wyniku wyszukiwania">
-      <p className={styles.eyebrow}>Podgląd wyszukiwarki</p>
-      <p className={styles.seoUrl}>{host ?? "adres strony zostanie ustalony po aktywacji domeny"}</p>
+    <section className={styles.panel} aria-label="Podgląd wyniku wyszukiwania">
+      <h3>Podgląd wyniku wyszukiwania</h3>
       <p className={styles.seoTitle}>{title || "Tytuł SEO jest pusty — strona użyje nazwy firmy"}</p>
-      <p className={styles.seoDescription}>{description || "Opis SEO jest pusty — strona użyje krótkiego opisu firmy."}</p>
-      {social ? (
-        <figure className={styles.socialFigure}>
-          <div className={styles.socialCard}>
-            <p className={styles.socialName}>{social.name}</p>
-            {social.text ? <p className={styles.socialText}>{social.text}</p> : null}
-          </div>
-          <figcaption className={styles.hint}>Karta w mediach społecznościowych. Podgląd może ulec skróceniu zależnie od platformy.</figcaption>
-        </figure>
-      ) : (
-        <p className={styles.hint}>Podgląd może ulec skróceniu zależnie od platformy.</p>
-      )}
+      <p className={styles.seoUrl}>{host ?? "adres strony zostanie ustalony po aktywacji domeny"}</p>
+      <p>{description || "Opis SEO jest pusty — strona użyje krótkiego opisu firmy."}</p>
     </section>
   );
 }
