@@ -670,7 +670,7 @@ Rozstrzygają pytania zebrane podczas CR/QA Stage 3. Gdy decyzja zmienia zachowa
 
 #### Decyzje właściciela z 23.12.2026
 
-- **D-67 — menu strony firmy na telefonie (#473):** menu otwiera się na cały ekran, na ciemnym tle, z przyciskiem „Zamknij” (`OVR-01`, `DS-NAV-004`). Zastępuje jasną listę rozwijaną pod przyciskiem „Menu”.
+- **D-67 — menu strony firmy na telefonie (#473):** menu otwiera się na cały ekran, na jasnym tle, z przyciskiem „Zamknij” (`OVR-01`, `DS-NAV-004`). Zastępuje jasną listę rozwijaną pod przyciskiem „Menu”.
 - **D-68 — zdjęcia na stronie pojazdu na komputerze (#473):** jedno duże zdjęcie, licznik ze strzałkami, rząd miniatur i „Zobacz wszystkie zdjęcia”. Mozaika ze SPEC 7.5 nie obowiązuje.
 
 ## 10. Co warto dodać — propozycje, poza obowiązkowym zakresem

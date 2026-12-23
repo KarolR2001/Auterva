@@ -31,11 +31,11 @@
 .menuPanel { position: absolute; right: 0; top: 100%; z-index: var(--z-dropdown); min-width: 220px; display: flex; flex-direction: column; padding: var(--space-2);
   background: var(--surface-default); border: var(--border-width-hairline) solid var(--border-default); border-radius: var(--radius-md); box-shadow: var(--shadow-md); }
 
-/* DS-NAV-004 / OVR-01: the phone menu as a dark full-screen dialog. In from the right in 240 ms, out in 180 ms (SPEC, exit curve);
+/* DS-NAV-004 / OVR-01: the phone menu as a light full-screen dialog (D-67). In from the right in 240 ms, out in 180 ms (SPEC, exit curve);
    where `display` cannot be animated it closes at once. `.menu` above stays for a page without script. */
 button.menuButton { border: 0; background: transparent; color: inherit; font-family: inherit; line-height: inherit; }
 .drawer { position: fixed; inset: 0; z-index: var(--z-drawer); width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; overflow-y: auto;
-  overscroll-behavior: contain; color: var(--text-inverse); background: var(--surface-inverse); opacity: 0; transform: translateX(100%); pointer-events: none;
+  overscroll-behavior: contain; color: var(--text-primary); background: var(--surface-canvas); opacity: 0; transform: translateX(100%); pointer-events: none;
   transition: opacity var(--motion-base-ms) var(--motion-exit), transform var(--motion-base-ms) var(--motion-exit), display var(--motion-base-ms), overlay var(--motion-base-ms);
   transition-behavior: allow-discrete; }
 .drawer[open] { opacity: 1; transform: none; pointer-events: auto; animation: drawerIn var(--motion-slow-ms) var(--motion-standard); }
@@ -44,23 +44,23 @@ button.menuButton { border: 0; background: transparent; color: inherit; font-fam
 @media (prefers-reduced-motion: reduce) { .drawer { transition: none; } .drawer[open] { animation: none; } }
 .drawerInner { display: flex; flex-direction: column; gap: var(--space-6); min-height: 100%; padding: 0 var(--space-4) calc(var(--space-6) + env(safe-area-inset-bottom)); }
 .drawerHead { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-height: var(--header-public-mobile); }
-.drawerBrand, .drawerClose, .drawerLink, .drawerChannel { display: flex; align-items: center; min-height: 48px; color: var(--text-inverse); text-decoration: none; border-radius: var(--radius-sm); }
+.drawerBrand, .drawerClose, .drawerLink, .drawerChannel { display: flex; align-items: center; min-height: 48px; color: inherit; text-decoration: none; border-radius: var(--radius-sm); }
 .drawerBrand { min-width: 0; font-size: var(--font-size-16); font-weight: var(--font-weight-medium); text-transform: uppercase; overflow-wrap: anywhere; }
-.drawerClose { flex: none; gap: var(--space-2); margin-right: calc(-1 * var(--space-3)); padding: 0 var(--space-3); border: 0; background: transparent; font: inherit; font-size: var(--font-size-14);
-  font-weight: var(--font-weight-medium); cursor: pointer; }
+.drawerClose { flex: none; gap: var(--space-2); padding: 0 var(--space-3); border: var(--border-width-hairline) solid var(--action-secondary-border); background: transparent; font: inherit;
+  font-size: var(--font-size-15); font-weight: var(--font-weight-semibold); cursor: pointer; }
 .drawerNav { display: grid; gap: var(--space-2); }
-.drawerLink { padding: var(--space-3) var(--space-4); margin: 0 calc(-1 * var(--space-4)); border-radius: 0; font-size: var(--font-size-20); line-height: var(--line-height-28); font-weight: var(--font-weight-semibold); }
-.drawerLink[aria-current="page"] { background: var(--action-primary-default); box-shadow: inset var(--space-1) 0 0 var(--text-inverse); }
-.drawerContact { padding-top: var(--space-6); border-top: var(--border-width-hairline) solid var(--color-neutral-500); }
-.drawerTitle { margin: 0 0 var(--space-2); font-size: var(--font-size-14); line-height: var(--line-height-20); font-weight: var(--font-weight-semibold); }
+.drawerLink { justify-content: space-between; gap: var(--space-3); min-height: 56px; padding: var(--space-2) var(--space-3); font-size: var(--font-size-22); line-height: var(--line-height-28); font-weight: var(--font-weight-semibold); }
+.drawerLink[aria-current="page"] { background: var(--surface-selected); font-weight: var(--font-weight-bold); }
+.drawerContact { padding-top: var(--space-6); border-top: var(--border-width-hairline) solid var(--border-default); }
+.drawerTitle { margin: 0 0 var(--space-3); color: var(--text-secondary); font-size: var(--font-size-14); line-height: var(--line-height-20); font-weight: var(--font-weight-semibold); }
 .drawerChannels { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
-.drawerChannel { gap: var(--space-3); font-size: var(--font-size-16); line-height: var(--line-height-24); }
-.drawerChannel svg { flex: none; }
+.drawerChannel { gap: var(--space-3); padding: var(--space-2) var(--space-4); background: var(--surface-subtle); font-size: var(--font-size-16); line-height: var(--line-height-24); font-weight: var(--font-weight-semibold); }
+.drawer svg { flex: none; }
 .drawerChannel span { min-width: 0; overflow-wrap: anywhere; }
-.drawerLink:hover, .drawerChannel:hover, .drawerClose:hover { text-decoration: underline; text-underline-offset: 3px; }
-.drawer :is(a, button):focus-visible { outline: var(--border-width-active) solid var(--text-inverse); outline-offset: calc(-1 * var(--border-width-active)); }
+.drawerLink:not([aria-current="page"]):hover, .drawerClose:hover { background: var(--action-tertiary-hover); }
+.drawerChannel:hover { background: var(--action-tertiary-pressed); }
+.drawer :is(a, button):focus-visible { outline: var(--border-width-active) solid var(--focus-ring); outline-offset: var(--focus-offset); }
 .drawer .drawerCta { flex: none; margin-top: auto; }
-.drawer .drawerCta:focus-visible { outline-offset: var(--focus-offset); }
 
 /* Actions (links styled as buttons; an action is a button, navigation is a link) */
 .linkButton { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--button-height-md);

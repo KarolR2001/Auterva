@@ -204,6 +204,8 @@ test("public company site and marketing page pass the accessibility audit (#342)
     await expect15(drawer.getByRole("navigation", { name: "Menu" }).getByRole("link", { name: "Kontakt" })).toBeVisible();
     await expect15(drawer.locator("[aria-current='page']")).toHaveText(["Strona główna"]);
     await expect15(drawer.getByRole("link", { name: "Zadzwoń: +48 600 000 111" })).toHaveAttribute("href", "tel:+48600000111");
+    // The drawer slides in with a fade; axe would measure the contrast of the half-transparent frame.
+    await drawer.evaluate((node) => Promise.all(node.getAnimations({ subtree: true }).map((animation) => animation.finished)));
     await axeScan(page, "public menu 390");
     // Every control of the menu is reachable and Tab never lands on the page behind it.
     const controls = await drawer.locator("a, button").count();
@@ -217,6 +219,12 @@ test("public company site and marketing page pass the accessibility audit (#342)
     await expect15(drawer).toBeHidden();
     await expect15(menu).toBeFocused();
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflowY)).not.toBe("hidden");
+    // A window widened to the desktop header closes the menu; its button is gone, so the focus goes to the company name.
+    await menu.click();
+    await expect15(drawer).toBeVisible();
+    await page.setViewportSize({ width: 1280, height: 844 });
+    await expect15(drawer).toBeHidden();
+    await expect15(page.getByRole("banner").getByRole("link", { name: /strona główna$/ })).toBeFocused();
     // Without script the same links stay available in a plain disclosure.
     const noScript = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
     try {
