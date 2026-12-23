@@ -5,7 +5,7 @@
 # Base image is pinned by tag; pin by digest (docker buildx imagetools inspect) when a registry is chosen.
 FROM node:24.20.0-bookworm-slim AS base
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN npm install --global --ignore-scripts pnpm@12.6.0
+RUN npm install --global --ignore-scripts pnpm@12.10.1
 WORKDIR /app
 
 FROM base AS deps
