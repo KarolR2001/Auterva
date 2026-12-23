@@ -336,6 +336,15 @@ export function AvailabilityPanel({ slug, vehicleName, today, minMonth, maxMonth
         ) : null}
         {/* PUB-03 without dates: how to choose the term. Outside the live region, so clearing a result does not read it out. */}
         {check.status === "idle" ? <p className={styles.resultIdle}>Wybierz w kalendarzu dzień początku i dzień końca terminu (ten sam dzień dwa razy to jeden dzień). Dostępność jest informacyjna i nie stanowi rezerwacji terminu.</p> : null}
+        {/* FLOW-MVP-04/13: before a range is chosen the card also offers a plain inquiry about the vehicle. */}
+        {check.status === "idle" ? (
+          <div className={styles.resultInquiry}>
+            <p className={styles.resultInquiryTitle}>Porozmawiaj o swoim wyjeździe</p>
+            <ContactLink href={contactHref(slug, { from: null, to: null })} range={null}
+              className={`${styles.linkButton} ${styles.linkButtonPrimary} ${styles.fill}`}>Skontaktuj się</ContactLink>
+            <p className={styles.resultNote}>Termin i warunki ustalisz z wypożyczalnią. Wysłanie zapytania nie jest rezerwacją.</p>
+          </div>
+        ) : null}
         {result && check.status !== "loading" ? (
           <div className={styles.resultActions}>
             {unavailableResult ? (
