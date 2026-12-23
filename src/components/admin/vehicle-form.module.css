@@ -26,19 +26,16 @@
 .navButton[aria-current]::before { content: ""; position: absolute; top: var(--space-2); bottom: var(--space-2); left: calc(-1 * var(--space-4)); width: 3px; border-radius: var(--radius-full); background: var(--text-primary); }
 .number { font-variant-numeric: tabular-nums; }
 .errorCount { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--font-size-14); font-weight: var(--font-weight-semibold); color: var(--status-error-content, var(--text-primary)); }
-/* Numbered sections: a closed one is a 52 px row with its tag ("Wymagane ↓"); the open one has a 24 px heading. */
+/* FormSection (DS-FRM-026): a bordered card with a 16 px heading, the error count and a chevron. */
 .sections { display: grid; gap: var(--space-3); min-width: 0; }
-.section { background: var(--surface-default); border: var(--border-width-hairline) solid var(--border-default); border-radius: var(--radius-md); }
-.section[data-open] { border-radius: var(--radius-lg); }
+.section { background: var(--surface-default); border: var(--border-width-hairline) solid var(--border-default); border-radius: var(--radius-lg); }
 .sectionHead { margin: 0; }
-.sectionToggle { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); width: 100%; min-height: 52px; padding: var(--space-2) var(--space-5);
+.sectionToggle { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); width: 100%; min-height: var(--touch-target-mobile); padding: var(--space-3) var(--space-4);
   font: inherit; font-size: var(--font-size-16); line-height: var(--line-height-24); font-weight: var(--font-weight-semibold); color: var(--text-primary); background: transparent; border: 0; border-radius: inherit; cursor: pointer; text-align: left; }
-.section[data-open] .sectionToggle { padding: var(--space-6) var(--space-6) var(--space-1); font-size: var(--font-size-24); line-height: var(--line-height-32); }
+.sectionToggle > svg { flex: 0 0 auto; }
 .sectionName { min-width: 0; }
-.sectionTag { display: inline-flex; flex: 0 0 auto; align-items: center; gap: var(--space-1); font-size: var(--font-size-12); line-height: var(--line-height-16); font-weight: var(--font-weight-medium); color: var(--text-secondary); }
 .sectionLead { margin: 0; font-size: var(--font-size-14); line-height: var(--line-height-20); color: var(--text-secondary); }
-.sectionBody { display: grid; gap: var(--space-5); padding: 0 var(--space-6) var(--space-8); }
-@media (max-width: 767px) { .sectionToggle { padding: var(--space-2) var(--space-4); } .section[data-open] .sectionToggle { padding: var(--space-5) var(--space-5) var(--space-1); font-size: var(--font-size-22); line-height: var(--line-height-28); } .sectionBody { padding: 0 var(--space-5) var(--space-6); } }
+.sectionBody { display: grid; gap: var(--space-4); padding: 0 var(--space-4) var(--space-4); }
 .grid2 { display: grid; gap: var(--space-4); }
 @media (min-width: 480px) { .grid2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .field { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }

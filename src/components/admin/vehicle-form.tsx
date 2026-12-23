@@ -1,6 +1,6 @@
 "use client";
 
-import { Archive, ArrowDown, ArrowUp, Check, CircleAlert, EyeOff, Plus, Trash2 } from "lucide-react";
+import { Archive, Check, ChevronDown, ChevronUp, CircleAlert, EyeOff, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { cloneElement, useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 
@@ -32,8 +32,6 @@ const fieldLabels: Record<string, string> = { ...requirementLabels, brand: "Mark
   doors: "Liczba drzwi", transmission: "Skrzynia biegów", drive: "Napęd", fuel: "Paliwo", color: "Kolor", luggage: "Bagaż",
   price: "Cena", priceUnit: "Jednostka ceny", sortOrder: "Pozycja na liście", features: "Wyposażenie" };
 const formatDate = (iso: string) => new Intl.DateTimeFormat("pl-PL", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Warsaw" }).format(new Date(iso));
-/** Sections that carry publication requirements; the others are tagged "Opcjonalne" (ADM-06/07 section tags). */
-const requiredSections = new Set<SectionId>(["basic", "text", "photos", "availability"]);
 const sectionLead: Partial<Record<SectionId, string>> = {
   basic: "Nazwa, adres i kategoria są potrzebne do publikacji.",
 };
@@ -327,9 +325,6 @@ export function VehicleForm({ context = companyContext, vehicleId, title }: { co
   const toggle = (id: SectionId) => setOpen((current) => { const next = new Set(current); if (next.has(id)) next.delete(id); else next.add(id); return next; });
   const jump = (id: SectionId) => { setActive(id); setOpen((current) => new Set([...current, id])); requestAnimationFrame(() => document.getElementById(`section-${id}-toggle`)?.focus()); };
   const disabled = busy || archived;
-  const sectionMissing = (id: SectionId) => Object.keys(missing).some((field) => sectionOf(field) === id);
-  const sectionTag = (id: SectionId) => !requiredSections.has(id) && !(id === "tech" && hasSeatsRule) ? "Opcjonalne"
-    : sectionMissing(id) ? (id === "photos" ? "Min. 1" : "Wymagane") : "Gotowe";
   const requirementKeys = Object.keys(requirementLabels).filter((key) => key !== "seats" || hasSeatsRule);
   const readyCount = requirementKeys.filter((key) => !(key in missing)).length;
   const statusTitle = status === "DRAFT" ? (readyCount < requirementKeys.length ? "Niekompletny szkic" : "Szkic gotowy do publikacji") : statusLabels[status];
@@ -423,14 +418,13 @@ export function VehicleForm({ context = companyContext, vehicleId, title }: { co
             const isOpen = open.has(section.id);
             const count = errorCount(section.id);
             return (
-              <div key={section.id} className={styles.section} data-open={isOpen || undefined}>
+              <div key={section.id} className={styles.section}>
                 <h3 className={styles.sectionHead}>
                   <button type="button" id={`section-${section.id}-toggle`} className={styles.sectionToggle} aria-expanded={isOpen}
                     aria-controls={`section-${section.id}`} onClick={() => { setActive(section.id); toggle(section.id); }}>
                     <span className={styles.sectionName}><span className={styles.number}>{number(index)}</span> {section.title}
                       {count > 0 && <span className={styles.errorCount}> · <CircleAlert aria-hidden="true" size={16} />{count} do poprawy</span>}</span>
-                    <span className={styles.sectionTag}>{count > 0 || isOpen ? null : sectionTag(section.id)}
-                      {isOpen ? <ArrowUp aria-hidden="true" size={16} /> : <ArrowDown aria-hidden="true" size={16} />}</span>
+                    {isOpen ? <ChevronUp aria-hidden="true" size={20} /> : <ChevronDown aria-hidden="true" size={20} />}
                   </button>
                 </h3>
                 <div id={`section-${section.id}`} className={styles.sectionBody} hidden={!isOpen}>
