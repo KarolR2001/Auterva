@@ -3797,6 +3797,41 @@
         "id": "DS-CTX-001",
         "name": "CompanyContextBar",
         "componentId": "fb4e1683-f05f-8095-8008-c775d8615700"
+      },
+      {
+        "id": "DS-PLT-001",
+        "name": "CompanySetupForm",
+        "componentId": "5fc39a1f-c06b-80dc-8009-1138c4665cd9"
+      },
+      {
+        "id": "DS-PLT-002",
+        "name": "CompanyOperations",
+        "componentId": "5fc39a1f-c06b-80dc-8009-11351879161b"
+      },
+      {
+        "id": "DS-PLT-003",
+        "name": "CompanyDomain",
+        "componentId": "5fc39a1f-c06b-80dc-8009-11b7a5eba282"
+      },
+      {
+        "id": "DS-AUT-011",
+        "name": "AccountActivationForm",
+        "componentId": "5fc39a1f-c06b-80dc-8009-1135e2ea65ae"
+      },
+      {
+        "id": "DS-SET-011",
+        "name": "AppearanceSettingsForm",
+        "componentId": "5fc39a1f-c06b-80dc-8009-11bc8bcf8111"
+      },
+      {
+        "id": "DS-VEH-001",
+        "name": "VehicleForm",
+        "componentId": "5fc39a1f-c06b-80dc-8009-11cd5e1c7af2"
+      },
+      {
+        "id": "DS-MKT-001",
+        "name": "FeatureCard",
+        "componentId": "5fc39a1f-c06b-80dc-8009-11c7049d7db7"
       }
     ],
     "prototypes": [
@@ -7991,7 +8026,7 @@
       ],
       "originalPriority": "UNSPECIFIED",
       "variantsSpec": "single logo, multiple vehicle",
-      "statesSpec": "progress, success, error, retry",
+      "statesSpec": "progress, ready, success, error, retry",
       "penpot": {
         "pageId": "a4abf4c9-2e1f-80fd-8008-afc9717972ba",
         "boardIds": [
@@ -8001,7 +8036,7 @@
       },
       "viewports": {
         "mobile": "camera/files choice",
-        "desktop": "drag/drop"
+        "desktop": "wybór plików przyciskiem"
       },
       "contractRef": "design/handoff/components.md#ds-frm-023--imageuploader"
     },
@@ -8900,7 +8935,7 @@
       ],
       "originalPriority": "UNSPECIFIED",
       "variantsSpec": "image, gallery",
-      "statesSpec": "keyboard, swipe, zoom optional",
+      "statesSpec": "counter, keyboard; bez miniatur (D-69)",
       "penpot": {
         "pageId": "a4abf4c9-2e1f-80fd-8008-afc9717972ba",
         "boardIds": [
@@ -8918,8 +8953,8 @@
         "demo-v02-interior"
       ],
       "viewports": {
-        "mobile": "full-screen",
-        "desktop": "modal/full-screen"
+        "mobile": "okno na szerokość ekranu",
+        "desktop": "modal"
       },
       "contractRef": "design/handoff/components.md#ds-med-004--lightbox"
     },
@@ -8942,8 +8977,8 @@
         "FR-ADM-046"
       ],
       "originalPriority": "UNSPECIFIED",
-      "variantsSpec": "cover, regular, uploading, failed",
-      "statesSpec": "drag handle, alt edit, delete",
+      "variantsSpec": "cover, regular, uploading, queued, failed, rejected",
+      "statesSpec": "alt edit, przyciski kolejności, delete (D-70)",
       "penpot": {
         "pageId": "a4abf4c9-2e1f-80fd-8008-afc9717972ba",
         "boardIds": [
@@ -8957,8 +8992,8 @@
         "demo-v02-front-3q"
       ],
       "viewports": {
-        "mobile": "2 kolumny",
-        "desktop": "3–5 kolumn"
+        "mobile": "wiersz: zdjęcie nad treścią",
+        "desktop": "wiersz: miniatura obok treści"
       },
       "contractRef": "design/handoff/components.md#ds-med-005--imageadmintile"
     },
@@ -8981,8 +9016,8 @@
         "FR-ADM-046"
       ],
       "originalPriority": "UNSPECIFIED",
-      "variantsSpec": "drag/drop, keyboard reorder",
-      "statesSpec": "saving order, conflict",
+      "variantsSpec": "jedna kolumna wierszy",
+      "statesSpec": "saving order, conflict; bez przeciągania (D-70)",
       "penpot": {
         "pageId": "a4abf4c9-2e1f-80fd-8008-afc9717972ba",
         "boardIds": [
@@ -8996,8 +9031,8 @@
         "demo-v02-front-3q"
       ],
       "viewports": {
-        "mobile": "buttons „w górę/w dół”",
-        "desktop": "drag/drop + keyboard"
+        "mobile": "„Przesuń wyżej / niżej”",
+        "desktop": "„Przesuń wyżej / niżej”"
       },
       "contractRef": "design/handoff/components.md#ds-med-006--reorderablegallery"
     },
