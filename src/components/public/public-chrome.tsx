@@ -61,7 +61,7 @@ export function PublicPage({ brand, contact, range, children }:
       <footer className={styles.footer}>
         <div className={`${styles.container} ${styles.footerGrid}`}>
           <p className={styles.footerBrand}>{brand.name}</p>
-          <nav aria-label="Stopka" className={styles.footerNavArea}>
+          <nav aria-label="Stopka">
             <ul className={styles.footerNav}>
               <li><a href={catalogHref} className={styles.footerLink}>Pojazdy</a></li>
               <li><a href={contactHref} className={styles.footerLink}>Kontakt</a></li>

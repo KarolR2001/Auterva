@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createLatest, validateRange } from "@/modules/public-offer/availability-client";
+import { createLatest, problemMessages, validateRange } from "@/modules/public-offer/availability-client";
 
 describe("validateRange (#43)", () => {
   const today = "2026-10-29";
@@ -18,6 +18,13 @@ describe("validateRange (#43)", () => {
     expect(validateRange("2026-10-28", "2026-11-01", today)).toEqual({ ok: false, problem: "PAST" });
     expect(validateRange("2026-10-29", "2027-10-29", today)).toEqual({ ok: false, problem: "TOO_LONG" });
     expect(validateRange("2026-10-29", "2027-10-28", today)).toMatchObject({ ok: true, days: 365 });
+  });
+});
+
+describe("problemMessages (D-44)", () => {
+  it("send the visitor to the calendar and never ask to type a date: the vehicle page has no date fields", () => {
+    expect(problemMessages.INVALID).toMatch(/w kalendarzu/);
+    for (const message of Object.values(problemMessages)) expect(message).not.toMatch(/RRRR|wpisz/i);
   });
 });
 

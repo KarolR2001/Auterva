@@ -110,7 +110,7 @@ export function DateRangeField({ from, to, required, today, action }:
     <div className={styles.rangeRow} onBlur={() => setTouched(true)}>
       <div className={`${styles.field} ${styles.rangeSingle}`}>
         <label className={styles.label} htmlFor="filter-range">Termin od — do</label>
-        <input ref={rangeRef} id="filter-range" type="text" inputMode="numeric" autoComplete="off" value={rangeText}
+        <input ref={rangeRef} id="filter-range" type="text" autoComplete="off" value={rangeText}
           onChange={(event) => {
             setRangeText(event.target.value);
             const parsed = parseDisplayRange(event.target.value);
@@ -121,7 +121,7 @@ export function DateRangeField({ from, to, required, today, action }:
       </div>
       <div className={`${styles.field} ${styles.rangeFrom}`}>
         <label className={styles.label} htmlFor="filter-from">Od</label>
-        <input ref={fromRef} id="filter-from" type="text" inputMode="numeric" autoComplete="off" value={fromText}
+        <input ref={fromRef} id="filter-from" type="text" autoComplete="off" value={fromText}
           onChange={(event) => { setFromText(event.target.value); syncRange(event.target.value, toText); }}
           disabled={wide === false} required={wide === true && required}
           aria-invalid={error && wide !== false && split?.field === "from" ? true : undefined}
@@ -129,7 +129,7 @@ export function DateRangeField({ from, to, required, today, action }:
       </div>
       <div className={`${styles.field} ${styles.rangeTo}`}>
         <label className={styles.label} htmlFor="filter-to">Do</label>
-        <input ref={toRef} id="filter-to" type="text" inputMode="numeric" autoComplete="off" value={toText}
+        <input ref={toRef} id="filter-to" type="text" autoComplete="off" value={toText}
           onChange={(event) => { setToText(event.target.value); syncRange(fromText, event.target.value); }}
           disabled={wide === false} required={wide === true && required}
           aria-invalid={error && wide !== false && split?.field === "to" ? true : undefined}

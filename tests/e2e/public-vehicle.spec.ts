@@ -22,7 +22,7 @@ function rawGet(port: number, host: string, path: string): Promise<{ status: num
   });
 }
 
-test("vehicle detail: gallery by mouse and keyboard, availability result, calendar, optional data, old slug, hidden vehicle", async ({ baseURL, page }) => {
+test("vehicle detail: gallery by mouse and keyboard, availability result, calendar, optional data, old slug, hidden vehicle", async ({ baseURL, browser, page }) => {
   if (!baseURL) throw new Error("Missing trusted ingress URL");
   const port = Number(new URL(baseURL).port);
   const db = createPrismaClient(process.env.DATABASE_URL ?? "");
@@ -45,7 +45,7 @@ test("vehicle detail: gallery by mouse and keyboard, availability result, calend
     await db.vehicleCategory.create({ data: { id: cat, code: `det-${cat.slice(0, 8)}`, name: "Sedan" } });
     const base = { organizationId: org, status: "PUBLISHED", availableFrom: sqlDate(today) };
     await db.vehicle.createMany({ data: [
-      { ...base, id: car, slug, name: "Alfa Atlas", categoryId: cat, seats: 5, transmission: "Automatyczna", price: "229", priceUnit: "doba",
+      { ...base, id: car, slug, name: "Alfa Atlas", brand: "Alfa", model: "Atlas 2", categoryId: cat, seats: 5, transmission: "Automatyczna", price: "229", priceUnit: "doba",
         description: "Pierwsza linia\n<script>window.__xss = 1</script><b>pogrubienie</b>", shortDescription: "Krótki" },
       { ...base, id: bare, slug: bareSlug, name: "Alfa Prosty", price: "0" },
     ] });
@@ -102,7 +102,11 @@ test("vehicle detail: gallery by mouse and keyboard, availability result, calend
     expect(await page.getByRole("heading", { level: 1 }).evaluate((node) => node.previousElementSibling === null || node.previousElementSibling.tagName !== "P")).toBe(true);
     await expect(page.getByRole("navigation", { name: "Główna nawigacja" }).getByRole("link", { name: "Kontakt", exact: true })).toHaveCount(0);
     await expect(page.getByRole("contentinfo").getByText(/^© \d{4} Firma Detalu E2E$/)).toBeVisible();
-    expect(await page.locator("ul[aria-label='Najważniejsze parametry'] li").first().evaluate((node) => getComputedStyle(node).borderTopLeftRadius)).not.toBe("8px");
+    // FR-PUB-021 (FLOW-MVP-04/13): the key parameters in one line under the name, the labelled ones in their own section.
+    await expect(page.getByText("Sedan · 5 miejsc · Automatyczna", { exact: true })).toBeVisible();
+    const parameters = page.getByRole("region", { name: "Parametry pojazdu" });
+    await expect(parameters.locator("dt")).toHaveText(["Marka", "Model", "Miejsca", "Skrzynia", "Kategoria"]);
+    await expect(parameters.locator("dd")).toHaveText(["Alfa", "Atlas 2", "5", "Automatyczna", "Sedan"]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
     // D-44: no Od/Do fields; at 1024 px the calendar fits its card and nothing scrolls sideways.
@@ -149,6 +153,34 @@ test("vehicle detail: gallery by mouse and keyboard, availability result, calend
     await expect(page.getByTestId("calendar-range")).toHaveText(`Wybrano ${formatRangeCompact(day(1), day(2))} · 2 dni włącznie`);
     await expect(page.getByRole("link", { name: "Skontaktuj się", exact: true }).last())
       .toHaveAttribute("href", `/kontakt/?vehicle=${slug}&from=${day(1)}&to=${day(2)}`);
+
+    // OVR-04: the contact sheet opens with the vehicle and the term, copies a value (this host has no async clipboard),
+    // closes with Escape and returns focus to the link that opened it.
+    const contactLink = page.locator("section[aria-labelledby='check-title']").getByRole("link", { name: "Skontaktuj się", exact: true });
+    await contactLink.focus();
+    await page.keyboard.press("Enter");
+    const sheet = page.getByRole("dialog", { name: "Skontaktuj się" });
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByText("Alfa Atlas", { exact: true })).toBeVisible();
+    await expect(sheet.getByRole("link", { name: /Zadzwoń/ })).toHaveAttribute("href", "tel:+48600000222");
+    await sheet.getByRole("button", { name: "Kopiuj: Telefon +48 600 000 222" }).click();
+    await expect(sheet.getByText("Skopiowano: Telefon +48 600 000 222")).toBeVisible();
+    await expect(sheet.getByRole("button", { name: "Kopiuj treść wiadomości" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(contactLink).toBeFocused();
+    expect(new URL(page.url()).pathname).toBe(`/pojazdy/${slug}/`);
+    // Without script the same link leads to the contact page with the vehicle and the term.
+    const noScript = await browser.newContext({ javaScriptEnabled: false });
+    try {
+      const plain = await noScript.newPage();
+      await plain.goto(`${origin}/pojazdy/${slug}/?from=${day(1)}&to=${day(2)}`);
+      await plain.locator("section[aria-labelledby='check-title']").getByRole("link", { name: "Skontaktuj się", exact: true }).click();
+      await expect(plain).toHaveURL(`${origin}/kontakt/?vehicle=${slug}&from=${day(1)}&to=${day(2)}`);
+      await expect(plain.getByRole("heading", { name: "Twoje zapytanie" })).toBeVisible();
+    } finally {
+      await noScript.close();
+    }
     await pickRange(page, day(4), day(6));
     await expect(page.getByText("Pojazd nie jest dostępny w całym wybranym terminie")).toBeVisible();
     await expect(page.getByRole("link", { name: "Skontaktuj się po alternatywę" })).toBeVisible();

@@ -49,7 +49,7 @@ export function CatalogFilters({ result, today }: { result: Ok; today: string })
             <div className={styles.filterActions}>{apply}</div>
           </div>
         </FilterDetails>
-        <FilterDetails className={styles.toolbarItem}>
+        <FilterDetails>
           <summary className={styles.toolbarButton}>
             <SlidersHorizontal aria-hidden="true" size={18} /><span>Filtry{activeFilters > 0 ? ` (${activeFilters})` : ""}</span>
           </summary>
@@ -87,7 +87,7 @@ export function CatalogFilters({ result, today }: { result: Ok; today: string })
             <div className={styles.filterActions}>{apply}{clear}</div>
           </div>
         </FilterDetails>
-        <FilterDetails className={styles.toolbarItem}>
+        <FilterDetails>
           <summary className={styles.toolbarButton}>
             <ArrowUpDown aria-hidden="true" size={18} /><span>Sortuj: {sortLabels[applied.sort].toLowerCase()}</span>
           </summary>

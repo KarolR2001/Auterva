@@ -66,7 +66,8 @@
 .dateInput, .select { min-width: 0;  min-height: var(--input-height); padding: 0 var(--input-padding-x); font: inherit; font-size: var(--font-size-16); color: var(--text-primary);
   background: var(--surface-default); border: var(--border-width-hairline) solid var(--border-default); border-radius: var(--radius-md); width: 100%; min-width: 0; }
 .hint { font-size: var(--font-size-14); color: var(--text-secondary); margin: var(--space-2) 0 0; }
-/* Date range (PUB-01/02): one compact field on a phone, „Od” | „Do” | action in one row from 768 px. */
+/* Date range (PUB-01/02): one compact field on a phone, „Od” | „Do” from 768 px with the action below, all in one row from 1024 px
+   (at 768 px the hero column is about 350 px wide, too narrow for a date and its padding in a third of it). */
 .rangeRow { display: grid; gap: var(--space-2); grid-template-columns: minmax(0, 1fr); grid-template-areas: "single" "hint" "error" "action"; align-items: end; }
 .rangeSingle { grid-area: single; }
 .rangeFrom { grid-area: from; display: none; }
@@ -77,9 +78,12 @@
 .rangeError { grid-area: error; font-size: var(--font-size-14); line-height: var(--line-height-20); color: var(--text-error); font-weight: var(--font-weight-medium); }
 @media (min-width: 768px) {
   .rangeRow { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "from to" "hint hint" "error error"; column-gap: var(--space-2); }
-  .rangeRow:has(.rangeAction) { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-areas: "from to action" "hint hint ." "error error ."; }
+  .rangeRow:has(.rangeAction) { grid-template-areas: "from to" "hint hint" "error error" "action action"; }
   .rangeSingle { display: none; }
   .rangeFrom, .rangeTo { display: flex; }
+}
+@media (min-width: 1024px) {
+  .rangeRow:has(.rangeAction) { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-areas: "from to action" "hint hint ." "error error ."; }
   .rangeAction { margin-top: 0; }
 }
 .filterBar { position: relative; margin-bottom: var(--space-6); }
@@ -182,8 +186,9 @@ details[open] > .toolbarButton { border-color: var(--border-strong); background:
   .heroGrid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; gap: var(--space-8); }
   .heroCopy { order: 0; }
   .heroMedia { order: 1; }
-  .h1 { font-size: var(--font-size-56); line-height: var(--line-height-64); }
-  .heroActions { flex-direction: row; }
+  .h1 { font-size: var(--font-size-40); line-height: var(--line-height-48); }
+  .heroActions { flex-flow: row wrap; }
+  .heroActions .heroButton { flex: 1; min-width: 0; }
   .section { padding: var(--space-16) 0; }
   .h2 { font-size: var(--font-size-32); line-height: var(--line-height-40); margin-bottom: var(--space-8); }
   .benefit { padding: var(--space-6); }
@@ -196,8 +201,8 @@ details[open] > .toolbarButton { border-color: var(--border-strong); background:
   .stateActions { width: auto; }
   .brand { font-size: var(--font-size-20); }
   .footer { border-top: 0; }
-  .footerGrid { grid-template-columns: minmax(0, 1fr) auto auto minmax(0, 1fr); align-items: center; column-gap: var(--space-12); }
-  .footerCopy { justify-self: end; }
+  .footerGrid { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-8); }
+  .footerCopy { grid-column: -2 / -1; justify-self: end; }
   .card { padding: var(--space-6); }
   .stateCenter .stateActions { justify-content: center; }
   .stateHero { padding-top: var(--space-20); padding-bottom: var(--space-24); gap: var(--space-6); }
@@ -210,7 +215,10 @@ details[open] > .toolbarButton { border-color: var(--border-strong); background:
   .stateHero .stateActions > :last-child { min-width: 260px; }
 }
 @media (min-width: 1024px) {
+  .h1 { font-size: var(--font-size-56); line-height: var(--line-height-64); }
+  .heroActions .heroButton { flex: none; min-width: 208px; }
   .grid3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .footerGrid { grid-template-columns: minmax(0, 1fr) auto auto minmax(0, 1fr); column-gap: var(--space-12); }
 }
 .desktopOnly { display: none; }
 @media (min-width: 768px) {
@@ -220,9 +228,7 @@ details[open] > .toolbarButton { border-color: var(--border-strong); background:
 .pageLead { margin: 0 0 var(--space-6); font-size: var(--font-size-14); line-height: var(--line-height-20); color: var(--text-secondary); }
 @media (min-width: 768px) { .pageLead { font-size: var(--font-size-16); line-height: var(--line-height-24); } .catalogGrid { gap: var(--space-8); } }
 .pageTitle { margin: 0 0 var(--space-2); font-size: var(--font-size-28); line-height: var(--line-height-36); font-weight: var(--font-weight-bold); overflow-wrap: anywhere; }
-@media (min-width: 768px) { .pageLead { margin: 0 0 var(--space-6); font-size: var(--font-size-14); line-height: var(--line-height-20); color: var(--text-secondary); }
-@media (min-width: 768px) { .pageLead { font-size: var(--font-size-16); line-height: var(--line-height-24); } .catalogGrid { gap: var(--space-8); } }
-.pageTitle { font-size: var(--font-size-40); line-height: var(--line-height-48); } }
+@media (min-width: 768px) { .pageTitle { font-size: var(--font-size-40); line-height: var(--line-height-48); } }
 
 /* Vehicle detail (#42) */
 .detail { padding-block: var(--space-5) var(--space-12); }
@@ -254,11 +260,9 @@ details[open] > .toolbarButton { border-color: var(--border-strong); background:
 .thumbLabel { position: absolute; left: var(--space-1); bottom: var(--space-1); padding: 0 var(--space-2); font-size: var(--font-size-12); line-height: var(--line-height-16); font-weight: var(--font-weight-semibold); color: var(--text-inverse); background: var(--surface-strong); border-radius: var(--radius-xs); }
 .thumbImage { display: block; width: 100%; height: 100%; object-fit: cover; }
 .lightboxImage { display: block; max-width: 100%; max-height: 70vh; margin: 0 auto; object-fit: contain; }
-.specs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); list-style: none; margin: 0 0 var(--space-5); padding: 0; }
-.specs .chip { justify-content: center; text-align: center; }
 .chip { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px; padding: 0 var(--space-3); font-size: var(--font-size-14);
   font-weight: var(--font-weight-semibold); background: var(--surface-default); border: var(--border-width-hairline) solid var(--border-default); border-radius: var(--radius-full); overflow-wrap: anywhere; }
-.detailPrice { margin: 0 0 var(--space-4); font-size: var(--font-size-20); font-weight: var(--font-weight-semibold); }
+.detailPrice { margin: 0 0 var(--space-6); font-size: var(--font-size-24); line-height: var(--line-height-32); font-weight: var(--font-weight-semibold); }
 .result { padding: var(--space-5); background: var(--surface-default); border: var(--border-width-hairline) solid var(--border-default); border-radius: var(--radius-lg); }
 .resultTitle { margin: var(--space-3) 0 var(--space-2); font-size: var(--font-size-22); font-weight: var(--font-weight-semibold); }
 .small { margin: 0 0 var(--space-3); font-size: var(--font-size-14); color: var(--text-secondary); }
@@ -317,7 +321,6 @@ details[open] > .toolbarButton { border-color: var(--border-strong); background:
   .detail :is(a, button, input, [tabindex]) { scroll-margin-bottom: 96px; }
 }
 @media (min-width: 768px) {
-  .specs { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }
   .detailH2 { font-size: var(--font-size-32); line-height: var(--line-height-40); margin-bottom: var(--space-5); }
   .detailH3 { font-size: var(--font-size-24); line-height: var(--line-height-32); }
   .detailBody .prose { margin-bottom: var(--space-10); }
@@ -371,7 +374,6 @@ button.link { background: none; border: 0; padding: 0; font: inherit; cursor: po
 .calendarHeading { margin: 0 0 var(--space-4); font-size: var(--font-size-22); line-height: var(--line-height-28); font-weight: var(--font-weight-semibold); }
 .calendarTitle { font-size: var(--font-size-16); line-height: var(--line-height-24); }
 .calendarStatus p, .calendarRange { margin: 0 0 var(--space-2); font-size: var(--font-size-14); line-height: var(--line-height-20); color: var(--text-secondary); }
-.calendarStatus:empty { display: none; }
 .calendarActions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-3); }
 .calendarNote { margin: var(--space-4) 0 0; font-size: var(--font-size-16); line-height: var(--line-height-20); color: var(--text-primary); }
 /* Past days and days of the neighbouring months have no frame ("Dni bez ramki minęły"); a neighbour reads "28/09". */
@@ -390,6 +392,10 @@ button.link { background: none; border: 0; padding: 0; font: inherit; cursor: po
 .parameterList { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6) var(--space-4); margin: 0; }
 .parameterList dt { margin: 0 0 var(--space-2); font-size: var(--font-size-12); line-height: var(--line-height-16); color: var(--text-secondary); }
 .parameterList dd { margin: 0; font-size: var(--font-size-16); line-height: var(--line-height-24); font-weight: var(--font-weight-semibold); overflow-wrap: anywhere; }
+@media (min-width: 768px) {
+  .parameters { margin-bottom: var(--space-10); }
+  .parameterList { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+}
 
 /* OVR-04 contact sheet: full screen on a phone (FLOW-MVP-05 M/05), a centred dialog from 768 px. */
 .sheet { margin: auto; width: min(480px, calc(100vw - var(--space-8))); max-height: calc(100dvh - var(--space-8)); padding: var(--space-6); overflow-y: auto;
@@ -408,10 +414,16 @@ button.link { background: none; border: 0; padding: 0; font: inherit; cursor: po
 .sheetChannelText { display: grid; gap: var(--space-1); min-width: 0; }
 .sheetChannelLabel { font-size: var(--font-size-16); line-height: var(--line-height-20); font-weight: var(--font-weight-semibold); }
 .sheetChannelValue { font-size: var(--font-size-14); line-height: var(--line-height-20); overflow-wrap: anywhere; }
+/* A row of the sheet: the channel (or the hint of the message) and its copy button; the copy result takes the line below. */
+.sheetChannels li, .sheetMessageFoot { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); }
+.sheet .sheetCopy { display: contents; }
+.sheetCopy [role="status"] { grid-column: 1 / -1; }
+.sheetChannels .sheetCopy button { min-width: 132px; }
+.sheetMessageFoot { margin: var(--space-3) 0 var(--space-8); }
 .sheetLabel { display: block; margin: 0 0 var(--space-3); font-size: var(--font-size-16); line-height: var(--line-height-24); font-weight: var(--font-weight-semibold); }
 .sheetMessage { display: block; width: 100%; min-height: 132px; padding: var(--space-3); font: inherit; font-size: var(--font-size-16); line-height: var(--line-height-24); color: var(--text-primary);
   background: var(--surface-default); border: var(--border-width-hairline) solid var(--border-default); border-radius: var(--radius-sm); resize: vertical; }
-.sheetHint { margin: var(--space-3) 0 var(--space-8); font-size: var(--font-size-14); line-height: var(--line-height-20); color: var(--text-secondary); }
+.sheetHint { margin: 0; font-size: var(--font-size-14); line-height: var(--line-height-20); color: var(--text-secondary); }
 .sheetNote { margin: 0 0 var(--space-12); font-size: var(--font-size-14); line-height: var(--line-height-20); color: var(--text-secondary); }
 
 @media (max-width: 767.98px) {
@@ -429,7 +441,7 @@ button.link { background: none; border: 0; padding: 0; font: inherit; cursor: po
   /* An unavailable day inside the chosen range: no fill, a #151515 dashed frame and the strike-through (FLOW-MVP-05 M/04c). */
   .daySelected.dayUnavailable { background: transparent; color: var(--text-primary); border-color: transparent; outline: var(--border-width-active) dashed var(--border-critical); outline-offset: -2px; }
   .detailGrid { gap: var(--space-6); }
-  .detailPrice { order: 1; margin: var(--space-2) 0 var(--space-6); font-size: var(--font-size-22); line-height: var(--line-height-28); font-weight: var(--font-weight-bold); }
+  .detailPrice { margin: var(--space-2) 0 var(--space-6); font-size: var(--font-size-22); line-height: var(--line-height-28); font-weight: var(--font-weight-bold); }
   .detailHead .lead { margin: 0; color: var(--text-primary); }
   .narrowSr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
   .result { padding: var(--space-4); border-color: var(--border-subtle); border-radius: var(--radius-md); }
@@ -454,6 +466,9 @@ button.link { background: none; border: 0; padding: 0; font: inherit; cursor: po
 @media (max-width: 767.98px) {
   .sheet { width: 100%; max-width: 100%; height: 100%; max-height: 100%; margin: 0; padding: var(--space-6) var(--space-4) calc(var(--space-6) + env(safe-area-inset-bottom));
     border: 0; border-radius: 0; box-shadow: none; }
+  /* The channel needs the width of a phone: its copy button is a 44 px icon with the same accessible name. */
+  .sheetChannels .sheetCopy button { min-width: 0; width: var(--touch-target-mobile); padding: 0; }
+  .sheetChannels .sheetCopy button > span { display: none; }
 }
 
 /* FLOW-MVP-02 M/09 (#473): home before the first published vehicle — hero, the centred announcement, contact channels. */
