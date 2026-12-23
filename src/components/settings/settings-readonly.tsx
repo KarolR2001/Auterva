@@ -123,58 +123,43 @@ function ContactChannels({ snapshot }: { snapshot: SettingsSnapshot }) {
   );
 }
 
-/** ADM-13: SEO values and display options on the left, search and social preview on the right (one column on mobile). */
-function Presentation({ snapshot, host }: { snapshot: SettingsSnapshot; host: string | null }) {
+/** ADM-13: SEO values and display options; the search result preview follows the section card. */
+function Presentation({ snapshot }: { snapshot: SettingsSnapshot }) {
   const field = (name: string) => fieldDefs.prezentacja.find((item) => item.name === name)!;
-  const settings = snapshot.settings;
-  const showPrices = settings.display.showPrices === true;
+  const showPrices = snapshot.settings.display.showPrices === true;
   const featured = field("featuredVehicleCount");
   return (
-    <div className={styles.seoLayout}>
-      <div className={styles.seoFields}>
-        <dl className={styles.dl}>
-          {["seoTitle", "seoDescription"].map((name) => (
-            <div key={name}>
-              <dt>{field(name).label}</dt>
-              <Value snapshot={snapshot} field={field(name)} />
-            </div>
-          ))}
-        </dl>
-        <dl className={styles.rows}>
-          <div className={styles.row}>
-            <dt>{featured.label}</dt>
-            <Value snapshot={snapshot} field={featured} className={styles.rowValue} />
-            <dd className={styles.rowHint}>{featured.hint}</dd>
+    <>
+      <dl className={styles.dl}>
+        {["seoTitle", "seoDescription"].map((name) => (
+          <div key={name}>
+            <dt>{field(name).label}</dt>
+            <Value snapshot={snapshot} field={field(name)} />
           </div>
-          <div className={styles.row}>
-            <dt>{field("showPrices").label}</dt>
-            <dd className={styles.rowValue}>
-              {showPrices ? <Check size={20} aria-hidden="true" /> : <CircleOff size={20} aria-hidden="true" />}
-              {showPrices ? "Włączone" : "Wyłączone"}
-            </dd>
-            <dd className={styles.rowHint}>Dotyczy kart i stron pojazdów.</dd>
-          </div>
-        </dl>
-        <dl className={styles.dl}>
-          <div>
-            <dt>{field("availabilityNotice").label}</dt>
-            <Value snapshot={snapshot} field={field("availabilityNotice")} />
-          </div>
-        </dl>
-      </div>
-      <div className={styles.seoAside}>
-        <h3 className={styles.seoAsideTitle}>Podgląd wyszukiwarki i social</h3>
-        <SeoSnippet
-          title={String(settings.seo.seoTitle ?? "")}
-          description={String(settings.seo.seoDescription ?? "")}
-          host={host}
-          social={{
-            name: String(settings.profile.publicName ?? settings.profile.name ?? ""),
-            text: String(settings.branding.heroText ?? "") || String(settings.profile.shortDescription ?? ""),
-          }}
-        />
-      </div>
-    </div>
+        ))}
+      </dl>
+      <dl className={styles.rows}>
+        <div className={styles.row}>
+          <dt>{featured.label}</dt>
+          <Value snapshot={snapshot} field={featured} className={styles.rowValue} />
+          <dd className={styles.rowHint}>{featured.hint}</dd>
+        </div>
+        <div className={styles.row}>
+          <dt>{field("showPrices").label}</dt>
+          <dd className={styles.rowValue}>
+            {showPrices ? <Check size={20} aria-hidden="true" /> : <CircleOff size={20} aria-hidden="true" />}
+            {showPrices ? "Włączone" : "Wyłączone"}
+          </dd>
+          <dd className={styles.rowHint}>Dotyczy kart i stron pojazdów.</dd>
+        </div>
+      </dl>
+      <dl className={styles.dl}>
+        <div>
+          <dt>{field("availabilityNotice").label}</dt>
+          <Value snapshot={snapshot} field={field("availabilityNotice")} />
+        </div>
+      </dl>
+    </>
   );
 }
 
@@ -209,7 +194,7 @@ export function SettingsReadonly({ snapshot, section }: { snapshot: SettingsSnap
         )}
         {section === "dane" && <CompanyData snapshot={snapshot} logoSrc={mediaSrc("LOGO")} />}
         {section === "kontakt" && <ContactChannels snapshot={snapshot} />}
-        {section === "prezentacja" && <Presentation snapshot={snapshot} host={host} />}
+        {section === "prezentacja" && <Presentation snapshot={snapshot} />}
         {section === "prawne" && (
           <LegalDocuments
             privacy={{ text: settings.legal.privacyText, url: settings.legal.privacyUrl }}
@@ -249,6 +234,13 @@ export function SettingsReadonly({ snapshot, section }: { snapshot: SettingsSnap
           </>
         )}
       </section>
+      {section === "prezentacja" && (
+        <SeoSnippet
+          title={String(settings.seo.seoTitle ?? "")}
+          description={String(settings.seo.seoDescription ?? "")}
+          host={host}
+        />
+      )}
       <PublicPreviewLinks
         snapshot={snapshot}
         sections={section === "kontakt" ? ["contact"] : section === "prawne" ? ["privacy", "terms"] : ["home"]}

@@ -42,7 +42,7 @@ describe("karta firmy i zaproszenie (#25)", () => {
     expect(screen.getByRole("heading", { level: 2, name: "Alfa" })).toBeInTheDocument();
     expect(screen.getByText(/Panel: alfa\.sites\.test/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Napisz do firmy" }).getAttribute("href")).toMatch(new RegExp(`/wiadomosci/?\\?firma=${base.organizationId}`));
-    expect(screen.getByRole("link", { name: "Zarządzaj flotą" }).getAttribute("href")).toContain(`/firmy/${base.organizationId}/pojazdy`);
+    expect(screen.getByRole("link", { name: "Zarządzaj firmą" }).getAttribute("href")).toContain(`/firmy/${base.organizationId}/pojazdy`);
     expect(screen.getByRole("heading", { name: "Status firmy" })).toBeInTheDocument();
   });
 
@@ -73,7 +73,7 @@ describe("karta firmy i zaproszenie (#25)", () => {
     const running = { ...base, archivedAt: "2025-01-01T00:00:00Z", purge: { scheduledAt: "2026-01-01T00:00:00Z", startedAt: "2026-11-22T08:00:00Z", completedAt: null } };
     shell(<CompanyCard initial={running} justSaved={false} />);
     expect(screen.getByRole("region", { name: "Trwałe usunięcie danych" })).toHaveTextContent("Trwa trwałe usunięcie danych");
-    for (const name of ["Kalendarz floty", "Ustawienia firmy", "Edytuj logo i materiały publiczne", "Dziennik zmian", "Zarządzaj flotą"]) {
+    for (const name of ["Kalendarz floty", "Ustawienia firmy", "Edytuj logo i materiały publiczne", "Dziennik zmian", "Zarządzaj firmą"]) {
       expect(screen.queryByRole("link", { name })).toBeNull();
     }
     expect(screen.queryByText(/Najpierw ją przywróć/)).toBeNull();

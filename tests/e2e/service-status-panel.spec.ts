@@ -43,6 +43,7 @@ test("built company panel: trial date is not a payment, expiry keeps the panel w
     await expect(page.getByText("Twoja strona publiczna jest wyłączona")).toBeVisible();
     await expect(page.getByText(/Publiczna oferta jest obecnie wyłączona/)).toBeVisible();
     await expect(page.getByRole("link", { name: "Przejdź do czatu z Autervą" })).toHaveAttribute("href", "/admin/czat");
+    await expect(page.getByRole("link", { name: "Napisz w sprawie przedłużenia" })).toHaveAttribute("href", "/admin/czat");
     // The chat route exists (#52): the link leads to a page, not a 404.
     const chat = await page.request.get(`${expired}/admin/czat/`);
     expect(chat.status()).toBe(200);

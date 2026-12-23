@@ -40,6 +40,7 @@
 }
 .intro {
   margin: 0;
+  overflow-wrap: anywhere;
   font-size: var(--font-size-15);
   line-height: var(--line-height-24);
   color: var(--text-secondary);
@@ -353,7 +354,7 @@
   outline: 2px solid var(--border-strong);
   outline-offset: 3px;
 }
-/* F02-04 / F02-07 / F02-07A (390 px): mark + word mark, 48 px outlined "Wróć do logowania", invitee on two lines. */
+/* F02-04 / F02-07 / F02-07A (390 px): mark + word mark, 48 px outlined "Wróć do logowania". */
 .brandMarked {
   display: flex;
   align-items: center;
@@ -377,20 +378,6 @@
   border-color: var(--border-strong);
   font-size: var(--font-size-15);
   line-height: var(--line-height-20);
-}
-.invitee {
-  display: grid;
-  margin: 0 0 var(--space-6);
-  font-size: var(--font-size-16);
-  font-weight: 500;
-  line-height: var(--line-height-24);
-  overflow-wrap: anywhere;
-}
-.validity {
-  margin: 0;
-  font-size: var(--font-size-14);
-  line-height: var(--line-height-20);
-  color: var(--text-secondary);
 }
 .manualKey {
   margin: 0;

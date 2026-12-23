@@ -279,16 +279,6 @@
   font-weight: var(--font-weight-semibold);
   line-height: var(--line-height-26);
 }
-.seoCard {
-  gap: var(--space-4);
-  padding: var(--space-6);
-  border-color: var(--border-default);
-  border-radius: var(--radius-xl);
-  background: transparent;
-}
-.seoCard p {
-  margin: 0;
-}
 .eyebrow {
   margin: 0;
   color: var(--text-primary);
@@ -298,53 +288,13 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
-.seoUrl {
-  color: var(--text-primary);
-  font-size: var(--font-size-14);
-  line-height: var(--line-height-20);
-  overflow-wrap: anywhere;
-}
 .seoTitle {
-  color: var(--text-primary);
-  font-size: var(--font-size-20);
-  font-weight: var(--font-weight-semibold);
-  line-height: var(--line-height-28);
-}
-.seoDescription {
-  color: var(--text-secondary);
-  font-size: var(--font-size-14);
-  line-height: var(--line-height-20);
-}
-.socialFigure {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-}
-.socialCard {
-  display: grid;
-  align-content: start;
-  gap: var(--space-6);
-  min-height: 188px;
-  padding: var(--space-5);
-  border-radius: var(--radius-lg);
-  background: var(--surface-inverse);
-  color: var(--text-inverse);
-}
-.socialName {
+  color: var(--text-link);
   font-size: var(--font-size-18);
-  font-weight: var(--font-weight-semibold);
-  line-height: var(--line-height-26);
 }
-.socialText {
-  font-size: var(--font-size-20);
-  font-weight: var(--font-weight-semibold);
-  line-height: var(--line-height-28);
-}
-.hint {
-  margin: 0;
-  color: var(--text-secondary);
-  font-size: var(--font-size-12);
-  line-height: var(--line-height-16);
+.seoUrl {
+  color: var(--status-success-text);
+  font-size: var(--font-size-14);
 }
 @media (min-width: 768px) {
   .grid {
@@ -567,23 +517,6 @@
   align-items: center;
   gap: var(--space-1);
 }
-.seoLayout,
-.seoFields,
-.seoAside {
-  display: grid;
-  gap: var(--space-6);
-  min-width: 0;
-  align-content: start;
-}
-.seoAside {
-  gap: var(--space-4);
-}
-.seoAsideTitle {
-  margin: 0;
-  font-size: var(--font-size-22);
-  font-weight: var(--font-weight-semibold);
-  line-height: var(--line-height-30);
-}
 .rows {
   display: grid;
   gap: var(--space-4);
@@ -695,18 +628,5 @@ button.segment:hover {
 @media (min-width: 1280px) {
   .sectionCard {
     padding: var(--space-10);
-  }
-  .seoLayout {
-    grid-template-columns: minmax(0, 1fr) 296px;
-    gap: var(--space-6);
-  }
-  .seoAsideTitle {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 }
