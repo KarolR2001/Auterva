@@ -65,7 +65,8 @@ export function VehicleCalendar({ context = companyContext, vehicleId, today: in
   const [announcement, setAnnouncement] = useState("");
   const [pick, setPick] = useState<string | null>(null);
   const [focusDate, setFocusDate] = useState<string | null>(null);
-  const wantFocus = useRef(false);
+  /** The day a key press moves focus to, until the render that shows it. */
+  const wantFocus = useRef<string | null>(null);
   const buttons = useRef(new Map<string, HTMLButtonElement>());
   const monthTickets = useRef(createLatest());
   const listTickets = useRef(createLatest());
@@ -377,13 +378,17 @@ export function VehicleCalendar({ context = companyContext, vehicleId, today: in
 
   function moveFocus(date: string, delta: number) {
     const target = addDays(date, delta);
-    wantFocus.current = true; setFocusDate(target);
+    if (target === date) return;
+    wantFocus.current = target; setFocusDate(target);
     if (monthOf(target) !== monthRef.current) void loadMonth(clampMonth(monthOf(target), today));
   }
   function shiftBy(delta: number, keepFocus = false) {
     const target = clampMonth(shiftMonth(monthRef.current, delta), today);
     if (target === monthRef.current) return;
-    if (keepFocus && focusDate) { wantFocus.current = true; setFocusDate(`${target}-${String(Math.min(Number(focusDate.slice(8)), monthDays(target).length)).padStart(2, "0")}`); }
+    if (keepFocus && focusDate) {
+      const day = `${target}-${String(Math.min(Number(focusDate.slice(8)), monthDays(target).length)).padStart(2, "0")}`;
+      wantFocus.current = day; setFocusDate(day);
+    }
     void loadMonth(target);
   }
   function onDayKey(event: React.KeyboardEvent, date: string) {
@@ -404,14 +409,15 @@ export function VehicleCalendar({ context = companyContext, vehicleId, today: in
     openCreate({ from: pick, to: date });
   }
   useEffect(() => {
-    if (wantFocus.current && focusDate) {
+    // An effect left over from an earlier render still sees the old day: it must not spend the request (#479).
+    if (wantFocus.current && focusDate === wantFocus.current) {
       // Focus is only handed back while it is still in the grid (or lost with a replaced button); a user who already
       // tabbed away must not be pulled back when the month finishes loading.
       const active = document.activeElement;
       const inGrid = !active || active === document.body || Boolean(gridRef.current?.contains(active));
       // One shot: the request is spent after the render it was made for, so a later render (a month that finishes
       // loading) can never pull focus back after the user moved on with Tab.
-      wantFocus.current = false;
+      wantFocus.current = null;
       if (!inGrid) return;
       buttons.current.get(focusDate)?.focus();
     }
@@ -517,7 +523,7 @@ export function VehicleCalendar({ context = companyContext, vehicleId, today: in
               <Button variant="tertiary" size="sm" onClick={() => setPick(null)}>Anuluj wybór</Button>
             </div>
           ) : null}
-          <table className={styles.table} ref={gridRef} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null) && event.relatedTarget) wantFocus.current = false; }}>
+          <table className={styles.table} ref={gridRef} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null) && event.relatedTarget) wantFocus.current = null; }}>
             <caption className={styles.srOnly}>Kalendarz pojazdu {name}, {monthLabel(month)}. Strzałki zmieniają dzień, Page Up i Page Down miesiąc, Enter wybiera dzień. Wybór wolnego dnia zaczyna blokadę, wybór zajętego otwiera jej edycję.</caption>
             <thead><tr>{weekdays.map((day) => <th key={day} scope="col">{day}</th>)}</tr></thead>
             <tbody>
