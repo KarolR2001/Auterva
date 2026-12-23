@@ -1,7 +1,7 @@
 "use client";
 
 import { Car, ChevronLeft, ChevronRight, Maximize2, X } from "lucide-react";
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 
 import styles from "./public.module.css";
 
@@ -19,6 +19,7 @@ export function VehicleGallery({ images, name }: { images: GalleryImage[]; name:
   const [open, setOpen] = useState(false);
   const swipeStart = useRef<number | null>(null);
   const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const openerRef = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
     const dialog = dialogRef.current;
     if (open && dialog && !dialog.open) dialog.showModal();
@@ -37,6 +38,7 @@ export function VehicleGallery({ images, name }: { images: GalleryImage[]; name:
   const current = images[index];
   const alt = (image: GalleryImage, position: number) => image.alt ?? `${name}, zdjęcie ${position + 1}`;
   const go = (delta: number) => setIndex((value) => (value + delta + count) % count);
+  const openFull = (event: MouseEvent<HTMLButtonElement>) => { openerRef.current = event.currentTarget; setOpen(true); };
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === "ArrowLeft") { event.preventDefault(); go(-1); }
     if (event.key === "ArrowRight") { event.preventDefault(); go(1); }
@@ -66,7 +68,7 @@ export function VehicleGallery({ images, name }: { images: GalleryImage[]; name:
         {count > 1 ? (
           <button type="button" className={`${styles.iconButton} ${styles.galleryNav} ${styles.galleryPrev}`} onClick={() => go(-1)} aria-label="Poprzednie zdjęcie"><ChevronLeft aria-hidden="true" size={20} /></button>
         ) : null}
-        <button type="button" className={`${styles.linkButton} ${styles.linkButtonSecondary} ${styles.galleryZoom} ${styles.narrowOnly}`} onClick={() => setOpen(true)}>Powiększ</button>
+        <button type="button" className={`${styles.linkButton} ${styles.linkButtonSecondary} ${styles.galleryZoom} ${styles.narrowOnly}`} onClick={openFull}>Powiększ</button>
         {count > 1 ? (
           <button type="button" className={`${styles.iconButton} ${styles.galleryNav}`} onClick={() => go(1)} aria-label="Następne zdjęcie"><ChevronRight aria-hidden="true" size={20} /></button>
         ) : null}
@@ -85,12 +87,13 @@ export function VehicleGallery({ images, name }: { images: GalleryImage[]; name:
           ))}
         </ul>
       ) : null}
-      <button type="button" className={`${styles.linkButton} ${styles.linkButtonSecondary} ${styles.fill} ${styles.wideOnly}`} onClick={() => setOpen(true)}>
+      <button type="button" className={`${styles.linkButton} ${styles.linkButtonSecondary} ${styles.fill} ${styles.wideOnly}`} onClick={openFull}>
         <Maximize2 aria-hidden="true" size={18} />Zobacz wszystkie zdjęcia
       </button>
       {open ? (
-        // showModal() traps focus, closes on Escape and returns focus to the button that opened it.
-        <dialog ref={dialogRef} className={styles.lightbox} aria-label={`Galeria: ${name}`} onClose={() => setOpen(false)} onKeyDown={onKeyDown}>
+        // showModal() traps focus and closes on Escape. Safari does not focus a clicked button, so it has nothing to return
+        // to: the focus goes back to the button that opened the dialog explicitly (#488).
+        <dialog ref={dialogRef} className={styles.lightbox} aria-label={`Galeria: ${name}`} onClose={() => { setOpen(false); openerRef.current?.focus({ preventScroll: true }); }} onKeyDown={onKeyDown}>
           <div className={styles.lightboxBar}>
             <p className={styles.galleryCounter} aria-live="polite">Zdjęcie {index + 1} z {count}</p>
             {count > 1 ? (

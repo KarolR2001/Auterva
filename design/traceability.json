@@ -583,6 +583,17 @@
       "testPaths": ["tests/e2e/public-vehicle.spec.ts", "tests/e2e/public-site.spec.ts", "tests/unit/vehicle-gallery.test.tsx"]
     },
     {
+      "issue": 488,
+      "scope": "Fokus na stronie firmy w Safari (WebKit), bez zmiany wyglądu: po zamknięciu pełnego ekranu galerii (PUB-03) i arkusza kontaktu (OVR-04) fokus wraca na przycisk lub link, który je otworzył, także po kliknięciu i dotknięciu; po pierwszym „Zastosuj” z błędną datą w zwiniętym panelu listy pojazdów (PUB-02) fokus jest w polu z błędem.",
+      "referenceScreenIds": ["PUB-02", "PUB-03", "OVR-04"],
+      "codePaths": [
+        "src/components/public/vehicle-gallery.tsx",
+        "src/components/public/contact-sheet.tsx",
+        "src/components/public/filter-details.tsx"
+      ],
+      "testPaths": ["tests/e2e/public-focus-return.spec.ts"]
+    },
+    {
       "issue": 473,
       "scope": "Wygląd aplikacji według makiet i decyzji D-67 i D-68: jasne menu strony firmy na cały ekran na telefonie (OVR-01, DS-NAV-004; natywny dialog, Escape, powrót fokusu, bez JS lista details), galeria pojazdu z dużym zdjęciem i miniaturami, kopiowanie kanałów i wiadomości w arkuszu kontaktu (OVR-04), jedna odznaka statusu publikacji pojazdu na liście, w kalendarzu i w formularzu. Porównanie ekranów telefonu, ADM-10 i kanonicznego PUB-03 z makietami prowadzi design/REJESTR_MAKIET.md.",
       "referenceScreenIds": ["OVR-01", "OVR-04", "PUB-01", "PUB-03", "ADM-05", "ADM-06", "ADM-07", "ADM-09"],
