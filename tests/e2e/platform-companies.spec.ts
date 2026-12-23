@@ -177,6 +177,12 @@ test("superadmin: an operation right after the previous one never sends an outda
 
     await page.getByRole("button", { name: "Odblokuj stronę publiczną" }).click();
     await page.getByRole("button", { name: "Odblokuj stronę", exact: true }).click();
+    // Blocked while the card is being read, but still focused; Tab must not leave the dialog either.
+    const pending = page.getByRole("dialog").getByRole("button", { name: "Zapisywanie…" });
+    await expect(pending).toBeFocused();
+    await expect(pending).toBeDisabled();
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("dialog").getByRole("button", { name: "Anuluj" })).toBeFocused();
     await page.getByRole("button", { name: "Archiwizuj firmę" }).click();
     await page.getByRole("button", { name: "Archiwizuj", exact: true }).click();
     const restore = page.getByRole("button", { name: "Przywróć firmę" });

@@ -273,7 +273,7 @@ function PeriodSection({ company, base, ops }: SectionProps) {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [fieldError, setFieldError] = useState("");
   const eventKey = useRef<string>(newIdempotencyKey());
-  const attempt = useRef<{ version: number; next: string | null } | null>(null);
+  const attempt = useRef<{ version: number; next: string | null; key: string } | null>(null);
   const dirty = draft !== server;
   const next = draft === "" ? null : draft;
   const effect = dirty ? shorteningEffect(company, next) : null;
@@ -311,6 +311,7 @@ function PeriodSection({ company, base, ops }: SectionProps) {
       setSaving(true);
       await send();
       setSaving(false);
+      keepFocus(heading);
     });
   }
 
@@ -347,7 +348,7 @@ function PeriodSection({ company, base, ops }: SectionProps) {
     if (result.code === "INVALID_PAID_THROUGH") setFieldError("Ta data jest niedozwolona.");
     if (isUncertain(result)) {
       // The write may have been committed: read the state first, then say what is true.
-      attempt.current = { version: company.period.periodVersion ?? 0, next };
+      attempt.current = { version: company.period.periodVersion ?? 0, next, key };
       await resolveUncertain(result.requestId);
       return;
     }
@@ -377,9 +378,12 @@ function PeriodSection({ company, base, ops }: SectionProps) {
     setUncertain(false);
     const version = fresh.period.periodVersion ?? 0;
     if ((fresh.period.paidThrough ?? null) === sent.next && version > sent.version) {
-      setTouched(false);
+      // A date typed in the meantime has renewed the key: it stays in the field, as after an ordinary save.
+      if (eventKey.current === sent.key) {
+        setTouched(false);
+        eventKey.current = newIdempotencyKey();
+      }
       setConflict(false);
-      eventKey.current = newIdempotencyKey();
       setNotice({ tone: "success", text: "Zmiana została zapisana. Pokazujemy aktualny stan." });
     } else if (version !== sent.version) {
       setConflict(true);
@@ -769,6 +773,8 @@ function ArchiveSection({ company, base, ops }: SectionProps) {
         primaryAction={{
           label: busy ? "Zapisywanie…" : (copy?.action ?? ""),
           onClick: () => dialog && void run(dialog),
+          // Until the card is drawn with the new version, a click here would send the old one again.
+          pending: busy,
         }}
         secondaryAction={{ label: "Anuluj", onClick: () => !busy && setDialog(null) }}
         fallbackFocus={heading}

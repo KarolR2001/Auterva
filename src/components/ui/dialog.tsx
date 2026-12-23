@@ -6,7 +6,13 @@ import { useId, useRef, type ReactNode, type RefObject } from "react";
 import { Button } from "./button";
 import styles from "./ui.module.css";
 
-type DialogAction = { label: string; onClick: () => void; disabled?: boolean };
+type DialogAction = {
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+  /** The action is running: clicks are ignored, but unlike `disabled` the button keeps the focus inside the dialog. */
+  pending?: boolean;
+};
 
 type DialogProps = {
   open: boolean;
@@ -106,8 +112,9 @@ export function Dialog({
             )}
             <Button
               variant={type === "destructive" ? "destructive" : "primary"}
-              onClick={primaryAction.onClick}
+              onClick={primaryAction.pending ? undefined : primaryAction.onClick}
               disabled={primaryAction.disabled}
+              aria-disabled={primaryAction.pending || undefined}
             >
               {primaryAction.label}
             </Button>
