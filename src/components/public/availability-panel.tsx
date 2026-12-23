@@ -303,6 +303,8 @@ export function AvailabilityPanel({ slug, vehicleName, today, minMonth, maxMonth
                 <span>{formatRangeFull(check.range.from, check.range.to)} · {pluralDays(check.range.days)}</span></p>
               <p className={styles.resultNote}>{check.available ? "Dostępność ma charakter informacyjny i wymaga potwierdzenia przez właściciela."
                 : "Zmień termin lub zobacz pojazdy dostępne dla wybranych dat."}</p>
+              {/* DS-AVL-006: every result says that it is not a booking. */}
+              <p className={styles.resultNote}>Informacja o dostępności nie jest rezerwacją terminu.</p>
             </>
           ) : null}
           {check.status === "done" && !check.available && nearest.status !== "idle" && nearest.status !== "hidden" ? (
@@ -332,21 +334,14 @@ export function AvailabilityPanel({ slug, vehicleName, today, minMonth, maxMonth
               <button type="button" className={styles.link} onClick={() => void runCheck(check.range.from, check.range.to)}>Spróbuj ponownie</button></span>
           </div>
         ) : null}
-        {/* FLOW-MVP-04 M/13: before a range is chosen the card offers a plain inquiry about the vehicle. */}
-        {check.status === "idle" ? (
-          <div className={styles.resultIdle}>
-            <p className={styles.resultIdleTitle}>Porozmawiaj o swoim wyjeździe</p>
-            <ContactLink href={contactHref(slug, { from: null, to: null })} range={null}
-              className={`${styles.linkButton} ${styles.linkButtonPrimary} ${styles.fill}`}>Skontaktuj się</ContactLink>
-            <p className={styles.resultNote}>Termin i warunki ustalisz z wypożyczalnią. Wysłanie zapytania nie jest rezerwacją.</p>
-          </div>
-        ) : null}
+        {/* PUB-03 without dates: how to choose the term. Outside the live region, so clearing a result does not read it out. */}
+        {check.status === "idle" ? <p className={styles.resultIdle}>Wybierz w kalendarzu dzień początku i dzień końca terminu (ten sam dzień dwa razy to jeden dzień). Dostępność jest informacyjna i nie stanowi rezerwacji terminu.</p> : null}
         {result && check.status !== "loading" ? (
           <div className={styles.resultActions}>
             {unavailableResult ? (
               <>
                 <LinkButton href="#kalendarz" variant="strong" fill>Zmień termin</LinkButton>
-                <LinkButton href={catalogHref({ from: result.from, to: result.to })} variant="secondary" fill>Zobacz dostępne pojazdy</LinkButton>
+                <LinkButton href={catalogHref({ from: result.from, to: result.to })} variant="secondary" fill>Zobacz pojazdy dostępne w tym terminie</LinkButton>
                 <ContactLink href={contactHref(slug, result)} range={{ from: result.from, to: result.to }} alternative
                   className={`${styles.linkButton} ${styles.linkButtonSecondary} ${styles.fill}`}>Skontaktuj się po alternatywę</ContactLink>
               </>

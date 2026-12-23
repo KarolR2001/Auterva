@@ -6,6 +6,7 @@ import { afterEach, expect, test, vi } from "vitest";
 
 import { AvailabilityChecker, CatalogFilters } from "../../src/components/public/catalog-filters";
 import { PublicHome } from "../../src/components/public/public-home";
+import { VehicleCard } from "../../src/components/public/vehicle-card";
 
 afterEach(cleanup);
 
@@ -130,4 +131,19 @@ test("PUB-01 renders featured vehicles with the featured card and hides the sect
   const empty = new DOMParser().parseFromString(renderToStaticMarkup(<PublicHome home={none} today="2026-11-02" />), "text/html");
   expect(empty.querySelector("#featured-title")).toBeNull();
   expect(empty.body.textContent).not.toContain("Pojazdy gotowe na Twoją trasę");
+});
+
+test("SPEC 7.4: the card shows the short description, and the range notice instead of it once dates are applied", () => {
+  const vehicle = { name: "Alfa Atlas", slug: "atlas", path: "/pojazdy/atlas/", category: null, seats: 5, transmission: "Manualna",
+    shortDescription: "Kamper dla czterech osób.", price: { kind: "none" }, cover: null } as unknown as Parameters<typeof VehicleCard>[0]["vehicle"];
+  const { container, rerender } = render(<VehicleCard vehicle={vehicle} range={{ from: null, to: null }} />);
+  expect(screen.getByText("Kamper dla czterech osób.")).toBeTruthy();
+  // No cover: the 3:2 area stays with the "no photo" icon.
+  expect(container.querySelector("svg.lucide-image-off")).not.toBeNull();
+  rerender(<VehicleCard vehicle={vehicle} range={{ from: "2026-11-05", to: "2026-11-06" }} />);
+  expect(screen.getByText("Dostępny", { exact: true })).toBeTruthy();
+  expect(screen.getByText(/^Dostępny .+ Potwierdź termin z wypożyczalnią\.$/)).toBeTruthy();
+  expect(screen.queryByText("Kamper dla czterech osób.")).toBeNull();
+  rerender(<VehicleCard vehicle={{ ...vehicle, shortDescription: null }} range={{ from: null, to: null }} />);
+  expect(screen.queryByText("Kamper dla czterech osób.")).toBeNull();
 });

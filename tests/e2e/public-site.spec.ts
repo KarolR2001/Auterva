@@ -93,6 +93,7 @@ test("public home and catalog: empty offer, results, filters in the URL, Back, n
     await expect(page.getByRole("heading", { name: "Pojazdy gotowe na Twoją trasę" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Alfa Horizon" })).toBeVisible();
     await expect(page.getByText("od 149 zł / doba")).toBeVisible();
+    await expect(page.getByText("Krótki opis", { exact: true }).first()).toBeVisible();
     // A price of 0 is "no price", never "0 zł".
     await expect(page.getByText("Cena na zapytanie").first()).toBeVisible();
     await expect(page.getByText("0 zł")).toHaveCount(0);
