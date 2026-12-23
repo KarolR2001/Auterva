@@ -26,6 +26,8 @@ test("PUB-01 mobile places configured hero media before the title and date form"
   expect(image).not.toBeNull();
   expect(image!.compareDocumentPosition(title!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(image!.compareDocumentPosition(checker!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  // FLOW-MVP-09/05: the company name opens the hero.
+  expect(hero!.textContent).toContain("Firma A · wynajem pojazdów");
 });
 
 test("FLOW-MVP-02 M/09: the empty offer keeps the company hero, announces the offer and lists the contact channels", () => {

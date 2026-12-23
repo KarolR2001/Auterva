@@ -100,7 +100,6 @@ details[open] > .toolbarButton { border-color: var(--border-strong); background:
 
 /* Sections */
 .section { padding: var(--space-12) 0; }
-.sectionAlt { background: var(--surface-subtle); }
 .h2 { margin: 0 0 var(--space-6); font-size: var(--font-size-28); line-height: var(--line-height-32); font-weight: var(--font-weight-bold); overflow-wrap: anywhere; }
 .h2:has(+ .sectionLead) { margin-bottom: var(--space-3); }
 .sectionLead { margin: 0 0 var(--space-6); font-size: var(--font-size-16); line-height: var(--line-height-24); color: var(--text-secondary); max-width: 64ch; }
