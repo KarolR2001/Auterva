@@ -585,16 +585,24 @@
     {
       "issue": 473,
       "scope": "Wygląd aplikacji według makiet i decyzji D-67 i D-68: ciemne menu strony firmy na cały ekran na telefonie (OVR-01, DS-NAV-004; natywny dialog, Escape, powrót fokusu, bez JS lista details), galeria pojazdu z dużym zdjęciem i miniaturami, kopiowanie kanałów i wiadomości w arkuszu kontaktu (OVR-04), jedna odznaka statusu publikacji pojazdu na liście, w kalendarzu i w formularzu. Porównanie ekranów telefonu, ADM-10 i kanonicznego PUB-03 z makietami prowadzi design/REJESTR_MAKIET.md.",
-      "referenceScreenIds": ["OVR-01", "OVR-04", "PUB-01", "PUB-03", "ADM-05", "ADM-07", "ADM-09", "ADM-10"],
+      "referenceScreenIds": ["OVR-01", "OVR-04", "PUB-01", "PUB-03", "ADM-05", "ADM-06", "ADM-07", "ADM-09"],
       "codePaths": [
         "src/components/public/public-mobile-menu.tsx",
         "src/components/public/public-chrome.tsx",
         "src/components/public/vehicle-gallery.tsx",
         "src/components/public/contact-sheet.tsx",
-        "src/components/admin/vehicle-status-badge.tsx"
+        "src/components/public/public-home.tsx",
+        "src/components/admin/vehicle-status-badge.tsx",
+        "src/components/admin/vehicle-list.tsx",
+        "src/components/admin/vehicle-calendar.tsx",
+        "src/components/admin/vehicle-form.tsx"
       ],
       "testPaths": [
         "tests/unit/public-mobile-menu.test.tsx",
+        "tests/unit/vehicle-gallery.test.tsx",
+        "tests/unit/contact-sheet.test.tsx",
+        "tests/unit/admin-status-badges.test.tsx",
+        "tests/unit/vehicle-calendar.test.tsx",
         "tests/unit/vehicle-form-status.test.tsx",
         "tests/e2e/a11y-platform-public.spec.ts"
       ]

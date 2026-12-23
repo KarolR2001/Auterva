@@ -187,10 +187,19 @@
   font-size: var(--font-size-14);
 }
 
+/* A zero-height line under the history: the button floats over the last messages and never over the composer, which grows
+   with its text. The negative margin takes back the gap of the panel. */
+.newMessagesAnchor {
+  position: relative;
+  flex-shrink: 0;
+  height: 0;
+  margin-top: calc(-1 * var(--space-3));
+}
+
 .newMessages {
   position: absolute;
   right: var(--space-4);
-  bottom: 136px;
+  bottom: var(--space-3);
   display: inline-flex;
   min-height: 44px;
   align-items: center;
@@ -236,8 +245,8 @@
 .textarea {
   width: 100%;
   min-height: 56px;
-  max-height: 200px;
-  /* The field grows with its text up to 200 px; chat-panel.tsx sets the height where field-sizing is not supported. */
+  max-height: min(200px, 25dvh);
+  /* The field grows with its text up to 200 px (a quarter of a short screen, so its end stays above the bottom navigation); chat-panel.tsx sets the height where field-sizing is not supported. */
   field-sizing: content;
   overflow-y: auto;
   resize: none;

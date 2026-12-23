@@ -565,9 +565,11 @@ export function ChatPanel({ accountId, organizationId, conversationId: initialCo
       </div>
 
       {newBelow > 0 && (
-        <button type="button" className={styles.newMessages} onClick={showNew}>
-          <ArrowDown size={16} aria-hidden="true" /> Nowe wiadomości ({newBelow})
-        </button>
+        <div className={styles.newMessagesAnchor}>
+          <button type="button" className={styles.newMessages} onClick={showNew}>
+            <ArrowDown size={16} aria-hidden="true" /> Nowe wiadomości ({newBelow})
+          </button>
+        </div>
       )}
 
       {readOnly ? (

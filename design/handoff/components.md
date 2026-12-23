@@ -4153,7 +4153,7 @@ Kontrakt: projekt i kontrakt komponentu; zachowania fokusowe wymagają jeszcze t
 | `state` | `open`, `closing` |
 
 ```ts
-type PublicPath = "/pojazdy" | "/pojazdy#dostepnosc" | "/#o-nas" | "/kontakt";
+type PublicPath = "/" | "/pojazdy/" | "/kontakt/" | "/polityka-prywatnosci/";
 
 type PublicMobileDrawerProps = {
   open: boolean;
@@ -5160,7 +5160,7 @@ type ResponsiveImageProps = {
 Kontrakt: projekt galerii M/D. Swipe, klawiatura, lazy loading i otwarcie `OVR-05` pozostają zachowaniem runtime.
 
 - Variant Set `efe3ac9b-6991-807f-8008-cf25429e27fc`; głowa biblioteczna: `dc32726c-e29a-8032-8008-b6eb96d42090`.
-- Dokładna macierz to `viewport=mobile|desktop × state=many|one|loading`. Układ wynika z viewportu: mobile jest karuzelą, desktop pokazuje jedno duże zdjęcie z licznikiem, strzałkami i rzędem miniatur (D-68; komponent w Penpocie ma jeszcze mozaikę, #482).
+- Dokładna macierz to `viewport=mobile|desktop × state=many|one|loading`. Układ wynika z viewportu: mobile jest karuzelą, desktop pokazuje jedno duże zdjęcie z licznikiem, strzałkami i rzędem miniatur (D-68; komponent w Penpocie ma jeszcze mozaikę, #483).
 - Mobile/many składa rzeczywiste `ResponsiveImage`, trzy `GalleryThumbnail`, licznik `2 / 4` i trzy cele 44 px: poprzednie, pełny ekran, następne. Swipe ma te przyciski jako równoważny fallback.
 - Desktop/many składa `ResponsiveImage`, cztery `GalleryThumbnail` oraz istniejący wspólny `Button` „Zobacz wszystkie zdjęcia”.
 - One-image nie renderuje nieaktywnych strzałek. Loading zachowuje geometrię galerii i ma jawny status tekstowy.
