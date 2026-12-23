@@ -5,6 +5,7 @@ import { createPrismaClient } from "../../src/lib/prisma";
 import { availabilityToday, sqlDate } from "../../src/modules/availability/dates";
 
 // #488: focus after closing the gallery and the contact sheet, and after submitting a wrong date from another panel.
+// #493: the filter panels of the catalogue, never two open at once.
 // CI runs Chromium only, so the test takes away what Safari does not do on its own: a pressed button or link gets no
 // focus, and the browser does not move focus to an invalid field. The page has to do both itself in every engine.
 // Locally in WebKit, with nothing taken away (E2E_NATIVE=1):
@@ -106,6 +107,35 @@ for (const width of [390, 1440]) {
     await expect(field).toBeVisible();
     await expect(field).toBeFocused();
     await expect(page.locator("#filter-range-error")).toBeVisible();
+    await page.context().close();
+  });
+
+  test(`catalogue at ${width} px: opening a filter panel closes the other one at the same moment`, async ({ browser }) => {
+    const page = await open(browser, width, "/pojazdy/");
+    const openPanels = page.locator("#catalog-filters details[open]");
+    // Every change of a panel is recorded before the browser can paint it, so two open panels cannot slip by unseen (#493).
+    await page.evaluate(() => {
+      const record: string[][] = [];
+      Object.assign(window, { panelRecord: record });
+      new MutationObserver(() => record.push([...document.querySelectorAll("#catalog-filters details[open] > summary")].map((summary) => summary.textContent ?? "")))
+        .observe(document.getElementById("catalog-filters")!, { subtree: true, attributeFilter: ["open"] });
+    });
+    const dates = page.locator("summary").filter({ hasText: /^Wybierz termin$/ });
+    const filters = page.locator("summary").filter({ hasText: /^Filtry/ });
+    await press(dates);
+    await page.getByRole("textbox", { name: width < 768 ? "Termin od — do" : "Od", exact: true }).fill("01.01.2090");
+    await press(filters);
+    await expect(openPanels).toContainText(["Filtry"]);
+    // A rejected field opens its own panel.
+    await press(page.getByRole("button", { name: "Zastosuj" }));
+    await expect(openPanels).toContainText(["Wybierz termin"]);
+    await press(filters);
+    await expect(openPanels).toContainText(["Filtry"]);
+    // So does the in-page link „Zmień termin”.
+    await page.evaluate(() => { window.location.hash = "#catalog-filters"; });
+    await expect(openPanels).toContainText(["Wybierz termin"]);
+    expect(await page.evaluate(() => (window as unknown as { panelRecord: string[][] }).panelRecord))
+      .toEqual([["Wybierz termin"], ["Filtry"], ["Wybierz termin"], ["Filtry"], ["Wybierz termin"]]);
     await page.context().close();
   });
 }
