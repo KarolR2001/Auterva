@@ -25,8 +25,8 @@
       "path": "docs/design/SPEC.md",
       "role": "current-design-contract",
       "originalSha256": "57f6591f985e33c7ea225f84b9fa2ac298ff852c2843fb1c54994991608b2027",
-      "sha256": "abc745ce8be9c71635af6559987fb27016004de0380e8b283a5cafecb2161c4b",
-      "transformation": "Dodano nadrzędny kontrakt 3.1 i DEC-013–020, aktualne strony Penpota, obowiązkowe MFA, granice ustawień i status prototypów; zachowano fundamenty/komponenty i przeniesiono reguły motion/copy bez historycznych wyników QA. Doprecyzowano nawigację panelu firmy w #94 i platformy w #102, a w #107 menu akcji pojazdu ADM-05 (publikacja tylko w formularzu). Od 10.11.2026 (D-44): PUB-03 bez pól Od/Do i stanu „Minął”, termin wybierany tylko w kalendarzu."
+      "sha256": "4570aee2b580a5ce8e8fc2693020bfaf7fb76af33c677f8bf96339300e674133",
+      "transformation": "Dodano nadrzędny kontrakt 3.1 i DEC-013–020, aktualne strony Penpota, obowiązkowe MFA, granice ustawień i status prototypów; zachowano fundamenty/komponenty i przeniesiono reguły motion/copy bez historycznych wyników QA. Doprecyzowano nawigację panelu firmy w #94 i platformy w #102, a w #107 menu akcji pojazdu ADM-05 (publikacja tylko w formularzu). Od 10.11.2026 (D-44): PUB-03 bez pól Od/Do i stanu „Minął”, termin wybierany tylko w kalendarzu. 27–29.11.2026: tabela komponentów dostępności i §11.4 (szybka blokada) według aplikacji, oznaczone komponenty usunięte z Penpota decyzją właściciela. 23.12.2026: ADM-09, ADM-10, OVR-06–08 i OVR-20 uzgodnione z tymi tabelami i decyzjami."
     }
   ],
   "derivedDocuments": [
@@ -36,7 +36,7 @@
     },
     {
       "path": "docs/ARCHITEKTURA_AUTERVA.md",
-      "sha256": "31fa3165bc6b3db1e3aeb2b2101dd47d4cb36ac3a2cf42e8a5bd0d29ef6561e9"
+      "sha256": "2e545ebb68037a5ed2eb3f1f8fa062829f4eb9959a8a69021d7b256ef3bcbd2b"
     },
     {
       "path": "docs/adr/0001-penpot.md",
@@ -44,7 +44,7 @@
     },
     {
       "path": "docs/adr/0002-version-validation.md",
-      "sha256": "2ebf0dc346dee1cca95e495e1d2a34fabbc6b2f987ffe5d96c29dcd635daffe3"
+      "sha256": "3846de3ee6e430b23a305783cd34af90154d6d8bdc28cd8f10366664bfb42df2"
     },
     {
       "path": "docs/contracts/company-settings-and-vehicle-publication.md",
@@ -56,11 +56,11 @@
     },
     {
       "path": "docs/contracts/environments-hosts-operations.md",
-      "sha256": "889f4d42edcaf49e86233fc96c46629bac23cf1033248eaf47e9175cdadf3eeb"
+      "sha256": "08a6701b57a436a744e50b41cce2fcea4cd92e6bfeb9f6eed5a54891410768d3"
     },
     {
       "path": "docs/contracts/technical-limits-and-mfa-bootstrap.md",
-      "sha256": "b7b96ec716d2a53f4f33c7b66bb38ec71bb03f565175d262756cbca412fa06b8"
+      "sha256": "9397a1867c769974f7d6b2faf5d92bb4192f5a7ed91b6c9c21daffc38a35180d"
     },
     {
       "path": "docs/contracts/data-model-and-migrations.md",
@@ -72,7 +72,7 @@
     },
     {
       "path": "docs/contracts/availability-reads.md",
-      "sha256": "35734a503f345916510972c93966f3bd2db6e2aa798871c1653903f9c9b10957"
+      "sha256": "acea745869f1064230fb681b2437a5083e8bf3ee79631bb75184e9fa25410357"
     },
     {
       "path": "docs/contracts/fleet-crud-publication.md",
@@ -84,7 +84,7 @@
     },
     {
       "path": "docs/contracts/account-operations.md",
-      "sha256": "23146fa7f8e808b00c8b8fe4ae31809a669122d21ff061e6fc615d0fa3e06abd"
+      "sha256": "0ee4ff014733d9962700e73ba4b9bdac866d5b12529639f2dd0b7bb2ff608fce"
     },
     {
       "path": "docs/contracts/company-onboarding-invitations.md",
@@ -100,7 +100,7 @@
     },
     {
       "path": "docs/contracts/media-upload-processing.md",
-      "sha256": "4b2e287c08adbaa749d0ff01d367b935de426836c41f3134d0184bf93543c1d6"
+      "sha256": "483c875adafa884111622cb587c691797ebdbf63e39d1db69c99d8b33c7bb948"
     }
   ],
   "historicalSourcesOutsideRepository": [

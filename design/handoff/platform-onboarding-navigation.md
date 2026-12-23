@@ -1,6 +1,6 @@
 # PLT-04 — nawigacja podczas dodawania firmy
 
-Zakres #112 dotyczy wyłącznie widocznych kopii nawigacji w ośmiu stanach `FLOW-MVP-02 / 01–03B` na każdej stronie scenariusza. Plik Penpota: `b564c72c-f31f-81ec-8008-af198a313438`; Mobile page `fb4e1683-f05f-8095-8008-c755dff0027c` (boardy 390 px), Desktop page `fb4e1683-f05f-8095-8008-c755dff4dae6` (boardy 1440 px). Kolejność stanów, board ID i widocznych instancji nawigacji jest w `design/traceability.json` → `platform.screens[id=PLT-04].navigation`; ID pochodzą z bieżącego odczytu live.
+Zakres #112 dotyczy wyłącznie widocznych kopii nawigacji w ośmiu stanach `FLOW-MVP-02 / 01–03B` na każdej stronie scenariusza. Od 23.11.2026 strony są w osobnych plikach Penpota: Scenariusze Mobile `e7ca6b81-c0d3-8029-8008-fd63c3e8ce4a`, page `fb4e1683-f05f-8095-8008-c755dff0027c` (boardy 390 px); Scenariusze Desktop `3db45ae8-1dfd-81ce-8008-fd641392cefa`, page `fb4e1683-f05f-8095-8008-c755dff4dae6` (boardy 1440 px). Kolejność stanów, board ID i widocznych instancji nawigacji jest w `design/traceability.json` → `platform.screens[id=PLT-04].navigation`; ID pochodzą z bieżącego odczytu live.
 
 | Widoczna pozycja | Mobile                                                | Desktop                                              |
 | ---------------- | ----------------------------------------------------- | ---------------------------------------------------- |

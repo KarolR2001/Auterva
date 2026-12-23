@@ -494,7 +494,7 @@ Poniższe punkty są propozycjami do osobnego backlogu, nie obowiązkami MVP:
 
 ## Załącznik A. Dokładne ścieżki w Penpocie
 
-Odczyt MCP: 22.10.2026; ponowny audyt wybranych referencji i interakcji: 23.10.2026. Plik `Nowy plik 2`, ID `b564c72c-f31f-81ec-8008-af198a313438`. Ścieżka oznacza rzeczywistą nazwę strony i boardu, nie proponowany URL aplikacji. ID pozwala odszukać obiekt mimo późniejszej zmiany nazwy.
+Odczyt MCP: 22.10.2026; ponowny audyt wybranych referencji i interakcji: 23.10.2026. Plik `Nowy plik 2`, ID `b564c72c-f31f-81ec-8008-af198a313438`. Od 23.11.2026 strony są w czterech plikach, a podany plik to dziś „Auterva — System” (strony 00 i 01); aktualny plik każdej strony wskazuje `penpot.files` i `penpot.pages[].fileId` w `design/traceability.json`. Ścieżka oznacza rzeczywistą nazwę strony i boardu, nie proponowany URL aplikacji. ID pozwala odszukać obiekt mimo późniejszej zmiany nazwy.
 
 - Potwierdzono 7 stron, 175 komponentów biblioteki, 15 stylów kolorów i 17 stylów typografii.
 - Tokeny: `Primitives` — 94, `Semantic/Light` — 56, `Component` — 24; razem 174 tokeny natywne. Lokalny manifest ma 175; `font.family.sans` jest udokumentowanym wyjątkiem API.
@@ -644,8 +644,8 @@ W obrębie każdej sekcji pełna ścieżka to **nazwa strony → ścieżka board
 | `OVR-18` | mobile | `overlay / OVR-18-mobile-audit-details` | `1e066793-8858-8051-8008-cf445e1a8a60` |
 | `OVR-19` | desktop | `overlay / OVR-19-desktop-end-session` | `1e066793-8858-8051-8008-cf444f10c249` |
 | `OVR-19` | mobile | `overlay / OVR-19-mobile-end-session` | `1e066793-8858-8051-8008-cf443e7400c5` |
-| `OVR-20` | desktop | `overlay / OVR-20-desktop-seo-preview` | `1e066793-8858-8051-8008-cf445e1a8a47` |
-| `OVR-20` | mobile | `overlay / OVR-20-mobile-seo-preview` | `1e066793-8858-8051-8008-cf445e1a8a39` |
+| `OVR-20` (usunięty 9.12.2026) | desktop | `overlay / OVR-20-desktop-seo-preview` | `1e066793-8858-8051-8008-cf445e1a8a47` |
+| `OVR-20` (usunięty 9.12.2026) | mobile | `overlay / OVR-20-mobile-seo-preview` | `1e066793-8858-8051-8008-cf445e1a8a39` |
 | `TEN-04` | desktop | `TEN-04 / Service status / Desktop / state=paid` | `269b07ba-69e5-8066-8008-c84b97fb8699` |
 | `TEN-04` | desktop | `TEN-04 / Service status matrix / Desktop` | `269b07ba-69e5-8066-8008-c84b98294f79` |
 | `TEN-04` | mobile | `TEN-04 / Service status / Mobile / state=paid` | `1e066793-8858-8051-8008-cf3e997ecc13` |
@@ -1111,14 +1111,14 @@ Poniższy indeks obejmuje rzeczywiste boardy nazwane `FLOW-MVP-*` na stronach 14
 | `DS-AVL-009 / AdminDayCell / Variant Set` | `a4abf4c9-2e1f-80fd-8008-aff2244d9b8d` |
 | `DS-AVL-010 / BlockEvent / Variant Set` | `a4abf4c9-2e1f-80fd-8008-aff284d9b0a4` |
 | `DS-AVL-012 / BlockForm` | `9425204d-c5c4-807f-8008-b69fc772a86b` |
-| `DS-AVL-013 / QuickBlockFlow` | `9425204d-c5c4-807f-8008-b6aa574115b9` |
+| `DS-AVL-013 / QuickBlockFlow` (usunięty 29.11.2026) | `9425204d-c5c4-807f-8008-b6aa574115b9` |
 | `DS-AVL-014 / BlockConflictCard` | `9425204d-c5c4-807f-8008-b6b26ff583b2` |
 | `DS-AVL-015 / UpcomingBlocksList` | `92bfc32e-2dd6-801a-8008-be56a08ef429` |
 | `DS-AVL-016 / FleetCalendarGrid` | `92bfc32e-2dd6-801a-8008-be64e9debf8b` |
 | `DS-AVL-017 / FleetCalendarMobileList` | `92bfc32e-2dd6-801a-8008-be6af7e658fc` |
 | `DS-AVL-018 / CalendarToolbar` | `92bfc32e-2dd6-801a-8008-be5d06fdd34b` |
 | `DS-AVL-019 / DateRangePreset` | `92bfc32e-2dd6-801a-8008-be6f4ec51ee5` |
-| `DS-AVL-020 / BlockDetailsPanel` | `92bfc32e-2dd6-801a-8008-be74c9834673` |
+| `DS-AVL-020 / BlockDetailsPanel` (usunięty 27.11.2026) | `92bfc32e-2dd6-801a-8008-be74c9834673` |
 | `DS-CNT-001 / ContactCTA` | `92bfc32e-2dd6-801a-8008-be7c1a59c523` |
 | `DS-CNT-002 / ContactSheet` | `92bfc32e-2dd6-801a-8008-be91c1d0b33b` |
 | `DS-CNT-003 / ContactChannelButton` | `92bfc32e-2dd6-801a-8008-be8324ccd584` |
@@ -1166,7 +1166,7 @@ Poniższy indeks obejmuje rzeczywiste boardy nazwane `FLOW-MVP-*` na stronach 14
 | `DS-FRM-005 / Textarea / Variant Set` | `368ee0a4-28c8-80cb-8008-b82a461e6ede` |
 | `DS-FRM-006 / NumberInput / Variant Set` | `368ee0a4-28c8-80cb-8008-b82c35580fb8` |
 | `DS-FRM-007 / Select / Variant Set` | `a4abf4c9-2e1f-80fd-8008-b03c6f63f436` |
-| `DS-FRM-008 / Combobox / Variant Set` | `92bfc32e-2dd6-801a-8008-becd14800250` |
+| `DS-FRM-008 / Combobox / Variant Set` (usunięty 27.11.2026) | `92bfc32e-2dd6-801a-8008-becd14800250` |
 | `DS-FRM-010 / Checkbox / Variant Set` | `a4abf4c9-2e1f-80fd-8008-b00114c5e90a` |
 | `DS-FRM-011 / RadioGroup / Variant Set` | `a4abf4c9-2e1f-80fd-8008-b04298d3f2af` |
 | `DS-FRM-012 / Switch / Variant Set` | `a4abf4c9-2e1f-80fd-8008-b037e840b961` |
