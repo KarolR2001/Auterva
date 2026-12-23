@@ -26,11 +26,12 @@ const polishDay = (day: string) => {
   return match ? `${match[3]}.${match[2]}.${match[1]}` : day;
 };
 
-/** Filter range in Polish notation: "18–24.09.2026" within one month, otherwise full dates; empty range = all days. */
+/** Filter range in Polish notation: one date for one day, "18–24.09.2026" within one month, otherwise full dates; empty range = all days. */
 export function rangeText(fromDay: string, toDay: string): string {
   if (!fromDay && !toDay) return "Wszystkie dni";
   if (!toDay) return `od ${polishDay(fromDay)}`;
   if (!fromDay) return `do ${polishDay(toDay)}`;
+  if (fromDay === toDay) return polishDay(fromDay);
   if (fromDay.slice(0, 7) === toDay.slice(0, 7) && /^\d{4}-\d{2}-\d{2}$/.test(fromDay)) return `${fromDay.slice(8)}–${polishDay(toDay)}`;
   return `${polishDay(fromDay)}–${polishDay(toDay)}`;
 }

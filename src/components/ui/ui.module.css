@@ -222,7 +222,7 @@ select.textInput:hover:not(:disabled) {
   min-width: 0;
 }
 .passwordInput {
-  padding-right: calc(40px + var(--space-3));
+  padding-right: calc(var(--touch-target-mobile) + var(--space-3));
 }
 .passwordToggle {
   position: absolute;
@@ -230,8 +230,8 @@ select.textInput:hover:not(:disabled) {
   right: 2px;
   display: grid;
   place-items: center;
-  /* ADM-01: a 40 x 44 framed square with a subtle fill inside the 48 px field. */
-  width: 40px;
+  /* ADM-01: a framed square with a subtle fill inside the 48 px field; 44 px wide for touch (DS-N04), 40 px from 768 px. */
+  width: var(--touch-target-mobile);
   min-height: var(--touch-target-mobile);
   box-sizing: border-box;
   border: var(--border-width-hairline) solid var(--border-subtle);
@@ -239,6 +239,10 @@ select.textInput:hover:not(:disabled) {
   background: var(--surface-selected);
   color: var(--text-secondary);
   cursor: pointer;
+}
+@media (min-width: 768px) {
+  .passwordInput { padding-right: calc(var(--button-height-sm) + var(--space-3)); }
+  .passwordToggle { width: var(--button-height-sm); }
 }
 .passwordToggle:hover:not(:disabled) {
   border-color: var(--border-strong);

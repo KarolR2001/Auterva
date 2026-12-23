@@ -1,3 +1,9 @@
+/* Service notices are the first thing in the page content: 24 px keep them off the page title. */
+.serviceNotice {
+  display: grid;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
 /* F08-03: notice card, then a full-width outlined way to the chat 16 px under it. */
 .expired {
   display: grid;
