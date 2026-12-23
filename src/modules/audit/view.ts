@@ -40,7 +40,7 @@ export const roleLabels: Record<string, string> = {
   ADMIN_FIRMY: "Administrator firmy", SUPERADMIN_AUTERVA: "Superadmin Autervy", OPERATOR: "Operator Autervy",
 };
 export const fieldLabels: Record<string, string> = {
-  name: "Nazwa", status: "Status", slug: "Adres URL", visibility: "Widoczność", publishedAt: "Data publikacji", archivedAt: "Archiwizacja",
+  name: "Nazwa", status: "Status", slug: "Nazwa w adresie", visibility: "Widoczność", publishedAt: "Data publikacji", archivedAt: "Archiwizacja",
   paidThrough: "Opłacono do", trialEndsAt: "Koniec okresu próbnego", hostname: "Adres", brandName: "Nazwa marki", phone: "Telefon", email: "E-mail",
   address: "Adres", seoTitle: "Tytuł SEO", seoDescription: "Opis SEO", availableFrom: "Dostępne od", availableTo: "Dostępne do",
   startDate: "Początek", endDate: "Koniec", isCover: "Zdjęcie główne", featured: "Wyróżnienie", publicUnlockRequired: "Wymagane odblokowanie",
