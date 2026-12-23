@@ -594,6 +594,13 @@
       "testPaths": ["tests/e2e/public-focus-return.spec.ts"]
     },
     {
+      "issue": 493,
+      "scope": "Lista pojazdów (PUB-02), bez zmiany wyglądu: otwarcie panelu „Wybierz termin”, „Filtry” lub „Sortuj” zamyka poprzedni w tej samej chwili, także po odrzuconym polu i po linku „Zmień termin”.",
+      "referenceScreenIds": ["PUB-02"],
+      "codePaths": ["src/components/public/filter-details.tsx"],
+      "testPaths": ["tests/e2e/public-focus-return.spec.ts", "tests/e2e/public-site.spec.ts"]
+    },
+    {
       "issue": 473,
       "scope": "Wygląd aplikacji według makiet i decyzji D-67 i D-68: jasne menu strony firmy na cały ekran na telefonie (OVR-01, DS-NAV-004; natywny dialog, Escape, powrót fokusu, bez JS lista details), galeria pojazdu z dużym zdjęciem i miniaturami, kopiowanie kanałów i wiadomości w arkuszu kontaktu (OVR-04), jedna odznaka statusu publikacji pojazdu na liście, w kalendarzu i w formularzu. Porównanie ekranów telefonu, ADM-10 i kanonicznego PUB-03 z makietami prowadzi design/REJESTR_MAKIET.md.",
       "referenceScreenIds": ["OVR-01", "OVR-04", "PUB-01", "PUB-03", "ADM-05", "ADM-06", "ADM-07", "ADM-09"],
