@@ -1,6 +1,6 @@
 "use client";
 
-import { Ban, CircleAlert, CircleCheck, Wifi, WifiOff } from "lucide-react";
+import { ArrowRight, CircleCheck, CircleSlash, Plus, TriangleAlert, Wifi, WifiOff } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { Alert } from "@/components/ui/alert";
@@ -135,7 +135,7 @@ export function Dashboard({ context = companyContext, title }: { context?: Panel
         </div>
         <div className={styles.quick}>
           {routes.vehicleCalendar && <a className={styles.secondaryLink} href={vehiclesHref}>Dodaj blokadę</a>}
-          {routes.vehicleForm && <a className={styles.primaryLink} href={`${context.hrefBase}/pojazdy/nowy/`}>Dodaj pojazd</a>}
+          {routes.vehicleForm && <a className={styles.primaryLink} href={`${context.hrefBase}/pojazdy/nowy/`}><Plus aria-hidden="true" size={20} />Dodaj pojazd</a>}
         </div>
       </header>
       {/* In the company panel the frame above the page already shows the expired notice (F08-03). */}
@@ -165,13 +165,13 @@ export function Dashboard({ context = companyContext, title }: { context?: Panel
               <div className={styles.cardHead}>
                 <h2 id="blocks-title" className={styles.h2}>Najbliższe blokady</h2>
                 <a className={styles.cardLink} href={`${context.hrefBase}/kalendarz/`}>
-                  <span className={styles.wideOnly}>Zobacz kalendarz</span><span className={styles.narrowOnly}>Kalendarz</span> <span aria-hidden="true">→</span></a>
+                  <span className={styles.wideOnly}>Zobacz kalendarz</span><span className={styles.narrowOnly}>Kalendarz</span><ArrowRight aria-hidden="true" size={16} /></a>
               </div>
               {view.data.blocks.length === 0
                 ? <p className={styles.softEmpty}><CircleCheck aria-hidden="true" size={18} /> Brak blokad w najbliższych {HORIZON_DAYS} dniach.</p>
                 : <ul className={styles.blocks}>{view.data.blocks.map((block) => (
                   <li key={block.id} className={styles.blockCard}>
-                    <Ban className={styles.blockIconCompact} aria-hidden="true" size={24} />
+                    <CircleSlash className={styles.blockIconCompact} aria-hidden="true" size={24} />
                     <span className={styles.dateTile} aria-hidden="true">
                       <span className={styles.dateDay}>{block.from.slice(8, 10)}</span>
                       <span className={styles.dateMonth}>{MONTHS[Number(block.from.slice(5, 7)) - 1]}</span>
@@ -182,20 +182,22 @@ export function Dashboard({ context = companyContext, title }: { context?: Panel
                         : <strong>{block.vehicleName}</strong>}
                       <span className={styles.blockDates}>{rangeText(block.from, block.to)}</span>
                     </span>
-                    {/* Compact rows keep the Ban icon in front; the status word stays for screen readers (the heading names the list). */}
-                    <span className={styles.badgeQuiet}><Ban aria-hidden="true" size={22} />Niedostępny</span>
+                    {/* "dziś" only for a block that is already running; a coming one says nothing about today.
+                        Compact rows keep the icon in front; the status word stays for screen readers (the heading names the list). */}
+                    <span className={`${styles.badge} ${styles.badgeUnavailable} ${styles.blockBadge}`}>
+                      <CircleSlash aria-hidden="true" size={16} />{block.from <= today ? "Niedostępny dziś" : "Niedostępny"}</span>
                   </li>))}</ul>}
             </section>
             <div className={styles.sideColumn}>
               <section aria-labelledby="quality-title" className={`${styles.panelCard} ${styles.qualityCard}`}
                 data-warnings={known && known.noPrice + known.noCover > 0 ? "" : undefined}>
                 <div className={styles.qualityHead}>
-                  <CircleAlert className={styles.qualityIcon} aria-hidden="true" size={24} />
+                  <TriangleAlert className={styles.qualityIcon} aria-hidden="true" size={24} />
                   <div className={styles.qualityTitle}>
                     <h2 id="quality-title" className={styles.h2}>Jakość danych</h2>
                     {known && known.noPrice + known.noCover > 0 && <p className={styles.qualitySummary}>{attentionText(known.noPrice + known.noCover)}</p>}
                   </div>
-                  {known && known.noPrice + known.noCover > 0 && <a className={styles.qualityOpen} href={vehiclesHref}>Otwórz <span aria-hidden="true">→</span></a>}
+                  {known && known.noPrice + known.noCover > 0 && <a className={styles.qualityOpen} href={vehiclesHref}>Otwórz<ArrowRight aria-hidden="true" size={16} /></a>}
                 </div>
                 {quality === null && <p className={styles.meta}>Sprawdzanie danych pojazdów…</p>}
                 {quality === "error" && <p className={styles.meta}>Nie udało się sprawdzić danych pojazdów.</p>}
@@ -203,10 +205,10 @@ export function Dashboard({ context = companyContext, title }: { context?: Panel
                   ? <p className={styles.softEmpty}><CircleCheck aria-hidden="true" size={18} /> Wszystkie pojazdy mają cenę i zdjęcie główne.</p>
                   : <ul className={styles.warnings}>
                     {known.noPrice > 0 && <li><a href={vehiclesHref} className={styles.warning}>
-                      <strong><CircleAlert aria-hidden="true" size={22} />{vehicles(known.noPrice)} bez ceny</strong>
+                      <strong><TriangleAlert aria-hidden="true" size={22} />{vehicles(known.noPrice)} bez ceny</strong>
                       <span>Uzupełnij dane przed publikacją.</span></a></li>}
                     {known.noCover > 0 && <li><a href={vehiclesHref} className={styles.warning}>
-                      <strong><CircleAlert aria-hidden="true" size={22} />{vehicles(known.noCover)} bez zdjęcia</strong>
+                      <strong><TriangleAlert aria-hidden="true" size={22} />{vehicles(known.noCover)} bez zdjęcia</strong>
                       <span>Dodaj zdjęcie główne pojazdu.</span></a></li>}
                   </ul>)}
               </section>

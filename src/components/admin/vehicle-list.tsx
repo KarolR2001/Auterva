@@ -1,6 +1,6 @@
 "use client";
 
-import { Archive, ArrowDown, ArrowUp, ArrowUpDown, Check, Eye, EyeOff, MoreHorizontal, Plus } from "lucide-react";
+import { Archive, ArrowDown, ArrowUp, ArrowUpDown, Check, CircleCheck, CircleSlash, Eye, EyeOff, FileText, MoreHorizontal, Plus } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Alert } from "@/components/ui/alert";
@@ -18,6 +18,10 @@ const sortLabels: Record<FleetSort, string> = { order: "Kolejność w ofercie", 
 type Pending = { item: FleetItem; action: "unpublish" | "archive" };
 type View = { state: "loading" } | { state: "error"; code: string } | { state: "ready"; page: FleetPage };
 type Notice = { tone: "success" | "error" | "warning"; text: string };
+/** Icon and tone of the publication badge (StatusBadge, category "publication"). */
+const publicationBadge: Record<VehicleStatus, { Icon: typeof Archive; tone: string }> = {
+  DRAFT: { Icon: FileText, tone: styles.badgeDraft }, PUBLISHED: { Icon: CircleCheck, tone: "" },
+  UNPUBLISHED: { Icon: EyeOff, tone: styles.badgeUnavailable }, ARCHIVED: { Icon: Archive, tone: styles.badgeArchived } };
 
 const dialogCopy = {
   unpublish: { title: "Ukryć pojazd", button: "Ukryj", text: "Pojazd zniknie z publicznej oferty. Dane i historia zostaną zachowane, a ponowną publikację wykonasz w formularzu pojazdu." },
@@ -266,7 +270,7 @@ export function VehicleList({ context = companyContext, title }: { context?: Pan
       </select></label>
   );
   const addLink = routes.vehicleForm && (
-    <a className={`${styles.primaryLink} ${styles.addLink}`} href={`${context.hrefBase}/pojazdy/nowy/`}><Plus aria-hidden="true" size={16} />{compact ? "Dodaj" : "Dodaj pojazd"}<span className={styles.visuallyHidden}>{compact ? " pojazd" : ""}</span></a>
+    <a className={`${styles.primaryLink} ${styles.addLink}`} href={`${context.hrefBase}/pojazdy/nowy/`}><Plus aria-hidden="true" size={20} />{compact ? "Dodaj" : "Dodaj pojazd"}<span className={styles.visuallyHidden}>{compact ? " pojazd" : ""}</span></a>
   );
 
   const onAction = (item: FleetItem, action: "unpublish" | "archive") => { setDialogError(null); setPending({ item, action }); };
@@ -315,7 +319,7 @@ export function VehicleList({ context = companyContext, title }: { context?: Pan
                 <th scope="col" role="columnheader">Pojazd</th>
                 <th scope="col" role="columnheader">Kategoria</th>
                 <th scope="col" role="columnheader">Publikacja</th>
-                <th scope="col" role="columnheader">Dzisiaj</th>
+                <th scope="col" role="columnheader">Dziś</th>
                 <th scope="col" role="columnheader">Ostatnia zmiana</th>
                 <th scope="col" role="columnheader">Akcje</th>
               </tr>
@@ -332,12 +336,10 @@ export function VehicleList({ context = companyContext, title }: { context?: Pan
           <nav className={styles.pager} aria-label="Strony listy">
             <p className={styles.pagerRange}>{rangeSummary(page.page, page.pageSize, page.items.length, page.total)}</p>
             <div className={styles.pagerLinks}>
-              <button type="button" className={styles.pagerLink} disabled={query.page <= 1} onClick={() => setQuery({ ...query, page: query.page - 1 })}>
-                <span aria-hidden="true">←</span> Poprzednia</button>
+              <Button variant="secondary" disabled={query.page <= 1} onClick={() => setQuery({ ...query, page: query.page - 1 })}>Poprzednia</Button>
               <span className={styles.pagerCurrent}><span className={styles.visuallyHidden}>Strona </span>{page.page}
                 <span className={styles.visuallyHidden}> z {Math.max(1, Math.ceil(page.total / page.pageSize))}</span></span>
-              <button type="button" className={styles.pagerLink} disabled={page.page * page.pageSize >= page.total} onClick={() => setQuery({ ...query, page: query.page + 1 })}>
-                Następna <span aria-hidden="true">→</span></button>
+              <Button variant="secondary" disabled={page.page * page.pageSize >= page.total} onClick={() => setQuery({ ...query, page: query.page + 1 })}>Następna</Button>
             </div>
           </nav>
         </>
@@ -373,6 +375,7 @@ function VehicleRow({ item, index, first, last, context, reorder, compact, savin
   const name = item.name ?? "Pojazd bez nazwy";
   const base = `${context.hrefBase}/pojazdy/${item.id}`;
   const changed = changedText(item.updatedAt);
+  const publication = publicationBadge[item.status];
   // Arrows, Edytuj, Podgląd, Kalendarz and Więcej together need a wider column than the table has below ~1220 px.
   const wideActions = reorder && !!context.previewBase && item.status !== "ARCHIVED";
   const imageBase = `${context.apiBase}/vehicles/${item.id}/images`;
@@ -405,15 +408,14 @@ function VehicleRow({ item, index, first, last, context, reorder, compact, savin
         </div>
       </td>
       <td className={styles.cellCategory} role="cell">{item.category?.name ?? "Bez kategorii"}</td>
-      {/* Status is text plus a mark: a filled dot for published, a ring otherwise (ADM-05). */}
-      <td className={styles.cellPublication} role="cell"><span className={styles.statusText}>
-        <span className={styles.statusMark} data-filled={item.status === "PUBLISHED" || undefined} aria-hidden="true" />{statusLabels[item.status]}</span></td>
+      <td className={styles.cellPublication} role="cell"><span className={`${styles.badge} ${publication.tone}`}>
+        <publication.Icon aria-hidden="true" size={16} />{statusLabels[item.status]}</span></td>
       <td className={styles.cellToday} role="cell">
         {item.status === "PUBLISHED"
           ? (item.availableToday
-            ? <span className={styles.todayText}><Check aria-hidden="true" size={20} />Dostępny<span className={styles.visuallyHidden}> dziś</span></span>
-            : <span className={styles.todayText}>— Niedostępny<span className={styles.visuallyHidden}> dziś</span></span>)
-          : <span className={styles.todayText}>{item.status === "ARCHIVED" ? "—" : "— Niepubliczny"}</span>}
+            ? <span className={styles.badge}><Check aria-hidden="true" size={16} />Dostępny dziś</span>
+            : <span className={`${styles.badge} ${styles.badgeUnavailable}`}><CircleSlash aria-hidden="true" size={16} />Niedostępny dziś</span>)
+          : <span className={styles.muted}>{item.status === "ARCHIVED" ? "—" : "— Niepubliczny"}</span>}
       </td>
       <td className={styles.cellChanged} role="cell">
         <span className={styles.tableOnly}>{changed.long}</span><span className={styles.cardOnly}>Zmieniono: {changed.short}</span>

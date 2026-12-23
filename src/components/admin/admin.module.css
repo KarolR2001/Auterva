@@ -56,16 +56,19 @@ select.pill { appearance: none; padding-right: var(--space-10);
 .select { min-height: var(--button-height-md); padding: 0 var(--space-3); font: inherit; color: var(--text-primary); background: var(--surface-default);
   border: var(--border-width-hairline) solid var(--border-default); border-radius: var(--radius-md); }
 .notice { margin-bottom: var(--space-3); }
-.count { margin: 0 0 var(--space-3); font-size: var(--font-size-14); color: var(--text-secondary); }
 .thumb { flex: 0 0 auto; width: 72px; height: 48px; border-radius: var(--radius-sm); overflow: hidden; background: var(--surface-subtle); }
 .thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .noPhoto { display: flex; align-items: center; justify-content: center; height: 100%; padding: var(--space-1); font-size: var(--font-size-12); text-align: center; color: var(--text-secondary); }
 .rowTitle { margin: 0; font-size: var(--font-size-14); line-height: var(--line-height-20); font-weight: var(--font-weight-semibold); overflow-wrap: anywhere; }
 .rowTitle a { color: inherit; }
 .meta { margin: var(--space-1) 0 0; font-size: var(--font-size-14); color: var(--text-secondary); }
-.badge { display: inline-flex; align-items: center; gap: var(--space-1); padding: var(--space-1) var(--space-2); font-size: var(--font-size-14); font-weight: var(--font-weight-semibold);
-  border: var(--border-width-hairline) solid var(--status-success-border); background: var(--status-success-surface); border-radius: var(--radius-md); }
-.badgeOff { border-style: dashed; border-color: var(--status-unavailable-border); background: var(--status-unavailable-surface); }
+/* StatusBadge (DS-FBK-003): 32 px pill as wide as its text, icon and word together. */
+.badge { display: inline-flex; flex: 0 0 auto; align-items: center; gap: var(--space-2); min-height: 32px; box-sizing: border-box; padding: 0 var(--space-3); font-size: var(--font-size-12); line-height: var(--line-height-16); font-weight: var(--font-weight-semibold); white-space: nowrap;
+  color: var(--status-success-text); background: var(--status-success-surface); border: var(--border-width-hairline) solid var(--status-success-border); border-radius: var(--radius-full); }
+.badge svg { flex: 0 0 auto; }
+.badgeUnavailable { color: var(--status-unavailable-text); background: var(--status-unavailable-surface); border-color: var(--status-unavailable-border); }
+.badgeDraft { color: var(--status-draft-text); background: transparent; border-color: var(--status-draft-border); }
+.badgeArchived { color: var(--status-archived-text); background: var(--status-archived-surface); border-color: var(--status-archived-border); }
 .iconButton { display: inline-flex; align-items: center; justify-content: center; width: var(--touch-target-mobile); height: var(--touch-target-mobile); padding: 0;
   background: var(--surface-default); color: var(--text-primary); border: var(--border-width-hairline) solid var(--border-default); border-radius: var(--radius-md); cursor: pointer; }
 .iconButton:hover:not(:disabled), .menuItem:hover { background: var(--action-secondary-hover); }
@@ -75,7 +78,6 @@ select.pill { appearance: none; padding-right: var(--space-10);
   background: var(--surface-default); border: var(--border-width-hairline) solid var(--border-default); border-radius: var(--radius-md); box-shadow: var(--shadow-lg); }
 .menuItem { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: var(--touch-target-mobile); padding: 0 var(--space-3); font: inherit; color: var(--text-primary);
   background: transparent; border: 0; border-radius: var(--radius-sm); cursor: pointer; text-align: left; }
-.pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-4); }
 .empty { padding: var(--space-8) var(--space-4); text-align: center; border: var(--border-width-hairline) dashed var(--border-default); border-radius: var(--radius-lg); }
 .softEmpty { display: flex; align-items: center; gap: var(--space-2); }
 .skeleton { display: grid; gap: var(--space-3); }
@@ -119,7 +121,6 @@ select.pill { appearance: none; padding-right: var(--space-10);
 .blockText a:hover { text-decoration: underline; }
 .blockText strong { font-size: var(--font-size-18); line-height: var(--line-height-24); font-weight: var(--font-weight-semibold); }
 .blockDates { font-size: var(--font-size-14); line-height: var(--line-height-20); color: var(--text-secondary); }
-.badgeQuiet { display: inline-flex; flex: 0 0 auto; align-items: center; gap: var(--space-2); font-size: var(--font-size-12); font-weight: var(--font-weight-medium); }
 .qualityCard .h2 { margin: 0 0 var(--space-3); }
 .qualityHead { display: flex; align-items: center; gap: var(--space-2) var(--space-3); }
 .qualityTitle { flex: 1 1 auto; min-width: 0; }
@@ -153,8 +154,8 @@ select.pill { appearance: none; padding-right: var(--space-10);
   .dateDay, .dateMonth { font-size: var(--font-size-12); line-height: var(--line-height-16); font-weight: var(--font-weight-medium); }
   .blockText { gap: 0; }
   .blockDates { font-size: var(--font-size-12); line-height: var(--line-height-16); }
-  .badgeQuiet { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-  /* Collapsed data-quality card (ADM-04 M): icon, title, "N elementy wymagają uwagi" and "Otwórz →"; the details live on the list. */
+  .blockBadge { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  /* Collapsed data-quality card (ADM-04 M): icon, title, "N elementy wymagają uwagi" and "Otwórz"; the details live on the list. */
   .qualityCard[data-warnings] .qualityIcon { display: block; flex: 0 0 auto; }
   .qualityCard[data-warnings] .qualitySummary { display: block; }
   .qualityCard[data-warnings] .qualityOpen { display: inline-flex; }
@@ -163,7 +164,7 @@ select.pill { appearance: none; padding-right: var(--space-10);
 }
 .visuallyHidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
-/* ADM-05 D: the table sits in a bordered card; 12 px uppercase headers, 76 px rows, statuses and actions as text. */
+/* ADM-05 D: the table sits in a bordered card; 12 px uppercase headers, 76 px rows, statuses as badges, actions as text. */
 .tableCard { padding: var(--space-5); border: var(--border-width-hairline) solid var(--border-default); border-radius: var(--radius-lg); background: var(--surface-default); }
 .table { width: 100%; border-collapse: collapse; background: var(--surface-default); }
 .table th, .table td { padding: var(--space-3) var(--space-2); text-align: left; vertical-align: middle; border-bottom: var(--border-width-hairline) solid var(--border-default); font-size: var(--font-size-14); line-height: var(--line-height-20); }
@@ -171,11 +172,8 @@ select.pill { appearance: none; padding-right: var(--space-10);
 .table td { height: 76px; box-sizing: border-box; }
 .cellVehicle { display: flex; align-items: center; gap: var(--space-4); min-width: 0; }
 .vehicleText { display: grid; gap: var(--space-1); min-width: 0; }
-.table .rowTitle { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.statusText, .todayText { display: flex; align-items: center; gap: var(--space-2); font-weight: var(--font-weight-semibold); white-space: nowrap; }
-.statusMark { flex: 0 0 auto; width: 6px; height: 6px; box-sizing: border-box; border: var(--border-width-hairline) solid currentColor; border-radius: var(--radius-full); }
-.statusMark[data-filled] { background: currentColor; }
-.todayText { font-weight: var(--font-weight-medium); }
+/* The badges leave the name about 130 px, so a longer name wraps instead of being cut. */
+.table .rowTitle { max-width: 240px; overflow-wrap: break-word; }
 .cellChanged { white-space: nowrap; }
 .cardOnly { display: none; }
 .cardCategory { color: var(--text-secondary); font-size: var(--font-size-14); line-height: var(--line-height-20); }
@@ -190,14 +188,10 @@ select.pill { appearance: none; padding-right: var(--space-10);
 .muted { color: var(--text-secondary); }
 .iconButton[aria-disabled="true"] { color: var(--text-disabled); cursor: not-allowed; }
 .rowTitle span:focus-visible, .h2:focus-visible { outline: var(--border-width-active) solid var(--focus-ring); outline-offset: var(--focus-offset); }
-/* Pager (ADM-05 D): "1–6 z 6 pojazdów" on the left, "← Poprzednia  1  Następna →" as text controls on the right. */
+/* Pager (ADM-05 D): "1–6 z 6 pojazdów" on the left, "Poprzednia  1  Następna" with secondary buttons on the right. */
 .pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-6); margin-top: var(--space-6); }
 .pagerRange { margin: 0; font-size: var(--font-size-14); line-height: var(--line-height-20); color: var(--text-secondary); }
-.pagerLinks { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-8); margin-left: auto; }
-.pagerLink { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--touch-target-mobile); padding: 0 var(--space-1); font: inherit; font-size: var(--font-size-14); font-weight: var(--font-weight-medium); color: var(--text-primary); background: transparent; border: 0; cursor: pointer; }
-.pagerLink:hover:not(:disabled) { text-decoration: underline; }
-.pagerLink:disabled { color: var(--text-disabled); cursor: not-allowed; }
-.pagerLink:focus-visible { outline: var(--border-width-active) solid var(--focus-ring); outline-offset: var(--focus-offset); }
+.pagerLinks { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); margin-left: auto; }
 .pagerCurrent { font-size: var(--font-size-14); font-weight: var(--font-weight-semibold); }
 /* Cards (ADM-05 M, also on a narrow desktop): photo 112 x 84 with name and category, then publication | today, then
    "Zmieniono: …" | actions; the order arrows (when available) get the last row. */
@@ -212,7 +206,7 @@ select.pill { appearance: none; padding-right: var(--space-10);
   .table td:first-child { grid-column: 1 / -1; }
   .cellVehicle { align-items: flex-start; }
   .row .thumb { width: 112px; height: 84px; }
-  .table .rowTitle { max-width: none; font-size: var(--font-size-18); line-height: var(--line-height-24); white-space: normal; }
+  .table .rowTitle { max-width: none; font-size: var(--font-size-18); line-height: var(--line-height-24); }
   .vehicleText { gap: var(--space-2); padding-top: var(--space-1); }
   .table .cellCategory, .tableOnly { display: none; }
   .cardOnly { display: inline; }
@@ -222,8 +216,10 @@ select.pill { appearance: none; padding-right: var(--space-10);
   .cellActions .actions { justify-content: flex-end; }
   .cellActions .actionsCompact { flex-direction: row; }
 }
-/* Below ~340 px the actions get their own row so "Zmieniono: 3 dni temu" never runs into them; at 390 px (358 px card) they share it (ADM-05 M). */
-@container (max-width: 339px) { .table td.cellChanged, .table td.cellActions { grid-column: 1 / -1; } .table td.cellActions { justify-self: start; } }
+/* 375 px: "Niedostępny dziś" is wider than half of the card, so the badge keeps to the right edge like the actions under it. */
+@container (max-width: 355px) { .table td.cellToday { justify-self: end; } }
+/* Below ~340 px every badge, the date and the actions get their own row so nothing runs into its neighbour; at 390 px (358 px card) they share rows (ADM-05 M). */
+@container (max-width: 339px) { .table td.cellPublication, .table td.cellToday, .table td.cellChanged, .table td.cellActions { grid-column: 1 / -1; } .table td.cellToday, .table td.cellActions { justify-self: start; } }
 @container (min-width: 1080px) { .actions:not(.actionsWide) { flex-wrap: nowrap; white-space: nowrap; } }
 /* #298: .actionsWide (full set: arrows, Edytuj, Podgląd, Kalendarz, Więcej) never fits one line in the ~1120 px container, so it keeps wrapping; the former >=1240 px nowrap rule could never apply. */
 @container (min-width: 1040px) { .row:hover { background: var(--surface-subtle); } }
