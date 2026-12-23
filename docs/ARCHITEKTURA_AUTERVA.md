@@ -18,7 +18,7 @@ Dokument wymagań: [WYMAGANIA_AUTERVA.md](WYMAGANIA_AUTERVA.md). Dokładne nazwy
 
 | Obszar | Stan scaffoldingu | Docelowy moduł MVP / granica próby |
 |---|---|---|
-| Runtime | Node 24.20.0, pnpm 12.6.0 przypięte | CI i produkcja mają używać zgodnych wersji |
+| Runtime | Node 24.20.0, pnpm 12.10.1 przypięte | CI i produkcja mają używać zgodnych wersji |
 | Framework | Next.js 16.4.6, App Router, Webpack | Strony/API wszystkich obszarów pozostają do budowy |
 | React | React/React DOM 19.3.1 | Komponenty produktu powstają osobno |
 | TypeScript | 5.9.3, zgodny z peer `typescript-eslint` | Historyczny kandydat 7.x odrzucony dla tej macierzy |
@@ -27,7 +27,7 @@ Dokument wymagań: [WYMAGANIA_AUTERVA.md](WYMAGANIA_AUTERVA.md). Dokładne nazwy
 | Formularze | RHF 7.90.0 i Zod 4.6.7 przypięte | Produktowe formularze i walidacja serwerowa osobno |
 | Baza | Lokalna fixture PostgreSQL 18, minimalny schemat i migracje | Zarządzana baza z backup/PITR przed użyciem przez klientów |
 | ORM | Prisma 7.10.1, adapter-pg, `pg`, ESM sprawdzone | Rozbudowa modelu i kontrolowane migracje per moduł |
-| Auth | Better Auth 1.7.12 z PostgreSQL i próbą MFA | Produkcyjne role, zaproszenia, bootstrap i polityki dostępu osobno |
+| Auth | Better Auth 1.7.16 z PostgreSQL i próbą MFA | Produkcyjne role, zaproszenia, bootstrap i polityki dostępu osobno |
 | Media | Brak produkcyjnych zasobów i storage | Prywatny storage zgodny z S3, walidacja, warianty obrazów, kontrolowany odczyt |
 | PWA | Serwist 9.5.13 w buildzie Webpack, scope `/admin/` | Rzeczywiste formularze, offline i urządzenia osobno |
 | Czat | Minimalny serwer `ws`, test reconnect/MFA/A-B | Pełny czat, typing/read i autoryzacja produktu osobno |
