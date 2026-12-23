@@ -2336,7 +2336,7 @@
     },
     {
       "issue": 47,
-      "scope": "Pełne zarządzanie firmą przez superadmina pod kartą firmy i chroniony podgląd (ADM-08, FLOW-MVP-11, PLT-03): trasy /firmy/{id}/pojazdy (lista #34), pojazdy/nowy i pojazdy/{id} (formularz #35 ze zdjęciami #36), pojazdy/{id}/kalendarz (#39) na wspólnych komponentach przez PanelContext platformy i zagnieżdżone API firmy; wejścia „Zarządzaj flotą” i „Podgląd strony (chroniony)” z karty firmy, linki „Podgląd” w liście i formularzu tylko w kontekście platformy; /firmy/{id}/podglad (strona główna oferty) i podglad/pojazdy/{id} renderowane po stronie serwera z modułu preview #46 po bramce platformy (host, rola, MFA, firma z URL), z baner „to nie jest publiczny adres”, informacją o wyłączonej stronie publicznej (okres/archiwum), noindex (meta i X-Robots-Tag), bez linków na adres publiczny i bez SEO, opis jako tekst. Superadmin działa jako własny aktor (audyt), w archiwum D-23 nadal zarządza flotą (komunikat o archiwizacji), firma B nie dostaje danych A, anonim bez danych. Poprawka platformContext (trasy /firmy/{id}). Bez zmian backendu; podgląd po stronie admina firmy (ADM-08 w panelu firmy) poza zakresem. Porównanie z Penpotem odroczone (#263).",
+      "scope": "Pełne zarządzanie firmą przez superadmina pod kartą firmy i chroniony podgląd (ADM-08, FLOW-MVP-11, PLT-03): trasy /firmy/{id}/pojazdy (lista #34), pojazdy/nowy i pojazdy/{id} (formularz #35 ze zdjęciami #36), pojazdy/{id}/kalendarz (#39) na wspólnych komponentach przez PanelContext platformy i zagnieżdżone API firmy; wejścia „Zarządzaj firmą” i „Podgląd strony (chroniony)” z karty firmy, linki „Podgląd” w liście i formularzu tylko w kontekście platformy; /firmy/{id}/podglad (strona główna oferty) i podglad/pojazdy/{id} renderowane po stronie serwera z modułu preview #46 po bramce platformy (host, rola, MFA, firma z URL), z baner „to nie jest publiczny adres”, informacją o wyłączonej stronie publicznej (okres/archiwum), noindex (meta i X-Robots-Tag), bez linków na adres publiczny i bez SEO, opis jako tekst. Superadmin działa jako własny aktor (audyt), w archiwum D-23 nadal zarządza flotą (komunikat o archiwizacji), firma B nie dostaje danych A, anonim bez danych. Poprawka platformContext (trasy /firmy/{id}). Bez zmian backendu; podgląd po stronie admina firmy (ADM-08 w panelu firmy) poza zakresem. Porównanie z Penpotem odroczone (#263).",
       "relatedRequirementIds": ["C-F016", "C-F017", "C-F018", "C-F058", "C-F099", "C-F104", "DS-N22"],
       "referenceScreenIds": ["ADM-08", "PLT-03", "FLOW-MVP-11"],
       "codePaths": [
@@ -8766,7 +8766,7 @@
         "FR-ADM-046"
       ],
       "originalPriority": "UNSPECIFIED",
-      "variantsSpec": "carousel, mosaic",
+      "variantsSpec": "carousel, large photo + thumbnails (D-68)",
       "statesSpec": "1 image, many images, loading",
       "penpot": {
         "pageId": "a4abf4c9-2e1f-80fd-8008-afc9717972ba",
@@ -8785,7 +8785,7 @@
       ],
       "viewports": {
         "mobile": "carousel swipe",
-        "desktop": "mosaic + thumbnails"
+        "desktop": "large photo + thumbnails"
       },
       "contractRef": "design/handoff/components.md#ds-med-002--vehiclegallery"
     },

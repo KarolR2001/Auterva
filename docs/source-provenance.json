@@ -25,14 +25,14 @@
       "path": "docs/design/SPEC.md",
       "role": "current-design-contract",
       "originalSha256": "57f6591f985e33c7ea225f84b9fa2ac298ff852c2843fb1c54994991608b2027",
-      "sha256": "4570aee2b580a5ce8e8fc2693020bfaf7fb76af33c677f8bf96339300e674133",
+      "sha256": "2b73ccbd4aebb0a1b1d85dddf6bc8085cf3dab0a7f56bce2a514279232ab04d5",
       "transformation": "Dodano nadrzędny kontrakt 3.1 i DEC-013–020, aktualne strony Penpota, obowiązkowe MFA, granice ustawień i status prototypów; zachowano fundamenty/komponenty i przeniesiono reguły motion/copy bez historycznych wyników QA. Doprecyzowano nawigację panelu firmy w #94 i platformy w #102, a w #107 menu akcji pojazdu ADM-05 (publikacja tylko w formularzu). Od 10.11.2026 (D-44): PUB-03 bez pól Od/Do i stanu „Minął”, termin wybierany tylko w kalendarzu. 27–29.11.2026: tabela komponentów dostępności i §11.4 (szybka blokada) według aplikacji, oznaczone komponenty usunięte z Penpota decyzją właściciela. 23.12.2026: ADM-09, ADM-10, OVR-06–08 i OVR-20 uzgodnione z tymi tabelami i decyzjami."
     }
   ],
   "derivedDocuments": [
     {
       "path": "docs/WYMAGANIA_AUTERVA.md",
-      "sha256": "2eaff43a0dee8f43b0534f0350378cda59533e8d12d045380bc6697a977b6934"
+      "sha256": "5ece4118c41145e4b0fa078ac82064d5de835026c0fc39109e490d06adaa16df"
     },
     {
       "path": "docs/ARCHITEKTURA_AUTERVA.md",

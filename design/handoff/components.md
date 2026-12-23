@@ -4168,7 +4168,7 @@ type PublicMobileDrawerProps = {
 ```
 
 - To komponent wyłącznie mobilny. Referencyjny root ma 390×844 px, działa od 320 do 430 px i utrzymuje inset poziomy 16 px. Desktop jest N/A — nie należy tworzyć desktopowego hamburgera ani pustego wariantu.
-- `BrandLogo` compact prowadzi do `/`. Menu zawiera `Pojazdy`, `Dostępność`, `O nas` i `Kontakt`; aktywna trasa jest propem runtime, nie osią wariantów.
+- `BrandLogo` compact prowadzi do `/`. Menu zawiera „Strona główna”, „Pojazdy”, „Kontakt” i „Polityka prywatności”, bez „Dostępność” i „O nas” (rejestr makiet, sekcja 4); aktywna trasa jest propem runtime, nie osią wariantów.
 - Sekcja „Szybki kontakt” renderuje tylko skonfigurowane kanały. Brak telefonu, WhatsAppa lub e-maila usuwa odpowiedni wiersz, zamiast pozostawiać pustą lub nieaktywną akcję. Akcja kontaktowa nie rezerwuje ani nie blokuje terminu.
 - Root ma `role="dialog"`, `aria-modal="true"` i nazwę „Menu główne”. Po otwarciu fokus trafia na przycisk „Zamknij”, Tab pozostaje wewnątrz, Escape zamyka menu, a po zamknięciu fokus wraca do hamburgera. Treść pod spodem jest `inert`, a scroll dokumentu zablokowany.
 - Przycisk „Zamknij”, linki i skróty kontaktowe mają co najmniej 48 px wysokości. `aria-current="page"` dotyczy wyłącznie aktywnego linku.
@@ -5160,7 +5160,7 @@ type ResponsiveImageProps = {
 Kontrakt: projekt galerii M/D. Swipe, klawiatura, lazy loading i otwarcie `OVR-05` pozostają zachowaniem runtime.
 
 - Variant Set `efe3ac9b-6991-807f-8008-cf25429e27fc`; głowa biblioteczna: `dc32726c-e29a-8032-8008-b6eb96d42090`.
-- Dokładna macierz to `viewport=mobile|desktop × state=many|one|loading`. Układ wynika z viewportu: mobile jest karuzelą, desktop mozaiką. Nie ma redundantnej osi `layout=carousel|mosaic`.
+- Dokładna macierz to `viewport=mobile|desktop × state=many|one|loading`. Układ wynika z viewportu: mobile jest karuzelą, desktop pokazuje jedno duże zdjęcie z licznikiem, strzałkami i rzędem miniatur (D-68; komponent w Penpocie ma jeszcze mozaikę, #482).
 - Mobile/many składa rzeczywiste `ResponsiveImage`, trzy `GalleryThumbnail`, licznik `2 / 4` i trzy cele 44 px: poprzednie, pełny ekran, następne. Swipe ma te przyciski jako równoważny fallback.
 - Desktop/many składa `ResponsiveImage`, cztery `GalleryThumbnail` oraz istniejący wspólny `Button` „Zobacz wszystkie zdjęcia”.
 - One-image nie renderuje nieaktywnych strzałek. Loading zachowuje geometrię galerii i ma jawny status tekstowy.
