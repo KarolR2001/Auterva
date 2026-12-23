@@ -115,10 +115,12 @@ export function DateRangeField({ from, to, required, today, action }:
     window.addEventListener("mousedown", onPress, true);
     window.addEventListener("mouseup", onRelease, true);
     window.addEventListener("dragend", onRelease, true); // sent instead of `mouseup` when the press starts dragging a link or an image
+    window.addEventListener("keydown", onRelease, true); // the browser may never report the release; leaving with a key is not a press
     return () => {
       window.removeEventListener("mousedown", onPress, true);
       window.removeEventListener("mouseup", onRelease, true);
       window.removeEventListener("dragend", onRelease, true);
+      window.removeEventListener("keydown", onRelease, true);
     };
   }, []);
   const onBlur = () => {

@@ -189,4 +189,23 @@ for (const width of [390, 1440]) {
     }
     await page.context().close();
   });
+
+  // The browser may never report the release (a native menu can take it), so the next key has to end the press.
+  for (const { where, target } of [
+    { where: "in the field", target: (page: Page) => page.getByRole("textbox", { name: width < 768 ? "Termin od — do" : "Od", exact: true }) },
+    { where: "elsewhere", target: (page: Page) => page.getByText("Terminem jest zakres od 1 do 365 dni.") },
+  ]) {
+    test(`catalogue at ${width} px: Tab after a press ${where} without a release still shows the message`, async ({ browser }) => {
+      const page = await open(browser, width, "/pojazdy/", true);
+      const error = page.locator("#filter-range-error");
+      await press(page.locator("summary").filter({ hasText: /^Wybierz termin$/ }));
+      await page.getByRole("textbox", { name: width < 768 ? "Termin od — do" : "Od", exact: true }).fill("01.01.2090");
+      await target(page).hover();
+      await page.mouse.down();
+      await expect(error).toHaveCount(0);
+      await page.keyboard.press("Tab");
+      await expect(error).toBeVisible();
+      await page.context().close();
+    });
+  }
 }
