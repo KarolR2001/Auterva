@@ -66,7 +66,7 @@ test("company fleet by the superadmin: card -> fleet -> form -> photos -> calend
 
     // Card -> fleet of THIS company only.
     await page.goto(`${origin}/firmy/${orgA}/`);
-    await page.getByRole("link", { name: "Zarządzaj flotą" }).click();
+    await page.getByRole("link", { name: "Zarządzaj firmą" }).click();
     await expect(page).toHaveURL(new RegExp(`/firmy/${orgA}/pojazdy/?$`));
     await expect(page.getByText("Auto Alfa").first()).toBeVisible();
     await expect(page.getByText("Auto Beta")).toHaveCount(0);

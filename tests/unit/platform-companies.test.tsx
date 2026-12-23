@@ -361,7 +361,7 @@ describe("archiwizacja, restore i odblokowanie w karcie (#49)", () => {
       expect(screen.getByRole("region", { name: "Trwałe usunięcie danych" })).toHaveTextContent("Trwa trwałe usunięcie danych");
       expect(screen.queryByRole("button", { name: "Przywróć firmę" })).toBeNull();
       expect(screen.queryByRole("button", { name: "Odblokuj stronę publiczną" })).toBeNull();
-      expect(screen.queryByRole("link", { name: "Zarządzaj flotą" })).toBeNull();
+      expect(screen.queryByRole("link", { name: "Zarządzaj firmą" })).toBeNull();
       expect(screen.getByText(/Przywrócenie firmy nie jest możliwe/)).toBeInTheDocument();
     });
 
@@ -376,7 +376,7 @@ describe("archiwizacja, restore i odblokowanie w karcie (#49)", () => {
       expect(screen.getByRole("region", { name: "Trwałe usunięcie danych" })).toHaveTextContent("30.11.2026");
       expect(document.body.textContent).not.toMatch(/purged-|admin@alfa|Alfa Campers/);
       expect(screen.queryByRole("button", { name: /Przywróć|Archiwizuj|Odblokuj|Wyślij|Zapisz/ })).toBeNull();
-      expect(screen.queryByRole("link", { name: /Napisz do firmy|Zarządzaj flotą/ })).toBeNull();
+      expect(screen.queryByRole("link", { name: /Napisz do firmy|Zarządzaj firmą/ })).toBeNull();
       expect(screen.getByRole("link", { name: "Wróć do firm" })).toBeInTheDocument();
     });
 

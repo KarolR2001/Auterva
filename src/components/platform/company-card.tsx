@@ -191,7 +191,7 @@ export function CompanyCard({ initial, justSaved }: { initial: CompanyCardDto; j
             <Link className={styles.openLink} href={`/wiadomosci/?firma=${encodeURIComponent(company.organizationId)}`} prefetch={false}>
               {company.conversationId ? "Wiadomości" : "Napisz do firmy"}</Link>
           )}
-          <Link className={`${styles.linkButton} ${styles.headerPrimary}`} href={`/firmy/${encodeURIComponent(company.organizationId)}/pojazdy/`} prefetch={false}>Zarządzaj flotą</Link>
+          <Link className={`${styles.linkButton} ${styles.headerPrimary}`} href={`/firmy/${encodeURIComponent(company.organizationId)}/pojazdy/`} prefetch={false}>Zarządzaj firmą</Link>
         </>}
       />
       <div ref={status} tabIndex={-1} className={styles.summary}>

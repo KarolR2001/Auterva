@@ -83,7 +83,7 @@ test("platform: planned, running and finished purge states on the list and the c
       const region = page.getByRole("region", { name: "Trwałe usunięcie danych" });
       await expect(region).toContainText("Trwa trwałe usunięcie danych");
       await expect(page.getByRole("button", { name: /Przywróć firmę|Odblokuj/ })).toHaveCount(0);
-      await expect(page.getByRole("link", { name: "Zarządzaj flotą" })).toHaveCount(0);
+      await expect(page.getByRole("link", { name: "Zarządzaj firmą" })).toHaveCount(0);
       // #465: no links or sentences that suggest editing or restoring, and the notice icon keeps its 20 px.
       await expect(page.getByRole("link", { name: /Kalendarz floty|Ustawienia firmy|Edytuj logo i materiały publiczne|Dziennik zmian/ })).toHaveCount(0);
       await expect(page.locator("main")).not.toContainText(/Najpierw ją przywróć|nadal edytujesz dane firmy/);
