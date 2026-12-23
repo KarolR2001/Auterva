@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { request as httpRequest } from "node:http";
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { createPrismaClient } from "../../src/lib/prisma";
 import { availabilityToday, sqlDate } from "../../src/modules/availability/dates";
@@ -63,7 +64,7 @@ test("vehicle detail: gallery by mouse and keyboard, availability result, calend
     await expect(page.getByRole("heading", { level: 1, name: "Alfa Atlas" })).toBeVisible();
     await expect(page.getByText("od 229 zł / doba")).toBeVisible();
     await expect(page.getByText("Zdjęcie 1 z 3", { exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: /Pokaż zdjęcie/ })).toHaveCount(3);
+    await expect(page.getByRole("button", { name: /^(Pokaż|Wybrane:) zdjęcie \d z 3$/ })).toHaveCount(3);
     expect(new Set(largeRequests).size).toBeLessThanOrEqual(1);
     await page.getByRole("button", { name: "Następne zdjęcie" }).click();
     await expect(page.getByRole("img", { name: "Wnętrze z kuchnią" })).toBeVisible();
@@ -71,9 +72,14 @@ test("vehicle detail: gallery by mouse and keyboard, availability result, calend
     await page.keyboard.press("ArrowRight");
     await expect(page.getByRole("img", { name: "Alfa Atlas, zdjęcie 3" })).toBeVisible();
     await page.getByRole("button", { name: "Pokaż zdjęcie 1 z 3" }).click();
-    await expect(page.getByRole("button", { name: "Pokaż zdjęcie 1 z 3" })).toHaveAttribute("aria-current", "true");
+    const selected = page.getByRole("button", { name: "Wybrane: zdjęcie 1 z 3" });
+    await expect(selected).toHaveAttribute("aria-current", "true");
     // #319: the selected thumbnail is labelled in text; the "see all" button opens the full-screen view.
-    await expect(page.getByRole("button", { name: "Pokaż zdjęcie 1 z 3" }).getByText("Wybrane")).toBeVisible();
+    await expect(selected.getByText("Wybrane")).toBeVisible();
+    // #489: the name of every gallery control contains its visible text (axe keeps this rule off by default).
+    const names = await new AxeBuilder({ page }).include('section[aria-roledescription="galeria"]').withRules(["label-content-name-mismatch"]).analyze();
+    expect(names.violations.flatMap((violation) => violation.nodes.map((node) => node.html))).toEqual([]);
+    expect(names.passes.map((rule) => rule.id)).toEqual(["label-content-name-mismatch"]);
     const opener = page.getByRole("button", { name: "Zobacz wszystkie zdjęcia" });
     await opener.click();
     const lightbox = page.getByRole("dialog", { name: /Galeria: Alfa Atlas/ });

@@ -77,7 +77,7 @@ export function VehicleGallery({ images, name }: { images: GalleryImage[]; name:
         <ul className={styles.thumbs} aria-label="Miniatury zdjęć">
           {images.map((image, position) => (
             <li key={image.id}>
-              <button type="button" className={styles.thumb} aria-label={`Pokaż zdjęcie ${position + 1} z ${count}`} aria-current={position === index ? "true" : undefined}
+              <button type="button" className={styles.thumb} aria-label={`${position === index ? "Wybrane: zdjęcie" : "Pokaż zdjęcie"} ${position + 1} z ${count}`} aria-current={position === index ? "true" : undefined}
                 data-selected={position === index ? "true" : undefined} onClick={() => setIndex(position)}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- public media variants are served by our own API route */}
                 <img src={image.urls.thumb} alt="" width={104} height={69} loading="lazy" className={styles.thumbImage} />

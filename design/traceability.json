@@ -594,6 +594,16 @@
       "testPaths": ["tests/e2e/public-focus-return.spec.ts"]
     },
     {
+      "issue": 489,
+      "scope": "Zdjęcia pojazdu w formularzu (ADM-07): przyciski wiersza zdjęcia i kolejki wysyłania mają poniżej 768 px co najmniej 44 px wysokości, od 768 px bez zmian (40 px). Galeria pojazdu (PUB-03): dostępna nazwa wybranej miniatury zaczyna się od widocznego tekstu „Wybrane”, wygląd bez zmian. Komponenty DS-MED-005 i DS-MED-006 w Penpocie do poprawy po scaleniu (design/REJESTR_MAKIET.md).",
+      "referenceScreenIds": ["ADM-07", "PUB-03"],
+      "codePaths": [
+        "src/components/admin/vehicle-photos.module.css",
+        "src/components/public/vehicle-gallery.tsx"
+      ],
+      "testPaths": ["tests/e2e/vehicle-photos.spec.ts", "tests/e2e/public-vehicle.spec.ts", "tests/unit/vehicle-gallery.test.tsx"]
+    },
+    {
       "issue": 493,
       "scope": "Lista pojazdów (PUB-02), bez zmiany wyglądu: otwarcie panelu „Wybierz termin”, „Filtry” lub „Sortuj” zamyka poprzedni w tej samej chwili, także po odrzuconym polu i po linku „Zmień termin”.",
       "referenceScreenIds": ["PUB-02"],
