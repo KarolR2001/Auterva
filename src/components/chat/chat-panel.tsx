@@ -344,6 +344,16 @@ export function ChatPanel({ accountId, organizationId, conversationId: initialCo
     } else if (atBottom.current) element.scrollTop = element.scrollHeight;
   }, [messages, pending, phase]);
 
+  // The field grows with its text (also after a draft is read back or sent) and the list keeps its newest message in view.
+  useLayoutEffect(() => {
+    const field = composer.current;
+    if (field && !(typeof CSS !== "undefined" && CSS.supports?.("field-sizing", "content"))) {
+      field.style.height = "auto";
+      field.style.height = `${field.scrollHeight + field.offsetHeight - field.clientHeight}px`;
+    }
+    if (list.current && atBottom.current) list.current.scrollTop = list.current.scrollHeight;
+  }, [draft, phase]);
+
   function onScroll() {
     const element = list.current;
     if (!element) return;
@@ -578,7 +588,7 @@ export function ChatPanel({ accountId, organizationId, conversationId: initialCo
             : nearLimit ? `Zostało ${MAX_CODE_POINTS - [...draft].length} znaków.`
             : <>
               {`Szkic ${draftOwner ?? companyName} · odbiorca: ${peerLabel}`}
-              <span className={styles.srOnly}>, zapisany na tym urządzeniu. Ctrl/⌘ + Enter wysyła. Bez załączników.</span>
+              <span className={styles.hintMore}>, zapisany na tym urządzeniu. Ctrl/⌘ + Enter wysyła. Bez załączników.</span>
             </>}
         </p>
         <Button type="submit" className={styles.send} icon={<Send size={16} aria-hidden="true" />}

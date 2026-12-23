@@ -542,6 +542,7 @@
 
 /* Decorative initials of the superadmin avatar; the alternative text is empty (the button is named "Profil superadmina"). */
 .shellInitials::before {
+  content: "SA";
   content: "SA" / "";
 }
 

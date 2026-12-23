@@ -10,6 +10,7 @@ import { Alert } from "../ui/alert";
 import { PanelShell } from "./panel-shell";
 import { ExpiredNotice } from "./panel-states";
 import styles from "./panel.module.css";
+import stateStyles from "./panel-states.module.css";
 
 const REFRESH_MS = 60_000;
 
@@ -106,16 +107,18 @@ export function ServiceReminder() {
   // The expired notice follows the last good read; a failed refresh only drops the (period-bound) reminders.
   const expired = dto.expiredNotice ? <ExpiredNotice area="company" notice={dto.expiredNotice} /> : null;
   if (refresh === "failed") {
-    return <>{expired}<Alert tone="info" title="Nie udało się odświeżyć statusu usługi">Panel działa dalej. Przypomnienie pojawi się po kolejnym odczycie.</Alert></>;
+    return <div className={stateStyles.serviceNotice}>{expired}<Alert tone="info" title="Nie udało się odświeżyć statusu usługi">Panel działa dalej. Przypomnienie pojawi się po kolejnym odczycie.</Alert></div>;
   }
-  if (expired) return expired;
+  if (expired) return <div className={stateStyles.serviceNotice}>{expired}</div>;
   const reminder = dto.reminders.at(-1);
   if (!reminder) return null;
   return (
-    <Alert tone={reminder.offsetDays === 0 ? "warning" : "info"} title="Przypomnienie o okresie usługi">
-      {reminder.message}{" "}
-      <a className={styles.textLink} href="/admin/usluga">Zobacz status usługi</a>
-    </Alert>
+    <div className={stateStyles.serviceNotice}>
+      <Alert tone={reminder.offsetDays === 0 ? "warning" : "info"} title="Przypomnienie o okresie usługi">
+        {reminder.message}{" "}
+        <a className={styles.textLink} href="/admin/usluga">Zobacz status usługi</a>
+      </Alert>
+    </div>
   );
 }
 

@@ -60,10 +60,10 @@ export function validateCompanyForm(values: CompanyFormValues): FieldErrors {
   if (!v.adminEmail) errors.adminEmail = "Wpisz e-mail administratora.";
   else if (v.adminEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.adminEmail))
     errors.adminEmail = "Podaj poprawny adres e-mail.";
-  if (!v.slug) errors.slug = "Wpisz slug panelu.";
+  if (!v.slug) errors.slug = "Wpisz nazwę w adresie panelu.";
   else if (!slugPattern.test(v.slug) || v.slug.startsWith("xn--"))
     errors.slug = "Użyj 3–40 znaków: małych liter, cyfr i myślników, bez myślnika na brzegach.";
-  else if (reservedSlugs.has(v.slug)) errors.slug = "Ten slug jest zarezerwowany. Wpisz inny.";
+  else if (reservedSlugs.has(v.slug)) errors.slug = "Ta nazwa jest zarezerwowana. Wpisz inną.";
   if (!v.periodKind) errors.periodKind = "Wybierz rodzaj okresu.";
   else if (v.periodKind === "paid") {
     if (!v.paidThrough) errors.paidThrough = "Wskaż ostatni opłacony dzień.";

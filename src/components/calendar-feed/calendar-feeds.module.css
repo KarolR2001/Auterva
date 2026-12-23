@@ -5,7 +5,6 @@
   max-width: var(--content-admin-max);
   color: var(--text-primary);
 }
-.lead,
 .hint {
   margin: 0;
   color: var(--text-secondary);
@@ -245,10 +244,6 @@ form.card {
 @media (max-width: 767px) {
   .card {
     padding: var(--space-4);
-  }
-  .header h2 {
-    font-size: var(--font-size-28);
-    line-height: var(--line-height-32);
   }
   .createBar {
     justify-items: stretch;

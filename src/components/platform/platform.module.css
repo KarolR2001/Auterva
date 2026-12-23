@@ -123,7 +123,6 @@
 /* #27: lista firm, okres, archiwum */
 .page { display: grid; gap: var(--space-5); max-width: var(--content-admin-max); }
 .listContainer { container-type: inline-size; min-width: 0; }
-.opsLead { margin: 0; color: var(--text-secondary); line-height: var(--line-height-24); }
 .opsHint { margin: 0; color: var(--text-secondary); font-size: var(--font-size-14); line-height: var(--line-height-20); }
 .mono { font-size: var(--font-size-14); overflow-wrap: anywhere; }
 .kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
@@ -131,7 +130,6 @@
 .kpiLabel { color: var(--text-secondary); font-size: var(--font-size-14); }
 .kpiValue { font-size: var(--font-size-32); line-height: var(--line-height-40); color: var(--text-primary); }
 .toolbar { display: grid; gap: var(--space-3); }
-.searchLabel { font-weight: var(--font-weight-semibold); font-size: var(--font-size-14); }
 .checkRow { display: inline-flex; align-items: center; gap: var(--space-3); min-height: var(--touch-target-mobile); }
 .checkRow input { width: 20px; height: 20px; accent-color: var(--action-primary-default); }
 .sectionTitle { margin: 0; font-size: var(--font-size-20); line-height: var(--line-height-28); color: var(--text-primary); }
@@ -191,7 +189,6 @@
   .companyCard, .panelCard { padding: var(--card-padding-desktop); }
   .toolbar { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
   .listHeader { grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
-  .toolbar .searchLabel { grid-column: 1 / -1; }
 }
 
 .subTitle { margin: var(--space-2) 0 0; font-size: var(--font-size-16); line-height: var(--line-height-24); color: var(--text-primary); }
@@ -253,12 +250,11 @@
   .companyTable .openPrimary { border-color: var(--action-primary-default); background: var(--action-primary-default); color: var(--action-primary-content); font-weight: var(--font-weight-medium); }
 }
 
-/* PLT-03 M (#473): section titles in semibold; on phones the card's actions fill the width with the primary one first and
-   the sections get 24 px of inner padding. */
+/* PLT-03 M (#473): section titles in semibold; on phones the card's actions fill the width (in the order of the
+   markup, so the focus follows the view) and the sections get 24 px of inner padding. */
 .sectionTitle, .section h2, .subTitle { font-weight: var(--font-weight-semibold); }
 @media (max-width: 767px) {
   .cardHeader > div:last-child:not(:first-child) { display: grid; }
-  .headerPrimary { order: -1; }
   .cardHeader .openLink { width: auto; }
   .layout .panelCard, .layout .section { padding: var(--space-6); }
   .layout .actionsRow > button, .layout .actionsRow > .openLink, .layout .actions > button { width: 100%; }
