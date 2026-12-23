@@ -20,13 +20,13 @@
     },
     {
       "filesSha256": {
-        "SKILL.md": "6e4d057de4ab9a0c719b040dbb88860a9ab16442a221d749a80ca454e8dab0c7",
+        "SKILL.md": "97ba3c60d4696bc354a668573a58840d78c51142fc1d3bed07827c68f3f9b7a3",
         "references/design-system-workflows.md": "629ed8b1d9068c368041b32ae462a781eecfbcb68cfd81bccaa895dddf2354b1",
         "references/design-to-code-workflows.md": "64a977162c66798f66b0a9de94f1d36f500833981f6ab3d91c4cad61026659f8",
-        "references/penpot-api-patterns.md": "4c761a1721d02f02d8bf8ef6ef09c00c57320454b1d127d3435e1f89fd51173e",
+        "references/penpot-api-patterns.md": "2f378f3f509c6fb3e5d780f6dfb0ce661f13b67f140febb2ea845012bba25750",
         "references/prototyping-workflows.md": "bdfea653a51182a457289f8239f8415b0e2e2eb39caa0007f90b0e0fbf2f05f4"
       },
-      "name": "penpot-mcp",
+      "name": "maestro-dogn-mcp",
       "requestedRepository": "ar27111994/penpot-mcp",
       "resolvedCommit": null
     },

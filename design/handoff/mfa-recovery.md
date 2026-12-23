@@ -28,7 +28,7 @@ Makiety są statycznym kontraktem układu i nawigacji. Testy API, rzeczywiste zu
 
 ## Referencje ekranów
 
-Plik Penpota: `b564c72c-f31f-81ec-8008-af198a313438`. Strony scenariuszy: Mobile `fb4e1683-f05f-8095-8008-c755dff0027c`, Desktop `fb4e1683-f05f-8095-8008-c755dff4dae6`. Pary rzeczywistych ID są w `design/traceability.json` → `ACC-07.scenarioStateBoards`:
+Pliki Penpota (od 23.11.2026 scenariusze są w osobnych plikach): Scenariusze Mobile `e7ca6b81-c0d3-8029-8008-fd63c3e8ce4a`, strona `fb4e1683-f05f-8095-8008-c755dff0027c`; Scenariusze Desktop `3db45ae8-1dfd-81ce-8008-fd641392cefa`, strona `fb4e1683-f05f-8095-8008-c755dff4dae6`. Pary rzeczywistych ID są w `design/traceability.json` → `ACC-07.scenarioStateBoards`:
 
 - `recoveryCode`: 07D (wpisanie), 07D1 (niepoprawny lub użyty), 07D2 (sprawdzanie), 07D3 (limit);
 - `recoveryPassword`: 07E, po przyjęciu kodu i przed nowym TOTP;
@@ -51,6 +51,8 @@ Istniejący 07C pozostaje wyłącznie ręczną procedurą po utracie obu czynnik
 - FLOW-MVP-03/05 M/D jest historyczną kompozycją enrollmentu z QR i dawnym CTA obiecującym wejście prosto do panelu. Nie jest wzorcem implementacji #15 ani punktem wejścia do posiadanego kodu. Kanoniczny enrollment to FLOW-MVP-02/07 M/D z rzeczywistym przejściem do 07G. W `traceability.json` historyczny board jest jawnie niekanoniczny.
 
 Punkty odtworzenia przed zmianą istniejących boardów: mobilny 07 `89433e5c-4f5c-80ad-8008-d97b37d40aed`, desktopowy 07 `89433e5c-4f5c-80ad-8008-d9828ebb77b1`, mobilny 07B `89433e5c-4f5c-80ad-8008-d9850d4478d6`, desktopowy 07B `89433e5c-4f5c-80ad-8008-d9852ee48871`. Są ukrytymi kopiami właściwych boardów w tym samym pliku; ich odtworzenie nie wymaga cofnięcia całego pliku. Dodane stany M/D używają wyłącznie pięciu zatwierdzonych kolorów oraz Inter; finalne rendery 390/1440 px sprawdzono w Chromium z załadowanym fontem.
+
+Aktualizacja 7.12.2026 (decyzja właściciela): ukryte kopie odtworzeniowe #132 w Scenariuszach Mobile usunięte (8 plansz „Restore #132 …”, w tym mobilne 07 i 07B wymienione wyżej oraz M/07, M/07B, M/07C z sekcji poniżej). Identyfikatorów mobilnych w tym dokumencie nie da się już otworzyć; plansze kanoniczne bez zmian. 8.12.2026 tę samą decyzję zastosowano w Scenariuszach Desktop: usunięto 7 plansz „Restore #132 …” / „RESTORE #132 …” (w tym desktopowe 07 i 07B wymienione wyżej) wraz z 3 archiwalnymi przepływami; nic do nich nie prowadziło. Desktopowe identyfikatory tych kopii również nie są już dostępne.
 
 ## Odczyt live i korekty (Frontend, #132)
 

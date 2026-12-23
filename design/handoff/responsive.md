@@ -5,12 +5,12 @@ Reguły implementacji wynikają z [SPEC](../../docs/design/SPEC.md), [PRD 3.1](.
 ## Formularze i dialogi na wąskim ekranie
 
 - OVR-06/07 przy 320 px: gutter 16 px, kontrolki 48 px, ikony kalendarza 18×18 px, pełne daty oraz pola tekstowe jako alternatywa kalendarza. Referencja, notatka i pomoc zawijają się. Poniżej 360 px zamknięcie ma osobny górny wiersz; akcje układają się pionowo z odstępem 12 px: zapis, potem anulowanie/usunięcie. Niezmieniona edycja ma nieaktywny zapis.
-- OVR-08: karty konfliktów i powrót zajmują szerokość kontenera z paddingiem 24 px; cała karta otwiera właściwą blokadę. Tytuł, opis i sheet rosną z treścią. Przy krótkim viewportcie przewijanie musi pozwalać dotrzeć do ostatniej akcji.
+- OVR-08: konflikt jest ostrzeżeniem w formularzu blokady (od 27.11.2026) na szerokość treści; „Przejdź do istniejącego wpisu” i „Zmień daty” zawijają się pod tekstem. Formularz rośnie z treścią. Przy krótkim viewportcie przewijanie musi pozwalać dotrzeć do ostatniej akcji.
 - Archiwizacja/przywrócenie firmy: szerokość dialogu `min(100% - 32px, 640px)`, padding 24 px. Przy 320 px treść ma 240 px; akcje 240×48 px w pionie, odstęp 12 px, główna nad anulowaniem. Desktop dopuszcza akcje obok siebie. Dłuższy tekst zwiększa wysokość; mały viewport wymaga scrolla treści.
 - Dodanie firmy PLT-04: mobile jedna kolumna `viewport - 32px`, błędy i akcje na pełną szerokość. Podgląd po materiałach publicznych z odstępem 24 px, dolna nawigacja po formularzu z odstępem min. 32 px. Tablet używa reflow, a przy 1920 px shell jest wyśrodkowany i ma maks. 1600 px.
 - VehicleForm: mobile jedna kolumna, etykiety i upload płynne; desktop pola w powiązanych parach z nawigacją/statusami obok. Textarea ma min. 120 px i padding 12 px, rośnie wraz z treścią. Długą wartość jednoliniowego pola można przewijać podczas edycji; etykiety i błędy nie są przycinane.
 - Galeria w kompozycji VehicleForm ma jedną kolumnę M i dwie D; jest jawnym odstępstwem tej kompozycji od ogólnej galerii kafelków 2 kolumny M / 3–5 D. Zachować pełne akcje per zdjęcie, opisy i przyciski zmiany kolejności. Nie uogólniać układu formularza na cały DS.
-- QuickBlockFlow A-02 przy 320 px: nagłówek i akcje mają margines 24 px; akcje 272×48 px z odstępem 8 px. Formularz i podsumowanie mają margines 16 px. Krok dat przewija się pionowo przy małej wysokości; stopka pozostaje po treści, także przy klawiaturze.
+- (nieaktualne od 29.11.2026, kreator A-02 usunięty — SPEC 11.4) QuickBlockFlow A-02 przy 320 px: nagłówek i akcje mają margines 24 px; akcje 272×48 px z odstępem 8 px. Formularz i podsumowanie mają margines 16 px. Krok dat przewija się pionowo przy małej wysokości; stopka pozostaje po treści, także przy klawiaturze.
 
 ## Czat, platforma i podglądy
 
@@ -246,7 +246,7 @@ Katalog aliasu `1e066793-8858-8051-8008-cf32e1096c33` pokazuje realną listę ka
 - 768 px: komponent ma 680 px; od 1024 px maksymalnie 760 px;
 - embed na desktopie jest opcjonalny, a consent-required nie ładuje mapy; brak mapy nie zmienia układu ContactDataList.
 
-`DS-FRM-008 Combobox` zmienia warstwę, nie model wyboru:
+`DS-FRM-008 Combobox` (usunięty z Penpota 27.11.2026 — historyczne) zmienia warstwę, nie model wyboru:
 
 - 320–430 px: kontrolka wypełnia kolumnę, a otwarta lista jest modalnym sheetem / pełnym ekranem; cele opcji mają co najmniej 44 px;
 - od 768 px: lista jest popoverem zakotwiczonym w polu i ma maks. 400 px;
