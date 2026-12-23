@@ -189,6 +189,8 @@ test("vehicle calendar: add, one day, overlap from two cards, version conflict, 
     release();
     await expect(page.locator("table button[tabindex='0']")).not.toHaveAttribute("aria-label", before ?? "");
     await expect(focused).toHaveAttribute("tabindex", "0");
+    // The date itself moved, not only the state in the name ("stan nieznany" -> "wolny").
+    expect((await focused.getAttribute("aria-label"))?.split(",")[1]).not.toBe(before?.split(",")[1]);
     await page.unroute(/\/availability\/\?/);
 
     // Delete asks for confirmation; afterwards the public read is current at once.

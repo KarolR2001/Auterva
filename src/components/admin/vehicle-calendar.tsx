@@ -376,6 +376,7 @@ export function VehicleCalendar({ context = companyContext, vehicleId, today: in
 
   function moveFocus(date: string, delta: number) {
     const target = addDays(date, delta);
+    if (target === date) return;
     wantFocus.current = target; setFocusDate(target);
     if (monthOf(target) !== monthRef.current) void loadMonth(clampMonth(monthOf(target), today));
   }

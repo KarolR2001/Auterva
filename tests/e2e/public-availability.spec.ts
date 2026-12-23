@@ -180,7 +180,7 @@ test("availability calendar: a key pressed as the month data arrives still moves
     const focused = page.locator("#kalendarz table button:focus");
     const month = await page.locator("#calendar-title").textContent();
     await page.locator("#kalendarz table button[tabindex='0']").focus();
-    for (let step = 0; step < 5 && (await page.locator("#calendar-title").textContent()) === month; step += 1) await page.keyboard.press("ArrowDown");
+    for (let step = 0; step < 6 && (await page.locator("#calendar-title").textContent()) === month; step += 1) await page.keyboard.press("ArrowDown");
     // The next month is shown, its data is still on the way.
     await expect(page.locator("#calendar-title")).not.toHaveText(month ?? "");
     await expect(focused).toHaveAttribute("aria-label", /stan nieznany/);
