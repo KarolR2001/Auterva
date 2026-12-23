@@ -155,6 +155,20 @@ test("public home and catalog: empty offer, results, filters in the URL, Back, n
     await expect(page.getByLabel("Kategoria")).toBeVisible();
     await page.setViewportSize({ width: 1280, height: 800 });
 
+    // 4c. A wrong date in the collapsed panel is shown on submit instead of blocking the form in silence.
+    await page.goto(`${origin}/pojazdy/`);
+    await page.locator("summary").filter({ hasText: /^Wybierz termin$/ }).click();
+    await page.getByRole("textbox", { name: "Od", exact: true }).fill(shown(3));
+    await page.locator("summary").filter({ hasText: /^Filtry/ }).click();
+    await expect(page.getByRole("textbox", { name: "Do", exact: true })).toBeHidden();
+    await page.getByLabel("Kategoria").selectOption({ label: "Kombi rodzinne" });
+    await page.getByRole("button", { name: "Zastosuj" }).click();
+    await expect(page.getByRole("textbox", { name: "Do", exact: true })).toBeFocused();
+    await expect(page.getByText("Uzupełnij obie daty.")).toBeVisible();
+    await page.getByRole("textbox", { name: "Do", exact: true }).fill(shown(4));
+    await page.getByRole("button", { name: "Zastosuj" }).click();
+    await expect(page).toHaveURL(new RegExp(`/pojazdy/\\?from=${day(3)}&to=${day(4)}&category=${categories[1].code}$`));
+
     // 5. No results offers the three ways out and keeps the dates.
     await page.goto(`${origin}/pojazdy/?seats=7&transmission=Manualna&from=${day(3)}&to=${day(4)}`);
     await expect(page.getByRole("heading", { name: "Brak pojazdów dla tych filtrów" })).toBeVisible();

@@ -61,14 +61,11 @@ export default async function VehiclePage({ params, searchParams }: Props) {
   const others = candidates.map((item) => ({ slug: item.slug, name: item.name ?? "Pojazd" }));
   const othersComplete = Boolean(catalog?.ok && catalog.total <= catalog.items.length && catalog.nextCursor === null);
 
-  const specs = [vehicle.seats ? `${vehicle.seats} miejsc` : null, vehicle.doors ? `${vehicle.doors} drzwi` : null, vehicle.transmission,
-    vehicle.fuel, vehicle.drive, vehicle.category?.name, vehicle.year ? String(vehicle.year) : null, vehicle.color, vehicle.luggage ? `Bagaż: ${vehicle.luggage}` : null]
-    .filter((value): value is string => Boolean(value));
   const brand = { name: home.company.name, logo: home.company.logo };
   const backHref = catalogHref({ from: range.from, to: range.to });
   const hasPrice = vehicle.price !== null;
   const features = vehicle.features.filter((feature) => feature.code.trim());
-  // FLOW-MVP-04 M/13: one line under the title on a phone (the chips stay from 768 px) and the labelled parameters below the text.
+  // PUB-03 (FLOW-MVP-04/13): the key parameters in one line under the name and the labelled ones below the text, at every width.
   const meta = [vehicle.category?.name, vehicle.seats ? pluralSeats(vehicle.seats) : null, vehicle.transmission].filter((value): value is string => Boolean(value));
   const fuelDrive = [vehicle.fuel, vehicle.drive].filter(Boolean).join(" / ");
   const parameters = ([["Marka", vehicle.brand], ["Model", vehicle.model], ["Rok produkcji", vehicle.year ? String(vehicle.year) : null],
@@ -88,10 +85,9 @@ export default async function VehiclePage({ params, searchParams }: Props) {
               available: availability?.available ?? null, month, days: Object.fromEntries(calendar.days.map((day) => [day.date, day.available])) }}>
             <div className={styles.detailHead}>
               <h1 className={styles.pageTitle}>{vehicle.name ?? "Pojazd"}</h1>
-              <p className={styles.detailPrice}>{hasPrice ? formatPrice(vehicle.price) : "Cena na zapytanie"}</p>
-              {specs.length ? <ul className={`${styles.specs} ${styles.wideOnly}`} aria-label="Najważniejsze parametry">{specs.map((spec) => <li key={spec} className={styles.chip}>{spec}</li>)}</ul> : null}
-              {meta.length ? <p className={`${styles.detailMeta} ${styles.narrowOnly}`}>{meta.join(" · ")}</p> : null}
+              {meta.length ? <p className={styles.detailMeta}>{meta.join(" · ")}</p> : null}
               {vehicle.shortDescription?.trim() ? <p className={styles.lead} data-testid="short-description">{vehicle.shortDescription}</p> : null}
+              <p className={styles.detailPrice}>{hasPrice ? formatPrice(vehicle.price) : "Cena na zapytanie"}</p>
             </div>
           </AvailabilityPanel>
 
@@ -106,7 +102,7 @@ export default async function VehiclePage({ params, searchParams }: Props) {
               </>
             ) : null}
             {parameters.length ? (
-              <section className={`${styles.parameters} ${styles.narrowOnly}`} aria-labelledby="parameters-title">
+              <section className={styles.parameters} aria-labelledby="parameters-title">
                 <h2 id="parameters-title" className={styles.parametersTitle}>Parametry pojazdu</h2>
                 <dl className={styles.parameterList}>{parameters.map(([label, value]) => (
                   <div key={label}><dt>{label}</dt><dd>{value}</dd></div>

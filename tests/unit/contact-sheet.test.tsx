@@ -43,6 +43,34 @@ test("a click on the contact link opens the sheet with the vehicle, the range an
   expect(screen.queryByRole("dialog", { hidden: true })).toBeNull();
 });
 
+test("every channel value and the current message can be copied, also without the async clipboard", async () => {
+  const user = userEvent.setup();
+  const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+  render(<><ContactLink href={href} range={range}>Skontaktuj się</ContactLink><ContactSheet vehicleName="Kamper" channels={channels} /></>);
+  await user.click(screen.getByRole("link", { name: "Skontaktuj się" }));
+  const sheet = screen.getByRole("dialog", { hidden: true });
+  await user.click(within(sheet).getByRole("button", { name: "Kopiuj: Telefon +48 600 100 200" }));
+  expect(writeText).toHaveBeenLastCalledWith("+48 600 100 200");
+  expect(within(sheet).getByText("Skopiowano: Telefon +48 600 100 200")).toBeTruthy();
+  await user.click(within(sheet).getByRole("button", { name: "Kopiuj: E-mail kontakt@alfa.example" }));
+  expect(writeText).toHaveBeenLastCalledWith("kontakt@alfa.example");
+  expect(within(sheet).getByRole("button", { name: "Kopiuj: WhatsApp +48 600 100 200" })).toBeTruthy();
+  const message = within(sheet).getByLabelText("Wiadomość do wypożyczalni");
+  fireEvent.change(message, { target: { value: "Inny tekst" } });
+  await user.click(within(sheet).getByRole("button", { name: "Kopiuj treść wiadomości" }));
+  expect(writeText).toHaveBeenLastCalledWith("Inny tekst");
+  // The page behind a modal dialog is inert: the fallback field has to be inside the dialog to be selected.
+  writeText.mockRejectedValue(new Error("denied"));
+  let inside = false;
+  document.execCommand = vi.fn(() => { inside = sheet.querySelector("textarea[readonly]") !== null; return true; });
+  await user.click(within(sheet).getByRole("button", { name: "Kopiuj treść wiadomości" }));
+  expect(document.execCommand).toHaveBeenCalledWith("copy");
+  expect(inside).toBe(true);
+  // An empty message has nothing to copy.
+  fireEvent.change(message, { target: { value: " " } });
+  expect(within(sheet).queryByRole("button", { name: "Kopiuj treść wiadomości" })).toBeNull();
+});
+
 test("without channels (or with a modifier key) the link stays a plain link to the contact page", () => {
   render(<><ContactLink href={href} range={range}>Skontaktuj się</ContactLink><ContactSheet vehicleName="Kamper" channels={[]} /></>);
   const link = screen.getByRole("link", { name: "Skontaktuj się" });

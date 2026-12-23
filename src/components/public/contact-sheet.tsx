@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } f
 
 import { formatRangeShort, pluralDays } from "@/modules/public-offer/presentation";
 
+import { CopyButton } from "./copy-button";
 import { formatRangeFull, rangeDays } from "./range-text";
 import styles from "./public.module.css";
 
@@ -28,10 +29,10 @@ export function ContactLink({ href, range, alternative = false, className, child
   return <a href={href} className={className} onClick={onClick}>{children}</a>;
 }
 
-const channelText: Record<string, { label: string; Icon: typeof Phone }> = {
-  PHONE: { label: "Zadzwoń", Icon: Phone },
-  WHATSAPP: { label: "Napisz na WhatsApp", Icon: MessageSquare },
-  EMAIL: { label: "Napisz e-mail", Icon: Mail },
+const channelText: Record<string, { label: string; name: string; Icon: typeof Phone }> = {
+  PHONE: { label: "Zadzwoń", name: "Telefon", Icon: Phone },
+  WHATSAPP: { label: "Napisz na WhatsApp", name: "WhatsApp", Icon: MessageSquare },
+  EMAIL: { label: "Napisz e-mail", name: "E-mail", Icon: Mail },
 };
 
 function defaultMessage(vehicleName: string, { range, alternative }: OpenRequest): string {
@@ -51,7 +52,8 @@ function channelHref(channel: SheetChannel, text: string, subject: string): stri
 
 /**
  * OVR-04 (FLOW-MVP-05 M/05): contact with the chosen vehicle and dates. It never sends or stores anything: the channels
- * open the visitor's phone, WhatsApp or mail client with the editable message, and nothing is reserved.
+ * open the visitor's phone, WhatsApp or mail client with the editable message, and nothing is reserved. Each value and
+ * the message can also be copied, for a computer without such a program (FR-PUB-031).
  * A native modal dialog (the shared Radix dialog injects an un-nonced style, which the CSP of #57 blocks): showModal()
  * traps focus, Escape closes it and focus returns to the link that opened it. Full screen on a phone, centred from 768 px.
  */
@@ -90,7 +92,7 @@ export function ContactSheet({ vehicleName, channels }: { vehicleName: string; c
         {channels.map((channel) => {
           const info = channelText[channel.kind];
           if (!info) return null;
-          const { label, Icon } = info;
+          const { label, name, Icon } = info;
           return (
             <li key={channel.kind}>
               <a href={channelHref(channel, text, subject)} className={`${styles.sheetChannel} ${channel.preferred ? styles.sheetChannelPreferred : ""}`}
@@ -101,6 +103,7 @@ export function ContactSheet({ vehicleName, channels }: { vehicleName: string; c
                   <span className={styles.sheetChannelValue}>{channel.kind === "WHATSAPP" ? "Z przygotowaną wiadomością" : channel.value}</span>
                 </span>
               </a>
+              <CopyButton value={channel.value} label={`Kopiuj: ${name} ${channel.value}`} className={styles.sheetCopy} />
             </li>
           );
         })}
@@ -108,7 +111,10 @@ export function ContactSheet({ vehicleName, channels }: { vehicleName: string; c
       <label htmlFor={`${id}-message`} className={styles.sheetLabel}>Wiadomość do wypożyczalni</label>
       <textarea id={`${id}-message`} className={styles.sheetMessage} value={text} rows={5} maxLength={1000}
         aria-describedby={`${id}-hint`} onChange={(event) => setText(event.target.value)} />
-      <p id={`${id}-hint`} className={styles.sheetHint}>Możesz zmienić treść przed wysłaniem.</p>
+      <div className={styles.sheetMessageFoot}>
+        <p id={`${id}-hint`} className={styles.sheetHint}>Możesz zmienić treść przed wysłaniem.</p>
+        {text.trim() ? <CopyButton value={text} label="Kopiuj treść wiadomości" className={styles.sheetCopy} /> : null}
+      </div>
       <p className={styles.sheetNote}>Termin i warunki potwierdzisz z wypożyczalnią. Samo zapytanie nie rezerwuje pojazdu.</p>
       <button type="button" className={`${styles.linkButton} ${styles.linkButtonSecondary} ${styles.fill}`} onClick={() => dialogRef.current?.close()}>Zamknij</button>
     </dialog>

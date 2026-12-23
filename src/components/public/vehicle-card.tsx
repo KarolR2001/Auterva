@@ -4,6 +4,7 @@ import { formatPrice, formatRangeShort, withRange } from "@/modules/public-offer
 import type { PublicVehicleCard } from "@/modules/public-offer/read";
 
 import { LinkButton } from "./public-chrome";
+import { pluralSeats } from "./range-text";
 import styles from "./public.module.css";
 
 /**
@@ -16,7 +17,7 @@ export function VehicleCard({ vehicle, range, headingLevel = 3, layout = "grid",
   { vehicle: PublicVehicleCard; range: { from: string | null; to: string | null }; headingLevel?: 2 | 3; layout?: "grid" | "featured"; priority?: boolean }) {
   const Heading = `h${headingLevel}` as "h2" | "h3";
   const hasRange = Boolean(range.from && range.to);
-  const meta = [vehicle.seats ? `${vehicle.seats} miejsc` : null, vehicle.transmission].filter(Boolean).join(" · ");
+  const meta = [vehicle.seats ? pluralSeats(vehicle.seats) : null, vehicle.transmission].filter(Boolean).join(" · ");
   return (
     <article className={layout === "featured" ? `${styles.card} ${styles.cardFeatured}` : styles.card} data-layout={layout}>
       {vehicle.cover

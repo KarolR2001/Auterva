@@ -151,6 +151,9 @@ export function contactHref(vehicleSlug: string | null, range: { from: string | 
   return query ? `/kontakt/?${query}` : "/kontakt/";
 }
 
+/** The text of a direct contact link: the number is read out, WhatsApp opens its app, an e-mail is its own label. */
+export const channelLabel = (kind: string, value: string) => (kind === "PHONE" ? `Zadzwoń: ${value}` : kind === "WHATSAPP" ? "Napisz na WhatsApp" : value);
+
 /** LocalDate arithmetic in UTC, so a month or DST change never shifts the day. */
 export const addDays = (date: string, delta: number) => new Date(Date.parse(`${date}T00:00:00Z`) + delta * 86_400_000).toISOString().slice(0, 10);
 /** "czwartek, 12 listopada 2026": the readable date for labels and status text, never ISO. */

@@ -10,7 +10,7 @@
 .link, .docLink { color: var(--text-link); text-decoration: underline; text-underline-offset: 3px; display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--touch-target-mobile); }
 .link:focus-visible, .docLink:focus-visible, .copyButton:focus-visible { outline: var(--border-width-active) solid var(--focus-ring); outline-offset: var(--focus-offset); }
 
-.context, .block, .channel { padding: var(--space-4); border: var(--border-width-hairline) solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--surface-default); }
+.context, .channel { padding: var(--space-4); border: var(--border-width-hairline) solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--surface-default); }
 .context { margin-bottom: var(--space-6); border-color: var(--border-default); }
 .contextList li { display: flex; align-items: center; gap: var(--space-2); }
 .contextList { display: grid; gap: var(--space-1); margin: 0 0 var(--space-2); padding: 0; list-style: none; font-size: var(--font-size-16); }
@@ -19,6 +19,7 @@
 .channels { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); margin: 0 0 var(--space-8); padding: 0; list-style: none; }
 .channel { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-5) var(--space-6); border-color: var(--border-default); }
 .channelBody { min-width: 0; }
+.blockTitle { margin: 0 0 var(--space-2); font-size: var(--font-size-18); line-height: var(--line-height-26); font-weight: var(--font-weight-semibold); }
 /* PUB-04: caps label 12 px, value 24/28 px bold, one sentence and a text link with an arrow icon; „Kopiuj” stays (SPEC 9.4). */
 .channelLabel { display: flex; align-items: center; gap: var(--space-1); margin: 0 0 var(--space-3); font-size: var(--font-size-12); line-height: var(--line-height-16);
   font-weight: var(--font-weight-semibold); letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-secondary); }
@@ -28,14 +29,11 @@
 .channelLink { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--touch-target-mobile); color: var(--text-primary); font-size: var(--font-size-16);
   font-weight: var(--font-weight-semibold); text-decoration: none; border-radius: var(--radius-xs); }
 .channelLink:hover { text-decoration: underline; text-underline-offset: 3px; }
-.channelLink:focus-visible, .inlineLink:focus-visible { outline: var(--border-width-active) solid var(--focus-ring); outline-offset: var(--focus-offset); }
+.channelLink:focus-visible, .inlineLink:focus-visible, .mapLink:focus-visible { outline: var(--border-width-active) solid var(--focus-ring); outline-offset: var(--focus-offset); }
 .channelButton { min-width: 228px; }
-.badge { display: inline-flex; align-items: center; gap: var(--space-1); padding: var(--space-1) var(--space-2); border: var(--border-width-hairline) solid var(--status-success-border);
-  border-radius: var(--radius-full); background: var(--status-success-surface); color: var(--status-success-text); font-size: var(--font-size-12); line-height: var(--line-height-16); font-weight: var(--font-weight-medium); }
 
 .channelPreferred { grid-column: 1 / -1; border-color: var(--surface-inverse); background: var(--surface-inverse); color: var(--text-inverse); }
 .channelPreferred .channelLabel { color: var(--text-inverse); }
-.channelPreferred .badge { border-color: var(--text-inverse); background: transparent; color: var(--text-inverse); }
 .channelLead { margin: 0 0 var(--space-3); font-size: var(--font-size-24); line-height: var(--line-height-32); font-weight: var(--font-weight-semibold); }
 .channelPreferred .copyButton { border-color: var(--text-inverse); color: var(--text-inverse); }
 .channelPreferred .copyButton:hover { background: var(--color-neutral-700); }
@@ -52,7 +50,8 @@
   font: inherit; font-size: var(--font-size-14); font-weight: var(--font-weight-semibold); cursor: pointer; }
 .copyButton:hover { background: var(--action-secondary-hover); }
 .copyStatus { font-size: var(--font-size-14); color: var(--text-primary); }
-.copyStatus:empty { display: none; }
+/* Out of the flow, not hidden: a live region must already be in the accessibility tree when its text arrives. */
+.copyStatus:empty { position: absolute; }
 
 .pre { margin: 0; white-space: pre-line; overflow-wrap: anywhere; font-size: var(--font-size-16); line-height: var(--line-height-24); }
 .address { display: grid; margin: 0 0 var(--space-2); font-style: normal; font-size: var(--font-size-16); line-height: var(--line-height-24); overflow-wrap: anywhere; }
@@ -86,7 +85,6 @@
 
 @media (min-width: 768px) {
   .container { padding: var(--space-12) var(--space-8) var(--space-16); }
-  .container { padding-top: var(--space-12); }
   .title { font-size: var(--font-size-56); line-height: var(--line-height-64); }
   .lead { font-size: var(--font-size-20); line-height: var(--line-height-28); }
   .hero { margin-bottom: var(--space-12); }
@@ -99,7 +97,6 @@
   .channelPreferred .channelActions { flex: none; }
   .prepare { grid-template-columns: minmax(0, 280px) minmax(0, 1fr); column-gap: var(--space-8); align-items: baseline; }
   .prepareHint { grid-column: 1 / -1; }
-  .blocks { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   .legal .title { font-size: 48px; line-height: 56px; }
   .legal .lead { font-size: var(--font-size-20); line-height: var(--line-height-28); }
   .legalColumns { grid-template-columns: 220px minmax(0, 760px); column-gap: var(--space-5); }
@@ -139,7 +136,7 @@
 .mapPin { position: absolute; left: 50%; top: 42%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border: 8px solid var(--surface-inverse); border-radius: 50%; background: var(--surface-default); }
 .mapOverlay { position: relative; display: grid; gap: var(--space-1); max-width: 300px; padding: var(--space-5); border-radius: var(--radius-lg); background: var(--surface-default); }
 .mapStreet { margin: 0; font-size: var(--font-size-20); line-height: var(--line-height-28); font-weight: var(--font-weight-semibold); overflow-wrap: anywhere; }
-.mapLink { display: inline-flex; align-items: center; gap: var(--space-1); justify-self: start; font-size: var(--font-size-14); font-weight: var(--font-weight-semibold); color: var(--text-link); text-decoration: none; }
+.mapLink { display: inline-flex; align-items: center; gap: var(--space-1); justify-self: start; min-height: var(--touch-target-mobile); border-radius: var(--radius-xs); font-size: var(--font-size-14); font-weight: var(--font-weight-semibold); color: var(--text-link); text-decoration: none; }
 .mapLink:hover { text-decoration: underline; }
 @media (min-width: 1024px) {
   .companyGrid { grid-template-columns: minmax(0, 1fr) minmax(0, 600px); gap: var(--space-8); }

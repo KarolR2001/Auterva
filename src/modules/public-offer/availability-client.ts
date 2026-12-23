@@ -23,7 +23,7 @@ export function validateRange(from: string, to: string, today: string): RangeChe
 
 export const problemMessages: Record<RangeProblem, string> = {
   MISSING: "Podaj obie daty. Termin to od 1 do 365 dni, a obie daty wliczają się do niego.",
-  INVALID: "Nie rozpoznaliśmy daty. Wybierz datę w kalendarzu albo wpisz ją w formacie RRRR-MM-DD.",
+  INVALID: "Nie rozpoznaliśmy daty. Wybierz termin w kalendarzu.",
   ORDER: "Data końca nie może być wcześniejsza niż data początku.",
   PAST: "Termin nie może zaczynać się w przeszłości. Wybierz datę od dzisiaj.",
   TOO_LONG: "Termin może trwać najwyżej 365 dni.",

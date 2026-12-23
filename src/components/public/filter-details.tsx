@@ -7,7 +7,8 @@ import styles from "./public.module.css";
 /**
  * One panel of the catalog toolbar (PUB-02). All panels start collapsed so the results come first; a native `details`
  * toggles without client code. With it, only one panel is open at a time, Escape closes the panel and returns focus to
- * its summary, and `openOnHash` opens it for an in-page link such as „Zmień termin” (#catalog-filters).
+ * its summary, a panel with a rejected field opens on submit (the browser cannot focus a field in a closed panel and
+ * would block the form in silence), and `openOnHash` opens it for an in-page link such as „Zmień termin” (#catalog-filters).
  */
 export function FilterDetails({ children, className, openOnHash }: { children: ReactNode; className?: string; openOnHash?: string }) {
   const ref = useRef<HTMLDetailsElement | null>(null);
@@ -29,7 +30,8 @@ export function FilterDetails({ children, className, openOnHash }: { children: R
     event.currentTarget.querySelector("summary")?.focus();
   };
   return (
-    <details ref={ref} className={[styles.filterDetails, className].filter(Boolean).join(" ")} onToggle={onToggle} onKeyDown={onKeyDown}>
+    <details ref={ref} className={[styles.filterDetails, className].filter(Boolean).join(" ")} onToggle={onToggle} onKeyDown={onKeyDown}
+      onInvalidCapture={(event) => { event.currentTarget.open = true; }}>
       {children}
     </details>
   );

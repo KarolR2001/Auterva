@@ -104,6 +104,38 @@ test("the catalog restores an applied range in the date fields", () => {
   expect((within(container).getByRole("textbox", { name: "Od", hidden: true }) as HTMLInputElement).value).toBe("05.11.2026");
 });
 
+test("the date fields keep the full keyboard: a numeric one has no dot or dash on iOS", () => {
+  wideScreen(true);
+  const { container } = render(<AvailabilityChecker today="2026-11-02" />);
+  const fields = container.querySelectorAll("input:not([type='hidden'])");
+  expect(fields).toHaveLength(3);
+  for (const field of fields) expect(field.hasAttribute("inputmode")).toBe(false);
+});
+
+test("a rejected submit opens the collapsed panel that holds the wrong date, a valid one submits", async () => {
+  wideScreen(true);
+  const user = userEvent.setup();
+  const result = { ok: true, applied: { from: null, to: null, sort: "recommended", category: null, seats: null, transmission: null },
+    filters: { categories: [{ code: "kombi", name: "Kombi" }], transmissions: [], seats: null, sorts: ["recommended", "name"] } } as unknown as Parameters<typeof CatalogFilters>[0]["result"];
+  const { container } = render(<CatalogFilters result={result} today="2026-11-02" />);
+  const [dates, filters, sort] = [...container.querySelectorAll("details")];
+  const submit = vi.fn((event: Event) => event.preventDefault());
+  container.querySelector("form")!.addEventListener("submit", submit);
+  dates.open = true;
+  await user.type(within(dates).getByRole("textbox", { name: "Od" }), "05.11.2026");
+  dates.open = false;
+  filters.open = true;
+  await user.selectOptions(within(filters).getByRole("combobox", { name: "Kategoria" }), "kombi");
+  await user.click(within(filters).getByRole("button", { name: "Zastosuj" }));
+  expect(submit).not.toHaveBeenCalled();
+  expect(dates.open).toBe(true);
+  expect(sort.open).toBe(false);
+  expect(within(dates).getByText("Uzupełnij obie daty.")).toBeTruthy();
+  await user.type(within(dates).getByRole("textbox", { name: "Do" }), "06.11.2026");
+  await user.click(within(dates).getByRole("button", { name: "Zastosuj" }));
+  expect(submit).toHaveBeenCalledTimes(1);
+});
+
 test("range field rejects a past start and a reversed range before navigation", async () => {
   wideScreen(false);
   const user = userEvent.setup();
@@ -136,10 +168,11 @@ test("PUB-01 renders featured vehicles with the featured card and hides the sect
 });
 
 test("SPEC 7.4: the card shows the short description, and the range notice instead of it once dates are applied", () => {
-  const vehicle = { name: "Alfa Atlas", slug: "atlas", path: "/pojazdy/atlas/", category: null, seats: 5, transmission: "Manualna",
+  const vehicle = { name: "Alfa Atlas", slug: "atlas", path: "/pojazdy/atlas/", category: null, seats: 4, transmission: "Manualna",
     shortDescription: "Kamper dla czterech osób.", price: { kind: "none" }, cover: null } as unknown as Parameters<typeof VehicleCard>[0]["vehicle"];
   const { container, rerender } = render(<VehicleCard vehicle={vehicle} range={{ from: null, to: null }} />);
   expect(screen.getByText("Kamper dla czterech osób.")).toBeTruthy();
+  expect(screen.getByText("4 miejsca · Manualna")).toBeTruthy();
   // No cover: the 3:2 area stays with the "no photo" icon.
   expect(container.querySelector("svg.lucide-image-off")).not.toBeNull();
   rerender(<VehicleCard vehicle={vehicle} range={{ from: "2026-11-05", to: "2026-11-06" }} />);

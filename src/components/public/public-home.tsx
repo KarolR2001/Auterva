@@ -6,6 +6,7 @@ import { EmptyOffer } from "./state-page";
 import { VehicleCard } from "./vehicle-card";
 import styles from "./public.module.css";
 import type { getPublicHome } from "@/modules/public-offer/read";
+import { channelLabel } from "@/modules/public-offer/presentation";
 import { serializeJsonLd } from "@/modules/public-offer/seo";
 
 type Home = NonNullable<Awaited<ReturnType<typeof getPublicHome>>>;
@@ -27,7 +28,6 @@ export function PublicHome({ home, today }: { home: Home; today: string }) {
   if (home.offerState === "EMPTY") {
     // FLOW-MVP-02 M/09: before the first published vehicle the home keeps the company's own hero, announces the offer
     // and leaves the contact channels; no vehicle, price or availability is invented.
-    const channelLabel = (kind: string, value: string) => (kind === "PHONE" ? `Zadzwoń: ${value}` : kind === "WHATSAPP" ? "Napisz na WhatsApp" : value);
     return (
       <PublicPage brand={brand} contact={contact}>
         <section className={styles.emptyHero} aria-labelledby="home-title">

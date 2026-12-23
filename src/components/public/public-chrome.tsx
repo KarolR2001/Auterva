@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { SkipLink } from "@/components/ui/skip-link";
 import { catalogPath, withRange } from "@/modules/public-offer/presentation";
 
+import { PublicMobileMenu } from "./public-mobile-menu";
 import styles from "./public.module.css";
 
 type Range = { from: string | null; to: string | null };
@@ -45,15 +46,8 @@ export function PublicPage({ brand, contact, range, children }:
           </nav>
           <div className={`${styles.headerActions} ${styles.mobileOnly}`}>
             <LinkButton href={contactHref} variant="secondary" className={styles.headerContact}>Kontakt</LinkButton>
-            <details className={styles.menu}>
-              <summary className={styles.menuButton}>Menu</summary>
-              <nav aria-label="Menu" className={styles.menuPanel}>
-                <Link href="/" prefetch={false} className={styles.menuLink}>Strona główna</Link>
-                <a href={catalogHref} className={styles.menuLink}>Pojazdy</a>
-                <a href={contactHref} className={styles.menuLink}>Kontakt</a>
-                <a href="/polityka-prywatnosci/" className={styles.menuLink}>Polityka prywatności</a>
-              </nav>
-            </details>
+            <PublicMobileMenu brandName={brand.name} catalogHref={catalogHref} contactHref={contactHref}
+              contact={contact.map(({ kind, value, href }) => ({ kind, value, href }))} />
           </div>
         </div>
       </header>
@@ -61,7 +55,7 @@ export function PublicPage({ brand, contact, range, children }:
       <footer className={styles.footer}>
         <div className={`${styles.container} ${styles.footerGrid}`}>
           <p className={styles.footerBrand}>{brand.name}</p>
-          <nav aria-label="Stopka" className={styles.footerNavArea}>
+          <nav aria-label="Stopka">
             <ul className={styles.footerNav}>
               <li><a href={catalogHref} className={styles.footerLink}>Pojazdy</a></li>
               <li><a href={contactHref} className={styles.footerLink}>Kontakt</a></li>
