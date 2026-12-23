@@ -169,6 +169,28 @@ test("vehicle calendar: add, one day, overlap from two cards, version conflict, 
     await page.keyboard.press("PageDown");
     await expect(page.getByRole("heading", { level: 3 }).filter({ hasText: /20\d\d/ }).first()).toBeVisible();
 
+    // #479: a key pressed right as the month data is painted still moves the focus to the new day.
+    await page.goto(url);
+    await todayButton.focus();
+    let release = () => {};
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    await page.route(/\/availability\/\?/, async (route) => { await held; await route.continue(); });
+    await page.keyboard.press("PageDown");
+    const focused = page.locator("table button:focus");
+    await expect(focused).toHaveAttribute("aria-label", /./);
+    const before = await focused.getAttribute("aria-label");
+    await page.evaluate(() => {
+      const day = document.activeElement as HTMLElement;
+      new MutationObserver((_, observer) => {
+        observer.disconnect();
+        day.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
+      }).observe(day, { attributes: true, attributeFilter: ["aria-label"] });
+    });
+    release();
+    await expect(page.locator("table button[tabindex='0']")).not.toHaveAttribute("aria-label", before ?? "");
+    await expect(focused).toHaveAttribute("tabindex", "0");
+    await page.unroute(/\/availability\/\?/);
+
     // Delete asks for confirmation; afterwards the public read is current at once.
     await page.goto(url);
     await page.getByRole("button", { name: /Usuń blokadę: Zablokowane|Usuń blokadę: Inne/ }).first().click();
