@@ -1,7 +1,7 @@
 "use client";
 
 import { Archive, CircleAlert, CircleCheck, CircleSlash, Clock, Trash2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 
 import { useUnsavedChanges } from "../panel/unsaved-changes-guard";
 import { Button } from "../ui/button";
@@ -204,13 +204,65 @@ export function PurgePanel({ company }: { company: CompanyCardData }) {
   );
 }
 
-type SectionProps = {
-  company: CompanyCardData;
-  base: string;
+export type OpsSection = "period" | "archive";
+
+/** One operation at a time across both sections; the card owns the state. */
+export type SectionOps = {
+  /** This section's work is running, including the read that follows an operation. */
+  running: boolean;
+  /** Work is running in either section. */
+  busy: boolean;
+  /** No operation may start: work is running, or the versions on the card are outdated. */
+  blocked: boolean;
+  /** The read after an operation failed, in this section or in the other one. */
+  stale: "here" | "elsewhere" | null;
+  /** Runs the work with both sections blocked; ignored while other work is running. */
+  exclusive: (work: () => Promise<void>) => Promise<void>;
+  /** Reads the company; a failure marks the card as stale and returns null. */
   reload: () => Promise<CompanyCardData | null>;
 };
 
-function PeriodSection({ company, base, reload }: SectionProps) {
+type SectionProps = { company: CompanyCardData; base: string; ops: SectionOps };
+
+/** A button that was disabled or removed during the read has lost the focus: move it to the section heading. */
+function keepFocus(heading: RefObject<HTMLElement | null>) {
+  const active = document.activeElement;
+  if (!active || active === document.body || active.matches(":disabled")) heading.current?.focus();
+}
+
+/** After a failed read operations stay blocked (they would send an outdated version); reading again unblocks them. */
+function StaleNotice({ ops, heading }: { ops: SectionOps; heading: RefObject<HTMLElement | null> }) {
+  if (!ops.stale) return null;
+  return (
+    <div className={`${styles.notice} ${styles.notice_warning}`} role={ops.stale === "here" ? "alert" : undefined}>
+      <CircleAlert size={20} aria-hidden="true" />
+      <div>
+        <p>
+          Nie udało się odświeżyć danych firmy. Pokazany stan może być nieaktualny, dlatego kolejne operacje są
+          zablokowane do ponownego odczytu.
+        </p>
+        <Button
+          variant="secondary"
+          loading={ops.running}
+          loadingLabel="Odświeżanie"
+          disabled={ops.busy}
+          onClick={() =>
+            void ops.exclusive(async () => {
+              await ops.reload();
+              keepFocus(heading);
+            })
+          }
+        >
+          Odśwież dane firmy
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function PeriodSection({ company, base, ops }: SectionProps) {
+  const { reload } = ops;
+  const heading = useRef<HTMLHeadingElement>(null);
   const server = company.period.paidThrough ?? "";
   const [draft, setDraft] = useState(server);
   const [touched, setTouched] = useState(false);
@@ -246,7 +298,7 @@ function PeriodSection({ company, base, reload }: SectionProps) {
   }
 
   async function save() {
-    if (saving) return;
+    if (ops.blocked) return;
     if (next !== null && !/^\d{4}-\d{2}-\d{2}$/.test(next)) {
       setFieldError("Wpisz poprawną datę.");
       return;
@@ -255,26 +307,39 @@ function PeriodSection({ company, base, reload }: SectionProps) {
       setConfirming(true);
       return;
     }
-    setSaving(true);
+    await ops.exclusive(async () => {
+      setSaving(true);
+      await send();
+      setSaving(false);
+    });
+  }
+
+  async function send() {
     setNotice(null);
+    // edit() renews the key, so an unchanged key means that the field still holds the date being saved.
+    const key = eventKey.current;
     const result = await platformRequest<{ paidThrough: string | null; periodVersion: number }>(
       `${base}/period/`,
       {
         method: "PATCH",
-        body: { paidThrough: next, expectedVersion: company.period.periodVersion ?? 0, eventKey: eventKey.current },
+        body: { paidThrough: next, expectedVersion: company.period.periodVersion ?? 0, eventKey: key },
       },
     );
-    setSaving(false);
-    setConfirming(false);
     if (result.ok) {
-      setTouched(false);
+      const fresh = await reload();
+      if (eventKey.current === key) {
+        setTouched(false);
+        setConfirming(false);
+        eventKey.current = newIdempotencyKey();
+      }
       setConflict(false);
       setUncertain(false);
-      eventKey.current = newIdempotencyKey();
-      setNotice({ tone: "success", text: "Okres usługi został zapisany." });
-      await reload();
+      // Without a fresh read the card still shows the previous date, so the message names the saved one.
+      const saved = next ? `do ${formatLocalDate(next)} włącznie` : "opłata usunięta";
+      setNotice({ tone: "success", text: fresh ? "Okres usługi został zapisany." : `Okres usługi został zapisany: ${saved}.` });
       return;
     }
+    setConfirming(false);
     if (result.code === "PERIOD_VERSION_CONFLICT") {
       setConflict(true);
       return;
@@ -331,12 +396,15 @@ function PeriodSection({ company, base, reload }: SectionProps) {
   }
 
   async function checkState() {
-    await resolveUncertain();
+    await ops.exclusive(async () => {
+      await resolveUncertain();
+      keepFocus(heading);
+    });
   }
 
   return (
     <section aria-labelledby="period-title" className={styles.panelCard}>
-      <h2 id="period-title" className={styles.sectionTitle}>
+      <h2 id="period-title" ref={heading} tabIndex={-1} className={styles.sectionTitle}>
         Okres usługi
       </h2>
       <p className={styles.opsHint}>
@@ -411,7 +479,8 @@ function PeriodSection({ company, base, reload }: SectionProps) {
               </p>
               <Button
                 variant="secondary"
-                onClick={async () => {
+                disabled={ops.busy}
+                onClick={() => void ops.exclusive(async () => {
                   const fresh = await reload();
                   if (fresh) {
                     setConflict(false);
@@ -421,8 +490,9 @@ function PeriodSection({ company, base, reload }: SectionProps) {
                       tone: "warning",
                       text: `Aktualnie zapisano: ${fresh.period.paidThrough ? `do ${formatLocalDate(fresh.period.paidThrough)} włącznie` : "brak opłaty"}. Zapisz swoją datę ponownie, jeśli nadal ją chcesz.`,
                     });
-                  }
-                }}
+                  } else setNotice({ tone: "warning", text: "Nie udało się wczytać aktualnego stanu. Spróbuj ponownie." });
+                  keepFocus(heading);
+                })}
               >
                 Wczytaj aktualny stan
               </Button>
@@ -430,8 +500,9 @@ function PeriodSection({ company, base, reload }: SectionProps) {
           </div>
         )}
         <NoticeView notice={notice} />
+        {!uncertain && !conflict && <StaleNotice ops={ops} heading={heading} />}
         <div className={styles.actionsRow}>
-          <Button type="submit" loading={saving} loadingLabel="Zapisywanie" disabled={!dirty || conflict}>
+          <Button type="submit" loading={saving} loadingLabel="Zapisywanie" disabled={!dirty || conflict || ops.blocked}>
             {confirming ? "Potwierdź skrócenie" : "Zapisz zmiany"}
           </Button>
           {dirty && (
@@ -451,7 +522,7 @@ function PeriodSection({ company, base, reload }: SectionProps) {
             </Button>
           )}
           {uncertain && (
-            <Button variant="secondary" onClick={() => void checkState()}>
+            <Button variant="secondary" disabled={ops.busy} onClick={() => void checkState()}>
               Sprawdź stan
             </Button>
           )}
@@ -512,9 +583,11 @@ function applied(kind: ArchiveKind, company: CompanyCardData) {
   return !company.publication.unlockRequired;
 }
 
-function ArchiveSection({ company, base, reload }: SectionProps) {
+function ArchiveSection({ company, base, ops }: SectionProps) {
+  const { reload } = ops;
+  const busy = ops.running;
+  const heading = useRef<HTMLHeadingElement>(null);
   const [dialog, setDialog] = useState<ArchiveKind | null>(null);
-  const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [uncertainKind, setUncertainKind] = useState<ArchiveKind | null>(null);
   // One key per operation kind: after an uncertain archive the next "restore" must not reuse the archive key.
@@ -560,9 +633,16 @@ function ArchiveSection({ company, base, reload }: SectionProps) {
     }
   }
 
+  // The dialog stays open until the card shows the state after the operation: the next one cannot start earlier,
+  // and focus returns to a button that is enabled again.
   async function run(kind: ArchiveKind) {
-    if (busy) return;
-    setBusy(true);
+    await ops.exclusive(async () => {
+      await send(kind);
+      setDialog(null);
+    });
+  }
+
+  async function send(kind: ArchiveKind) {
     setNotice(null);
     setUncertainKind(null);
     const path = kind === "unlock" ? "public-unlock" : kind;
@@ -571,12 +651,10 @@ function ArchiveSection({ company, base, reload }: SectionProps) {
       method: "POST",
       body: { expectedOrganizationVersion: version, eventKey: keys.current[kind] },
     });
-    setBusy(false);
-    setDialog(null);
     if (result.ok) {
       keys.current[kind] = newIdempotencyKey();
-      setNotice({ tone: "success", text: SUCCESS_TEXT[kind] });
-      await reload();
+      // SUCCESS_TEXT points at the state below, which is true only after a successful read.
+      setNotice({ tone: "success", text: (await reload()) ? SUCCESS_TEXT[kind] : "Operacja została zapisana." });
       return;
     }
     if (isUncertain(result)) {
@@ -585,10 +663,11 @@ function ArchiveSection({ company, base, reload }: SectionProps) {
       return;
     }
     keys.current[kind] = newIdempotencyKey();
+    const next = (await reload()) ? " Odświeżyliśmy kartę; sprawdź stan i spróbuj ponownie." : "";
     setNotice(
       failureNotice(result, {
-        PERIOD_VERSION_CONFLICT: "Okres usługi został zmieniony w innej sesji. Odświeżyliśmy kartę; sprawdź stan i spróbuj ponownie.",
-        COMPANY_VERSION_CONFLICT: "Firma została zmieniona w innej sesji. Odświeżyliśmy kartę; sprawdź stan i spróbuj ponownie.",
+        PERIOD_VERSION_CONFLICT: `Okres usługi został zmieniony w innej sesji.${next}`,
+        COMPANY_VERSION_CONFLICT: `Firma została zmieniona w innej sesji.${next}`,
         COMPANY_ALREADY_ARCHIVED: "Firma jest już zarchiwizowana.",
         COMPANY_NOT_ARCHIVED: "Firma nie jest zarchiwizowana.",
         COMPANY_PURGED: "Dane firmy zostały trwale usunięte 12 miesięcy po archiwizacji. Przywrócenie nie jest możliwe.",
@@ -598,23 +677,32 @@ function ArchiveSection({ company, base, reload }: SectionProps) {
         EVENT_KEY_CONFLICT: "Ta operacja została już zapisana. Odśwież kartę firmy.",
       }),
     );
-    await reload();
   }
 
   const copy = dialog ? DIALOG_COPY[dialog] : null;
   return (
     <section aria-labelledby="archive-title" className={styles.panelCard}>
-      <h2 id="archive-title" className={styles.sectionTitle}>
+      <h2 id="archive-title" ref={heading} tabIndex={-1} className={styles.sectionTitle}>
         Archiwum i publikacja
       </h2>
       <NoticeView notice={notice} />
       {uncertainKind && (
         <div className={styles.actionsRow}>
-          <Button variant="secondary" onClick={() => void resolveUncertain()}>
+          <Button
+            variant="secondary"
+            disabled={ops.busy}
+            onClick={() =>
+              void ops.exclusive(async () => {
+                await resolveUncertain();
+                keepFocus(heading);
+              })
+            }
+          >
             Sprawdź stan
           </Button>
         </div>
       )}
+      {!uncertainKind && <StaleNotice ops={ops} heading={heading} />}
 
       <h3 className={styles.subTitle}>Dostęp do firmy</h3>
       <p className={styles.opsHint}>
@@ -631,7 +719,7 @@ function ArchiveSection({ company, base, reload }: SectionProps) {
           <Button
             variant={archived ? "secondary" : "destructive"}
             icon={<Archive size={20} aria-hidden="true" />}
-            disabled={busy}
+            disabled={ops.blocked}
             onClick={() => setDialog(archived ? "restore" : "archive")}
           >
             {archived ? "Przywróć firmę" : "Archiwizuj firmę"}
@@ -661,7 +749,7 @@ function ArchiveSection({ company, base, reload }: SectionProps) {
             <li>Odblokuj stronę publiczną przyciskiem poniżej.</li>
           </ol>
           <div className={styles.actionsRow}>
-            <Button variant="secondary" onClick={() => setDialog("unlock")} disabled={!company.period.paidValid || busy}>
+            <Button variant="secondary" onClick={() => setDialog("unlock")} disabled={!company.period.paidValid || ops.blocked}>
               Odblokuj stronę publiczną
             </Button>
           </div>
@@ -683,6 +771,7 @@ function ArchiveSection({ company, base, reload }: SectionProps) {
           onClick: () => dialog && void run(dialog),
         }}
         secondaryAction={{ label: "Anuluj", onClick: () => !busy && setDialog(null) }}
+        fallbackFocus={heading}
       >
         {copy && (
           <ul className={styles.effectList}>

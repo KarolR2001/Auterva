@@ -9,7 +9,7 @@ import { Alert } from "../ui/alert";
 import { Button } from "../ui/button";
 import { CompanyDiagnostics } from "./company-diagnostics";
 import { CompanyDomain } from "./company-domain";
-import { ArchiveSection, CompanyStatus, PeriodSection, PurgePanel, companyHosts } from "./company-ops";
+import { ArchiveSection, CompanyStatus, PeriodSection, PurgePanel, companyHosts, type OpsSection, type SectionOps } from "./company-ops";
 import { PlatformPageHeader } from "./page-header";
 import { formatLocalDate, PURGED_COMPANY_LABEL, purgeState, type CompanyCardData } from "./platform-api";
 import {
@@ -45,16 +45,30 @@ export function CompanyCard({ initial, justSaved }: { initial: CompanyCardDto; j
   const status = useRef<HTMLDivElement>(null);
   // Diagnostics and the domain section each hold their own copy of the domain state: a change in one re-reads the other.
   const [domainSync, setDomainSync] = useState({ checked: 0, changed: 0 });
+  // One operation at a time across the period and archive sections, up to the end of the read that follows it (#487):
+  // archive and restore also raise periodVersion, so either section could otherwise send an outdated version.
+  const [running, setRunning] = useState<OpsSection | null>(null);
+  const runningNow = useRef(false);
+  // The read after an operation failed: the versions on the card are outdated until a later read succeeds.
+  const [stale, setStale] = useState<{ section: OpsSection; read: number } | null>(null);
+  const reads = useRef(0);
+  const latest = useRef({ read: 0, company: initial });
   // A running mutation keeps the shell from leaving the page before its answer is known.
   useUnsavedChanges({ dirty: false, saving: busy === "issue" || busy === "revoke" });
 
   const refresh = useCallback(async (quiet = false): Promise<CompanyCardDto | null> => {
     if (!quiet) setBusy("refresh");
+    const read = ++reads.current;
     try {
-      const response = await fetch(`/api/platform/companies/${company.organizationId}/`, { credentials: "same-origin", cache: "no-store" });
+      const response = await fetch(`/api/platform/companies/${company.organizationId}/`,
+        { credentials: "same-origin", cache: "no-store", signal: AbortSignal.timeout(30_000) });
       if (response.ok) {
         const fresh = (await response.json()) as CompanyCardDto;
+        // A late answer to an earlier read must not bring back the state from before an operation.
+        if (read < latest.current.read) return latest.current.company;
+        latest.current = { read, company: fresh };
         setCompany(fresh);
+        setStale((current) => (current && current.read < read ? null : current));
         return fresh;
       }
       if (!quiet) setNotice({ tone: "error", title: "Nie udało się odświeżyć statusu.", text: "Pokazany stan może być nieaktualny." });
@@ -63,8 +77,36 @@ export function CompanyCard({ initial, justSaved }: { initial: CompanyCardDto; j
     } finally {
       if (!quiet) setBusy(null);
     }
-    return null;
+    return read < latest.current.read ? latest.current.company : null;
   }, [company.organizationId]);
+
+  const exclusive = useCallback(async (section: OpsSection, work: () => Promise<void>) => {
+    if (runningNow.current) return;
+    runningNow.current = true;
+    setRunning(section);
+    try {
+      await work();
+    } finally {
+      runningNow.current = false;
+      setRunning(null);
+    }
+  }, []);
+
+  const reloadAfter = useCallback(async (section: OpsSection) => {
+    const read = reads.current + 1;
+    const fresh = await refresh(true);
+    if (!fresh) setStale({ section, read });
+    return fresh;
+  }, [refresh]);
+
+  const opsFor = (section: OpsSection): SectionOps => ({
+    running: running === section,
+    busy: running !== null,
+    blocked: running !== null || stale !== null,
+    stale: stale && (stale.section === section ? "here" : "elsewhere"),
+    exclusive: (work) => exclusive(section, work),
+    reload: () => reloadAfter(section),
+  });
 
   useEffect(() => {
     const onFocus = () => void refresh(true);
@@ -205,10 +247,10 @@ export function CompanyCard({ initial, justSaved }: { initial: CompanyCardDto; j
         <CompanyDiagnostics organizationId={company.organizationId} archived={archived}
           reloadKey={`${domainSync.changed}:${company.invitation?.id}:${company.invitation?.deliveryStatus}:${company.invitation?.revokedAt}`}
           onDomainChecked={() => setDomainSync((sync) => ({ ...sync, checked: sync.checked + 1 }))} />
-        <ArchiveSection company={company} base={opsBase} reload={() => refresh(true)} />
+        <ArchiveSection company={company} base={opsBase} ops={opsFor("archive")} />
       </div>
       <div className={styles.layoutMain}>
-      <PeriodSection company={company} base={opsBase} reload={() => refresh(true)} />
+      <PeriodSection company={company} base={opsBase} ops={opsFor("period")} />
 
       <section className={styles.section} aria-labelledby="company-data">
         <h2 id="company-data">Dane firmy</h2>

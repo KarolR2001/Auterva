@@ -1,7 +1,7 @@
 "use client";
 
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { useId, useRef, type ReactNode } from "react";
+import { useId, useRef, type ReactNode, type RefObject } from "react";
 
 import { Button } from "./button";
 import styles from "./ui.module.css";
@@ -21,6 +21,8 @@ type DialogProps = {
   secondaryAction?: DialogAction;
   /** Optional control shown in the header next to the title (e.g. a secondary link); the caller hides it where it does not fit. */
   headerAction?: ReactNode;
+  /** Gets the focus on close when the control that opened the dialog is gone or disabled. */
+  fallbackFocus?: RefObject<HTMLElement | null>;
 };
 
 export function Dialog({
@@ -34,6 +36,7 @@ export function Dialog({
   primaryAction,
   secondaryAction,
   headerAction,
+  fallbackFocus,
 }: DialogProps) {
   const previousFocus = useRef<HTMLElement | null>(null);
   const actionsRef = useRef<HTMLDivElement | null>(null);
@@ -65,9 +68,12 @@ export function Dialog({
             }
           }}
           onCloseAutoFocus={(event) => {
-            if (previousFocus.current) {
+            const opener = previousFocus.current;
+            const lost = !opener?.isConnected || opener.matches(":disabled");
+            const target = (lost && fallbackFocus?.current) || opener;
+            if (target) {
               event.preventDefault();
-              previousFocus.current.focus();
+              target.focus();
             }
           }}
         >
