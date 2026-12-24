@@ -1030,7 +1030,7 @@ Nie należy wymuszać poziomego scrolla szerokiej tabeli jako podstawowego rozwi
 - błąd jednego pliku nie anuluje poprawnych plików,
 - zdjęcie główne ma jednoznaczną etykietę,
 - zmiana kolejności działa klawiaturą,
-- usunięcie zdjęcia głównego jest blokowane, dopóki nie wybrano zamiennika albo nie cofnięto publikacji.
+- usunięcie zdjęcia głównego opublikowanego pojazdu jest blokowane, dopóki nie wybrano zamiennika albo nie cofnięto publikacji.
 
 ### 7.11. Nawigacja administratora
 

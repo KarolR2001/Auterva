@@ -5582,7 +5582,7 @@ type CoverMarkerContract = {
 
 - Zbiór z co najmniej jednym obrazem ma dokładnie jeden cover.
 - Zmiana przenosi status atomowo; nie występuje stan z dwoma coverami ani bez coveru pomiędzy requestami.
-- Usunięcie aktywnego coveru wymaga wskazania następcy, chyba że równocześnie cofnięto publikację zgodnie z regułą domenową.
+- Usunięcie zdjęcia głównego pojazdu opublikowanego wymaga wskazania następcy, a jedynego zdjęcia – cofnięcia publikacji. Przy pojeździe nieopublikowanym głównym zostaje kolejne zdjęcie; jedyne można usunąć.
 - Mobile i desktop pokazują ten sam marker i tekst akcji.
 
 ## DS-MED-008 — UploadQueue
