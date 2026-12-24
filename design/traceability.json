@@ -733,6 +733,13 @@
       "testPaths": ["tests/e2e/chat-low-screen.spec.ts", "tests/e2e/chat-gap-alert.spec.ts"]
     },
     {
+      "issue": 532,
+      "scope": "Czat firmy (TEN-11) i rozmowa w skrzynce superadmina (PLT-09), bez zmiany wyglądu: panel przejmuje numer pierwszej rozmowy także z ramki WebSocket, więc szkic i niepewna wiadomość przechodzą pod klucz rozmowy i wracają po odświeżeniu, gdy odpowiedź HTTP zginęła albo pierwsza napisała druga strona. Szkic zostaje przy swojej firmie i swoim koncie, a po wysłaniu nie zostaje pod żadnym kluczem.",
+      "referenceScreenIds": ["TEN-11", "PLT-09"],
+      "codePaths": ["src/components/chat/chat-panel.tsx"],
+      "testPaths": ["tests/e2e/chat-draft.spec.ts", "tests/unit/chat-panel.test.tsx"]
+    },
+    {
       "issue": 526,
       "scope": "Czat firmy (TEN-11) i rozmowa w skrzynce superadmina (PLT-09), bez zmiany wyglądu: dwuklik na częściowo zasłoniętym polu zaznacza kliknięte słowo; pole z fokusem widać w całości także po kliknięciu prawym przyciskiem, po puszczeniu przycisku poza polem i po każdej dopisanej linii; wiadomość potwierdzona przez WebSocket albo historię ma jeden dymek, także gdy odpowiedź HTTP zginęła (rozpoznanie po clientMessageId, nigdy po treści). W czacie firmy pusta rozmowa i etykieta pola mówią „do Autervy”.",
       "referenceScreenIds": ["TEN-11", "PLT-09"],

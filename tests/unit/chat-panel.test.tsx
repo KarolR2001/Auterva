@@ -327,6 +327,66 @@ describe("czat firmy (#52)", () => {
     expect(loadPending("konto-a", "conv-1")).toBeNull();
   });
 
+  describe("numer pierwszej rozmowy z ramki WebSocket (#532)", () => {
+    const open = async (post?: () => Promise<Response>) => {
+      vi.spyOn(globalThis, "fetch").mockImplementation(async (_input, init) =>
+        init?.method === "POST" && post ? post() : Response.json(history([], { conversationId: null, newerCursor: null })));
+      render(<ChatPanel accountId="konto-a" organizationId="org-1" conversationId={null} apiBase="/api/admin/chat" peerLabel="Auterva" companyName="Alfa Rent" loginHref="/admin/login" />);
+      await waitFor(() => expect(FakeSocket.instances).toHaveLength(1));
+      return screen.getByRole("textbox", { name: /Napisz wiadomość/ });
+    };
+    const peer = (conversationId: string, id: string) => act(() => FakeSocket.instances[0].emit({ type: "message", conversationId, message: m(id, false), cursor: null }));
+
+    it("przenosi szkic i niepewną wiadomość pod klucz rozmowy, a późniejszy inny numer pomija", async () => {
+      const user = userEvent.setup();
+      const field = await open(async () => new Response(null, { status: 502 }));
+      await user.type(field, "niepewna");
+      await user.click(screen.getByRole("button", { name: "Wyślij" }));
+      await screen.findByText("Niepewny wynik wysyłki");
+      await user.type(field, "szkic");
+      const kept = loadPending("konto-a", "org:org-1");
+      expect(kept?.body).toBe("niepewna");
+      peer("conv-9", "p1");
+      expect(field).toHaveValue("szkic");
+      expect(loadDraft("konto-a", "conv-9")).toBe("szkic");
+      expect(loadDraft("konto-a", "org:org-1")).toBe("");
+      expect(loadPending("konto-a", "conv-9")).toEqual(kept);
+      expect(loadPending("konto-a", "org:org-1")).toBeNull();
+      peer("conv-inna", "p2");
+      await user.type(field, "!");
+      expect(loadDraft("konto-a", "conv-9")).toBe("szkic!");
+      expect(loadDraft("konto-a", "conv-inna")).toBe("");
+    });
+
+    it("szkic zapisany już pod kluczem rozmowy wygrywa z odczytanym spod klucza firmy, ale nie z tekstem wpisanym w pole", async () => {
+      const user = userEvent.setup();
+      saveDraft("konto-a", "org:org-1", "stary");
+      saveDraft("konto-a", "conv-9", "świeższy");
+      const field = await open();
+      expect(field).toHaveValue("stary");
+      peer("conv-9", "p1");
+      expect(field).toHaveValue("świeższy");
+      expect(loadDraft("konto-a", "org:org-1")).toBe("");
+      cleanup();
+      FakeSocket.instances = [];
+      const typed = await open();
+      await user.type(typed, "wpisany");
+      peer("conv-9", "p1");
+      expect(typed).toHaveValue("wpisany");
+      expect(loadDraft("konto-a", "conv-9")).toBe("wpisany");
+    });
+
+    it("ramka po zamknięciu panelu niczego nie przenosi", async () => {
+      const user = userEvent.setup();
+      await user.type(await open(), "szkic");
+      const socket = FakeSocket.instances[0];
+      cleanup();
+      act(() => socket.emit({ type: "message", conversationId: "conv-9", message: m("p1", false), cursor: null }));
+      expect(loadDraft("konto-a", "org:org-1")).toBe("szkic");
+      expect(loadDraft("konto-a", "conv-9")).toBe("");
+    });
+  });
+
   it("429 z Retry-After blokuje ponowienie na podany czas", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.spyOn(globalThis, "fetch").mockImplementation(async (_input, init) =>

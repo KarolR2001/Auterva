@@ -111,18 +111,24 @@ export function ChatPanel({ accountId, organizationId, conversationId: initialCo
   // The ref is updated together with the state: the key-change effect must never see a stale pending message.
   const setPending = useCallback((next: Pending | null) => { pendingRef.current = next; setPendingState(next); }, []);
   const draftRef = useRef("");
+  // The text in the field was typed in this panel, not only read back from storage.
+  const draftEdited = useRef(false);
   const keyRef = useRef(conversationKey);
   const [retryExpired, setRetryExpired] = useState<Pending | null>(null);
 
   // The draft and an unconfirmed message belong to (account, conversation): load them when the key changes (C-F124).
   // A first conversation moves from `org:` to its id once known: what the user typed or failed to send moves along.
+  // The ref comes first: a letter typed in the same render as the new key must move along too.
+  useEffect(() => { draftRef.current = draft; }, [draft]);
   useEffect(() => {
     const previous = keyRef.current;
     keyRef.current = conversationKey;
     const moved = previous !== conversationKey && previous.startsWith("org:");
     const carriedDraft = moved ? draftRef.current : "";
-    setDraft(carriedDraft || loadDraft(accountId, conversationKey));
-    if (moved && carriedDraft) saveDraft(accountId, previous, "");
+    // A draft already stored for the conversation is newer than one only read back from `org:`, but never than typed text.
+    const storedDraft = loadDraft(accountId, conversationKey);
+    setDraft((draftEdited.current && carriedDraft) || storedDraft || carriedDraft);
+    if (moved) saveDraft(accountId, previous, "");
     const carried = moved ? pendingRef.current : null;
     if (carried) {
       savePending(accountId, conversationKey, { clientMessageId: carried.clientMessageId, body: carried.body,
@@ -135,7 +141,6 @@ export function ChatPanel({ accountId, organizationId, conversationId: initialCo
     }
     setDraftKeyLoaded(conversationKey);
   }, [accountId, conversationKey, setPending]);
-  useEffect(() => { draftRef.current = draft; }, [draft]);
   useEffect(() => {
     if (draftKeyLoaded === conversationKey) saveDraft(accountId, conversationKey, draft);
   }, [accountId, conversationKey, draft, draftKeyLoaded]);
@@ -259,6 +264,12 @@ export function ChatPanel({ accountId, organizationId, conversationId: initialCo
   }, [fetchHistory, showHistory]);
 
   const applyFrame = useCallback((frame: ServerFrame) => {
+    // The frame may name a first conversation before (or without) an HTTP answer (#532). The socket serves this company
+    // alone, and an already known conversation is never replaced.
+    if ("conversationId" in frame && frame.conversationId) {
+      const named = frame.conversationId;
+      setConversationId((current) => current ?? named);
+    }
     switch (frame.type) {
       case "ready":
         attempts.current = 0;
@@ -316,7 +327,7 @@ export function ChatPanel({ accountId, organizationId, conversationId: initialCo
       let ws: WebSocket;
       try { ws = new WebSocket(wsUrl(organizationId, cursor.current)); } catch { schedule(); return; }
       socket.current = ws;
-      ws.onmessage = (event) => { const frame = parseFrame(event.data); if (frame) applyFrame(frame); };
+      ws.onmessage = (event) => { if (closed) return; const frame = parseFrame(event.data); if (frame) applyFrame(frame); };
       ws.onclose = (event) => {
         if (socket.current === ws) socket.current = null;
         if (closed) return;
@@ -488,6 +499,7 @@ export function ChatPanel({ accountId, organizationId, conversationId: initialCo
   }
 
   function onDraftChange(value: string) {
+    draftEdited.current = true;
     setDraft(value);
     const now = Date.now();
     const ws = socket.current;
@@ -552,6 +564,7 @@ export function ChatPanel({ accountId, organizationId, conversationId: initialCo
   function editAgain() {
     if (!pending) return;
     // Only a definitive failure may be edited: the new text gets a new key, an uncertain one keeps its identity.
+    draftEdited.current = true;
     setDraft((current) => (current ? `${pending.body}\n${current}` : pending.body));
     settle(keyRef.current);
     composer.current?.focus();
