@@ -6,6 +6,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { ACCEPT_ATTRIBUTE, checkImageFile, consumedKeyCodes, sendImage, uploadErrors } from "../media/upload-core";
 import { newEventKey } from "../settings/settings-model";
 import { useUnsavedChanges } from "../panel/unsaved-changes-guard";
+import { useFocusAfterRender } from "../ui/focus-in-view";
 import { Alert } from "../ui/alert";
 import { Button } from "../ui/button";
 import { Dialog } from "../ui/dialog";
@@ -69,6 +70,7 @@ export function VehiclePhotos({ context, vehicleId, published, readOnly, images,
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const focusId = useRef<string | null>(null);
   const pumping = useRef(false);
+  const focusAfterRender = useFocusAfterRender();
   const imagesRef = useRef(ready);
   const hintId = useId();
   const statusId = useId();
@@ -259,15 +261,19 @@ export function VehiclePhotos({ context, vehicleId, published, readOnly, images,
   const saveAll = async () => {
     if (queueRef.current.some((item) => item.state !== "failed")) {
       setNotice({ tone: "warning", title: "Wysyłanie zdjęć trwa", text: "Poczekaj na koniec wysyłania albo usuń pliki z kolejki, zanim opuścisz formularz." });
+      focusAfterRender(() => document.getElementById(statusId));
       throw new Error("PHOTO_UPLOAD_ACTIVE");
     }
     for (const id of dirtyIds) {
       const image = imagesRef.current.find((entry) => entry.id === id);
-      if (image && !(await saveAlt(image))) throw new Error("PHOTO_SAVE_FAILED");
+      if (image && !(await saveAlt(image))) {
+        focusAfterRender(() => document.getElementById(statusId));
+        throw new Error("PHOTO_SAVE_FAILED");
+      }
     }
   };
   useUnsavedChanges({ dirty: dirtyIds.length > 0 || activeUploads > 0, saving: busy !== null, contextLabel: "zdjęcia pojazdu",
-    save: dirtyIds.length > 0 ? saveAll : undefined });
+    save: saveAll });
 
   // Focus returns to the control that moved after the list is rendered again.
   useEffect(() => {
@@ -288,7 +294,7 @@ export function VehiclePhotos({ context, vehicleId, published, readOnly, images,
         Pliki JPEG, PNG lub WebP, do 10 MB każdy, najwyżej {MAX_VEHICLE_IMAGES} zdjęć na pojazd{readOnly ? "" : ` (zostało ${slotsLeft})`}.
         Do publikacji potrzebne jest co najmniej jedno gotowe zdjęcie oznaczone jako główne. Kolejność zmienisz przyciskami.
       </p>
-      <div className={styles.live} id={statusId} aria-live="polite">
+      <div className={styles.live} id={statusId} tabIndex={-1} aria-live="polite">
         {notice && <Alert tone={notice.tone} title={notice.title} onDismiss={() => setNotice(null)}>{notice.text}</Alert>}
         {stale && <Alert tone="warning" title="Lista zdjęć może być nieaktualna" action={{ label: "Odśwież listę", onClick: () => void checkAgain() }}>Nie udało się odczytać aktualnego stanu z serwera.</Alert>}
       </div>

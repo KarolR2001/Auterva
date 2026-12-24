@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { ACCEPT_ATTRIBUTE, checkImageFile, fileSignature, keyFor, uploadErrors } from "../media/upload-core";
 import { useUnsavedChanges } from "../panel/unsaved-changes-guard";
+import { useFocusAfterRender } from "../ui/focus-in-view";
 import { Alert } from "../ui/alert";
 import { Button } from "../ui/button";
 import { FormField } from "../ui/form-field";
@@ -38,6 +39,8 @@ export function MediaManager({ snapshot, onItemsChange }: { snapshot: SettingsSn
   const [busy, setBusy] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
+  const noticeRef = useRef<HTMLDivElement>(null);
+  const focusAfterRender = useFocusAfterRender();
   const inputs = useRef<Record<string, HTMLInputElement | null>>({});
   const org = encodeURIComponent(snapshot.organizationId);
   const api = `/api/platform/companies/${org}`;
@@ -76,6 +79,7 @@ export function MediaManager({ snapshot, onItemsChange }: { snapshot: SettingsSn
       const result = await patchItem(item, drafts[item.id]);
       if (result !== "ok") {
         setNotice({ tone: "error", title: "Nie zapisano wszystkich zdjęć", text: "Opis lub kolejność zdjęcia nie zostały zapisane. Dane pozostają w formularzu; popraw je i zapisz ponownie." });
+        focusAfterRender(() => noticeRef.current);
         throw new Error("MEDIA_SAVE_FAILED");
       }
     }
@@ -200,7 +204,7 @@ export function MediaManager({ snapshot, onItemsChange }: { snapshot: SettingsSn
       <h2>Logo i zdjęcia</h2>
       <p>Zdjęcia trafiają na publiczną stronę tej firmy po przetworzeniu. Kolory, fonty i ikony pozostają stałe.</p>
       {notice && (
-        <div role={notice.tone === "error" ? "alert" : "status"}>
+        <div ref={noticeRef} tabIndex={-1} role={notice.tone === "error" ? "alert" : "status"}>
           <Alert tone={notice.tone} title={notice.title}>{notice.text}</Alert>
         </div>
       )}

@@ -53,6 +53,7 @@ export function SettingsForm({ snapshot, section }: { snapshot: SettingsSnapshot
   const [notice, setNotice] = useState<Notice>(null);
   const [conflict, setConflict] = useState<Conflict | null>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
+  const noticeRef = useRef<HTMLDivElement>(null);
   const focus = useFocusAfterRender();
   const keys = useRef(new Map<string, string>());
   const inFlight = useRef(false);
@@ -148,7 +149,10 @@ export function SettingsForm({ snapshot, section }: { snapshot: SettingsSnapshot
     saving,
     contextLabel: `ustawienia — ${sectionTitles[section].toLowerCase()}`,
     save: async () => {
-      if (!(await submit())) throw new Error("SETTINGS_SAVE_FAILED");
+      if (await submit()) return;
+      // The dialog of the shell closes: the errors, or the message below the buttons, take the focus.
+      focus(() => summaryRef.current ?? noticeRef.current);
+      throw new Error("SETTINGS_SAVE_FAILED");
     },
   });
 
@@ -336,7 +340,7 @@ export function SettingsForm({ snapshot, section }: { snapshot: SettingsSnapshot
         </p>
       </div>
       {notice && (
-        <div role={notice.tone === "error" ? "alert" : "status"}>
+        <div ref={noticeRef} tabIndex={-1} role={notice.tone === "error" ? "alert" : "status"}>
           <Alert tone={notice.tone} title={notice.title}>{notice.text}</Alert>
         </div>
       )}

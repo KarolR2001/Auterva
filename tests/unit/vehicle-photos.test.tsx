@@ -229,6 +229,22 @@ describe("zdjęcia pojazdu: cover, kolejność, alt, usuwanie", () => {
     expect(registry.label()).toBe("zdjęcia pojazdu");
   });
 
+  it("wysyłanie w toku i nieudany zapis opisu odrzucają zapis przed wyjściem (#529)", async () => {
+    handler = (_url, init) => (init?.method === "PATCH" ? json(500, { code: "INTERNAL" }) : detail([image(1)]));
+    send.mockReturnValue(new Promise(() => {}));
+    const registry = createGuardRegistry();
+    const user = userEvent.setup({ applyAccept: false });
+    const { unmount } = render(<UnsavedChangesGuardContext.Provider value={registry}><Harness initial={[image(1)]} /></UnsavedChangesGuardContext.Provider>);
+    await user.type(screen.getByLabelText(/Opis alternatywny/), "x");
+    await act(() => expect(registry.save()).rejects.toThrow("PHOTO_SAVE_FAILED"));
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    unmount();
+    render(<UnsavedChangesGuardContext.Provider value={registry}><Harness initial={[image(1)]} /></UnsavedChangesGuardContext.Provider>);
+    await select(user, file("a.jpg"));
+    await act(() => expect(registry.save()).rejects.toThrow("PHOTO_UPLOAD_ACTIVE"));
+    expect(screen.getByText("Wysyłanie zdjęć trwa")).toBeInTheDocument();
+  });
+
   it("usuwanie wymaga potwierdzenia; anulowanie niczego nie wysyła", async () => {
     handler = () => detail([image(1), image(2)]);
     const user = userEvent.setup({ applyAccept: false });
