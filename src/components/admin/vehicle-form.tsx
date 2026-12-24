@@ -183,13 +183,14 @@ export function VehicleForm({ context = companyContext, vehicleId, title }: { co
     return result.data;
   }
 
-  async function run(action: Action, task: () => Promise<void>) {
-    if (working.current) return;
+  async function run<T>(action: Action, task: () => Promise<T>): Promise<T | undefined> {
+    if (working.current) return undefined;
     working.current = true; setBusy(true); setNotice(null);
-    try { await task(); } finally { working.current = false; setBusy(false); }
+    try { return await task(); } finally { working.current = false; setBusy(false); }
   }
 
-  const saveDraft = (confirmSlug = false) => run(vehicleId ? "save" : "create", async () => {
+  /** True only when the server has the entries. With `leaving` the shell opens the next page, not this form. */
+  const saveDraft = (confirmSlug = false, leaving = false) => run<boolean>(vehicleId ? "save" : "create", async () => {
     // An earlier answer was lost: read what the server has before sending the same change again.
     if (uncertain === "save" && vehicleId) {
       const check = await readVehicle(context, vehicleId);
@@ -198,17 +199,24 @@ export function VehicleForm({ context = companyContext, vehicleId, title }: { co
         if (!isDirty(theirs, values)) {
           setVehicle(check.data); setBaseline(theirs); setUncertain(null);
           setNotice({ tone: "success", title: "Zmiany były już zapisane.", text: "Poprzednia odpowiedź zginęła, ale serwer ma Twoje dane." });
-          return;
+          return true;
         }
-        setUncertain(null); setConflict(true); focusIds.current = ["vf-messages"]; return;
+        setUncertain(null); setConflict(true); focusIds.current = ["vf-messages"]; return false;
       }
     }
     const result = await save(confirmSlug);
-    if (!result) return;
-    if (result === "unchanged") { setNotice({ tone: "info", title: "Brak zmian do zapisania." }); return; }
-    if (!vehicleId) { applySaved(result, values); setCreatedId(result.id); return; }
+    if (!result) return false;
+    if (result === "unchanged") { setNotice({ tone: "info", title: "Brak zmian do zapisania." }); return true; }
+    if (!vehicleId) {
+      applySaved(result, values);
+      // Seen only when the sign-out after the save fails: a link to the saved draft, so it is not saved twice.
+      if (leaving) setCandidates([{ id: result.id, name: values.name.trim() || null, slug: result.slug, updatedAt: result.updatedAt }]);
+      else setCreatedId(result.id);
+      return true;
+    }
     applySaved(result, values);
     setNotice({ tone: "success", title: "Zapisano zmiany.", text: `Wersja ${result.version}, ${formatDate(result.updatedAt)}.` });
+    return true;
   });
 
   async function reloadKeepingEntries() {
@@ -294,7 +302,8 @@ export function VehicleForm({ context = companyContext, vehicleId, title }: { co
     });
   }
 
-  useUnsavedChanges({ dirty, saving: busy, save: () => saveDraft(), contextLabel: values.name.trim() || "Nowy pojazd" });
+  useUnsavedChanges({ dirty, saving: busy, contextLabel: values.name.trim() || "Nowy pojazd",
+    save: async () => { if (!(await saveDraft(false, true))) throw new Error("VEHICLE_SAVE_FAILED"); } });
   useEffect(() => { if (createdId) router.push(`${context.hrefBase}/pojazdy/${createdId}/?saved=1`); }, [createdId, context.hrefBase, router]);
   useEffect(() => {
     if (vehicleId && load.state === "ready" && new URLSearchParams(window.location.search).get("saved") === "1") {
@@ -478,7 +487,8 @@ export function VehicleForm({ context = companyContext, vehicleId, title }: { co
                     {errors.images && <p className={styles.error} id="vf-images" tabIndex={-1}><CircleAlert aria-hidden="true" size={16} />{errors.images}</p>}
                     {vehicleId && vehicle
                       ? <VehiclePhotos context={context} vehicleId={vehicleId} published={status === "PUBLISHED"} readOnly={archived}
-                        images={vehicle.images} vehicleName={vehicle.name} onImages={onImages} />
+                        images={vehicle.images} vehicleName={vehicle.name} onImages={onImages}
+                        onReveal={() => setOpen((current) => new Set([...current, "photos"]))} />
                       : <p className={styles.hint} id="vf-images">Zdjęcia dodasz po zapisaniu szkicu. Do publikacji potrzebne jest co najmniej jedno gotowe zdjęcie oznaczone jako główne.</p>}
                   </>}
                   {section.id === "availability" && <>
