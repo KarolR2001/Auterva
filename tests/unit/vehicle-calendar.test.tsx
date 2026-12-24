@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -170,6 +170,44 @@ describe("#39 kalendarz pojazdu", () => {
     await waitFor(() => expect(document.activeElement).toHaveAccessibleName(/, 1 grudnia 2026/));
     await user.keyboard("{ArrowUp}");
     await waitFor(() => expect(document.activeElement).toHaveAccessibleName(/, 24 listopada 2026/));
+  });
+
+  // TODAY is in November 2026, so the calendar covers November 2016 to November 2036.
+  it.each([
+    ["ostatni dzień, +1", "Następny miesiąc", "30 listopada 2036", "{ArrowRight}"],
+    ["ostatni dzień, +7", "Następny miesiąc", "30 listopada 2036", "{ArrowDown}"],
+    ["pierwszy dzień, -1", "Poprzedni miesiąc", "1 listopada 2016", "{ArrowLeft}"],
+    ["pierwszy dzień, -7", "Poprzedni miesiąc", "1 listopada 2016", "{ArrowUp}"],
+    ["tydzień przed końcem zakresu, +7", "Następny miesiąc", "24 listopada 2036", "{ArrowDown}"],
+    ["tydzień po początku zakresu, -7", "Poprzedni miesiąc", "7 listopada 2016", "{ArrowUp}"],
+  ])("strzałka poza zakres kalendarza nie zmienia fokusu, tabindex ani miesiąca: %s (#485)", async (_, towards, date, key) => {
+    const user = userEvent.setup();
+    const server: Server = { blocks: [], calls: [] };
+    install(server); mount();
+    const toEdge = await screen.findByRole("button", { name: towards });
+    for (let at = 0; at < 120; at += 1) fireEvent.click(toEdge);
+    const edge = await day(new RegExp(`, ${date}, wolny`));
+    edge.focus();
+    const reads = server.calls.length;
+    await user.keyboard(key);
+    expect(edge).toHaveFocus();
+    expect([...document.querySelectorAll("table button[tabindex='0']")]).toEqual([edge]);
+    expect(server.calls).toHaveLength(reads);
+  });
+
+  it("na skraju zakresu strzałki w jego obrębie działają jak dotąd, także między miesiącami (#485)", async () => {
+    const user = userEvent.setup();
+    install({ blocks: [], calls: [] }); mount();
+    const next = await screen.findByRole("button", { name: "Następny miesiąc" });
+    for (let at = 0; at < 120; at += 1) fireEvent.click(next);
+    (await day(/, 23 listopada 2036, wolny/)).focus();
+    await user.keyboard("{ArrowDown}");
+    expect(document.activeElement).toHaveAccessibleName(/, 30 listopada 2036/);
+    (await day(/, 1 listopada 2036, wolny/)).focus();
+    await user.keyboard("{ArrowLeft}");
+    await waitFor(() => expect(document.activeElement).toHaveAccessibleName(/, 31 października 2036/));
+    await user.keyboard("{ArrowRight}");
+    await waitFor(() => expect(document.activeElement).toHaveAccessibleName(/, 1 listopada 2036/));
   });
 
   it("dodaje blokadę na jeden dzień z kalendarza i odczytuje stan ponownie", async () => {

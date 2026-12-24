@@ -13,3 +13,12 @@ html {
   background: var(--surface-canvas);
   color: var(--text-primary);
 }
+
+/* #494, #496: whatever has no focus style of its own (a heading focused by a script, a dialog, a plain link) gets the ring of
+   the tokens instead of the blue outline of the browser. The base layer loses to every CSS module, so component styles win. */
+@layer base {
+  :focus-visible {
+    outline: var(--border-width-active) solid var(--focus-ring);
+    outline-offset: var(--focus-offset);
+  }
+}
