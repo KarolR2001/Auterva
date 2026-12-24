@@ -2,22 +2,23 @@ import { pathToFileURL } from "node:url";
 import { config as loadEnv } from "dotenv";
 import type { PrismaClient } from "../src/generated/prisma/client";
 import { normalizeHostname } from "../src/modules/tenancy/host-registry";
+import { providerHostname, readProviderHostConfig, validProviderHostConfig,
+  type ProviderHostConfig } from "../src/modules/tenancy/provider-hostnames";
 
 // Operator step for D-26 (#152): activates PENDING PROVIDER hosts of existing companies whose hostname is
-// exactly `{slug}.{configured base of that area}`. Preview by default; writes only with --apply. Idempotent.
+// the configured provider hostname for its area. Preview by default; writes only with --apply. Idempotent.
 export type HostActivation = { hostname: string; area: string; organizationId: string };
 export type HostActivationReport = { applied: boolean; toActivate: HostActivation[]; skipped: HostActivation[] };
 
-export async function activateProviderHosts(db: PrismaClient, input: {
-  adminBaseDomain: string; publicBaseDomain: string; apply: boolean;
-}): Promise<HostActivationReport> {
-  const adminBase = normalizeHostname(input.adminBaseDomain);
-  const publicBase = normalizeHostname(input.publicBaseDomain);
-  if (!adminBase || !publicBase || adminBase === publicBase || !adminBase.includes(".") || !publicBase.includes(".")) {
-    throw new Error("AUTERVA_ADMIN_BASE_DOMAIN and AUTERVA_PUBLIC_BASE_DOMAIN must be two distinct valid domains");
+export async function activateProviderHosts(db: PrismaClient,
+  input: ProviderHostConfig & { apply: boolean },
+): Promise<HostActivationReport> {
+  if (!validProviderHostConfig(input)) {
+    throw new Error("Provider host domains and prefixes must describe distinct hostname ranges");
   }
-  const expected = (area: string, slug: string) =>
-    normalizeHostname(`${slug}.${area === "COMPANY_ADMIN" ? adminBase : publicBase}`);
+  const expected = (area: string, slug: string) => area === "COMPANY_ADMIN"
+    ? providerHostname(slug, input.adminBaseDomain, input.adminHostPrefix)
+    : providerHostname(slug, input.publicBaseDomain, input.publicHostPrefix);
   return db.$transaction(async (tx) => {
     const rows = await tx.hostMapping.findMany({ where: { status: "PENDING", kind: "PROVIDER",
       area: { in: ["COMPANY_ADMIN", "COMPANY_PUBLIC"] }, organizationId: { not: null },
@@ -47,13 +48,11 @@ async function main() {
   if (args.some((arg) => arg !== "--apply")) throw new Error("Only --apply is accepted");
   const { prisma } = await import("../src/lib/prisma");
   try {
-    const report = await activateProviderHosts(prisma, { apply: args.includes("--apply"),
-      adminBaseDomain: process.env.AUTERVA_ADMIN_BASE_DOMAIN ?? "",
-      publicBaseDomain: process.env.AUTERVA_PUBLIC_BASE_DOMAIN ?? "" });
+    const report = await activateProviderHosts(prisma, { ...readProviderHostConfig(), apply: args.includes("--apply") });
     const line = (h: HostActivation) => `  ${h.hostname} (${h.area}, company ${h.organizationId})`;
     process.stdout.write(`${report.applied ? "Activated" : "Would activate (preview; use --apply)"}: ${report.toActivate.length}\n`
       + `${report.toActivate.map(line).join("\n")}${report.toActivate.length ? "\n" : ""}`
-      + `Skipped (hostname is not slug + configured base): ${report.skipped.length}\n`
+      + `Skipped (hostname does not match the provider configuration): ${report.skipped.length}\n`
       + `${report.skipped.map(line).join("\n")}${report.skipped.length ? "\n" : ""}`);
   } finally { await prisma.$disconnect(); }
 }

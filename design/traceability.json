@@ -3191,7 +3191,53 @@
       "testPaths": ["tests/unit/bulk-blocks.test.tsx", "tests/e2e/bulk-blocks.spec.ts"],
       "sharedWith": "Reguła startsInPast z src/components/admin/vehicle-calendar-model.ts (pojedyncza blokada, #217)."
     },
-    {"issue": 426, "scope": "Lokalny czat na żywo (tylko lokalnie, produkcyjna topologia bez zmian): local-ingress (produkcyjny build) i bramka dev (pnpm dev:gateway przed pnpm dev) przekazują upgrade /ws i /ws/platform do procesu ws (WS_PORT) z Origin i Cookie klienta; Host zastępuje skonfigurowany adres usługi WS, nagłówki forwarding są usuwane, żaden adres klienta nie jest przekazywany, ruch spoza loopbacku dostaje 403, inne ścieżki 404 (w bramce dev inne upgrade trafiają do next dev), niedostępny lub milczący proces ws 502. Zerwanie jednej strony zamyka drugą, zatrzymanie ingressu zamyka tunele. Origin z rejestru hostów, sesję z MFA, rolę i firmę nadal ocenia proces ws. Bez zmian kontraktu ramek i UI.", "relatedRequirementIds": ["C-F118", "C-F119", "C-F120", "C-F121"], "referenceScreenIds": [], "codePaths": ["src/modules/ingress/ws-upgrade-proxy.ts", "src/modules/ingress/dev-gateway.ts", "scripts/start-local-ingress.ts", "scripts/dev-gateway.ts", "playwright.config.ts"], "testPaths": ["tests/integration/ws-upgrade-proxy.test.ts", "tests/e2e/chat-live.spec.ts"], "sharedWith": "Kontrakt: docs/contracts/chat-realtime.md (sekcja „Lokalne przekazanie /ws”); adapter adresu: src/modules/ingress/client-address.ts; limit handshake na źródło: #173."}
+    {"issue": 426, "scope": "Lokalny czat na żywo (tylko lokalnie, produkcyjna topologia bez zmian): local-ingress (produkcyjny build) i bramka dev (pnpm dev:gateway przed pnpm dev) przekazują upgrade /ws i /ws/platform do procesu ws (WS_PORT) z Origin i Cookie klienta; Host zastępuje skonfigurowany adres usługi WS, nagłówki forwarding są usuwane, żaden adres klienta nie jest przekazywany, ruch spoza loopbacku dostaje 403, inne ścieżki 404 (w bramce dev inne upgrade trafiają do next dev), niedostępny lub milczący proces ws 502. Zerwanie jednej strony zamyka drugą, zatrzymanie ingressu zamyka tunele. Origin z rejestru hostów, sesję z MFA, rolę i firmę nadal ocenia proces ws. Bez zmian kontraktu ramek i UI.", "relatedRequirementIds": ["C-F118", "C-F119", "C-F120", "C-F121"], "referenceScreenIds": [], "codePaths": ["src/modules/ingress/ws-upgrade-proxy.ts", "src/modules/ingress/dev-gateway.ts", "scripts/start-local-ingress.ts", "scripts/dev-gateway.ts", "playwright.config.ts"], "testPaths": ["tests/integration/ws-upgrade-proxy.test.ts", "tests/e2e/chat-live.spec.ts"], "sharedWith": "Kontrakt: docs/contracts/chat-realtime.md (sekcja „Lokalne przekazanie /ws”); adapter adresu: src/modules/ingress/client-address.ts; limit handshake na źródło: #173."},
+    {
+      "issue": 543,
+      "scope": "Zestaw testowy na jeden serwer ARM64 (Docker Compose, Caddy, Cloudflare Tunnel): panel i czat przyjmują adres klienta tylko od połączenia z TRUSTED_PROXY_IP, inaczej 403 (WWW) lub 503 (czat). Hosty firm w jednej strefie rozdzielają prefiksy panelu i oferty; bez prefiksów schemat dwóch baz bez zmian, a podgląd adresów w formularzu firmy pokazuje faktyczne nazwy. Osobne role bazy dla migracji i aplikacji, bez publikowanych portów, kopia i odtworzenie do nowej bazy i bucketa. Bootstrap superadmina kończy proces po zapisie. Bez wdrożenia produkcyjnego (#90).",
+      "relatedRequirementIds": [
+        "C-F003",
+        "C-F004",
+        "C-F022",
+        "C-N001",
+        "C-N004",
+        "C-N041",
+        "C-N058",
+        "C-N059",
+        "D-09",
+        "D-10"
+      ],
+      "referenceScreenIds": [],
+      "codePaths": [
+        "src/modules/ingress/trusted-proxy.ts",
+        "src/modules/ingress/hosted-listener.ts",
+        "scripts/start-hosted-ingress.ts",
+        "src/modules/tenancy/provider-hostnames.ts",
+        "src/proxy.ts",
+        "src/server/realtime.ts",
+        "src/modules/organizations/onboarding.ts",
+        "src/modules/invitations/issue.ts",
+        "src/components/platform/new-company-form.tsx",
+        "scripts/activate-provider-hosts.ts",
+        "scripts/bootstrap-superadmin.ts",
+        "ops/raspberry-pi/app.yaml",
+        "ops/raspberry-pi/edge.yaml",
+        "ops/raspberry-pi/Caddyfile",
+        "ops/raspberry-pi/prepare-environment.sh",
+        "ops/raspberry-pi/backup.sh",
+        "ops/raspberry-pi/restore.sh",
+        ".github/workflows/raspberry-pi.yml"
+      ],
+      "testPaths": [
+        "tests/unit/trusted-proxy.test.ts",
+        "tests/unit/provider-hostnames.test.ts",
+        "tests/unit/company-card.test.tsx",
+        "tests/unit/bootstrap-superadmin.test.ts",
+        "tests/integration/company-preregistration.test.ts",
+        "ops/raspberry-pi/smoke/run.sh"
+      ],
+      "sharedWith": "Instrukcja: docs/development/WDROZENIE_AUTERVY_NA_RASPBERRY_PI.md; kontrakty: docs/contracts/environments-hosts-operations.md, docs/contracts/chat-realtime.md; kopia: #60."
+    }
   ],
   "sources": [
     {

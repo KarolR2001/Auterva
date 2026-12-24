@@ -105,6 +105,31 @@ test("concurrent retry has one company and mismatched input cannot reuse its rec
   expect(await db.organization.count({ where: { slug: nextSlug } })).toBe(1);
 });
 
+test("one zone with prefixes: HostMapping and the invitation use the same address, another prefix is refused (#543)", async () => {
+  const flatSlug = `flat-${marker.slice(0, 8)}`;
+  const flat = { adminBaseDomain: "zone.example.test", publicBaseDomain: "zone.example.test",
+    adminHostPrefix: "test-panel-", publicHostPrefix: "test-oferta-" };
+  const input = { actorId, sessionId, name: "Flat company", slug: flatSlug, adminEmail: `flat-${marker}@example.test`,
+    trialGranted: true, paidThrough: null, idempotencyKey: randomUUID(), requestId: randomUUID() };
+  await expect(preregisterCompany(db, { ...input, ...flat, publicHostPrefix: "test-panel-" })).rejects.toThrow("COMPANY_INVALID_INPUT");
+  const created = await preregisterCompany(db, { ...input, ...flat });
+  ids.push(created.organizationId);
+  const adminHostname = `test-panel-${flatSlug}.zone.example.test`;
+  expect(created.adminHostname).toBe(adminHostname);
+  expect((await db.hostMapping.findMany({ where: { organizationId: created.organizationId }, orderBy: { area: "asc" },
+    select: { hostname: true, area: true, status: true } })).sort((a, b) => a.area.localeCompare(b.area))).toEqual([
+    { hostname: adminHostname, area: "COMPANY_ADMIN", status: "ACTIVE" },
+    { hostname: `test-oferta-${flatSlug}.zone.example.test`, area: "COMPANY_PUBLIC", status: "ACTIVE" }]);
+  const issue = { actorId, sessionId, organizationId: created.organizationId, adminBaseDomain: flat.adminBaseDomain,
+    idempotencyKey: randomUUID(), requestId: randomUUID(), now: new Date(), mailKey };
+  for (const adminHostPrefix of [undefined, "panel-", "test-oferta-"]) {
+    await expect(issueCompanyInvitation(db, { ...issue, adminHostPrefix })).rejects.toThrow("INVITATION_HOST_NOT_READY");
+  }
+  const issued = await issueCompanyInvitation(db, { ...issue, adminHostPrefix: flat.adminHostPrefix });
+  expect(await db.invitation.findUniqueOrThrow({ where: { id: issued.invitationId }, select: { issuedHost: true } }))
+    .toEqual({ issuedHost: adminHostname });
+});
+
 test("audit failure rolls back company, pending user, hosts, period and receipt", async () => {
   const failedSlug = `audit-${marker.slice(0, 8)}`;
   const failedEmail = `audit-${marker}@example.test`;

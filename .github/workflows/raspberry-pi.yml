@@ -1,0 +1,34 @@
+name: Raspberry Pi stack
+
+# Cały zestaw z ops/raspberry-pi w prawdziwych kontenerach ARM64: od pustej bazy do odtworzenia kopii (#543).
+# Niczego nie wdraża i nie używa sekretów repozytorium; wartości losuje prepare-environment.sh na runnerze.
+on:
+  pull_request:
+    paths:
+      - ops/raspberry-pi/**
+      - .github/workflows/raspberry-pi.yml
+      - Dockerfile
+      - scripts/start-hosted-ingress.ts
+      - scripts/bootstrap-superadmin.ts
+      - scripts/backup-restore.ts
+      - src/modules/ingress/**
+      - src/modules/tenancy/provider-hostnames.ts
+      - src/server/realtime.ts
+      - src/proxy.ts
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: raspberry-pi-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  stack:
+    name: Raspberry Pi stack (ARM64)
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: bash ops/raspberry-pi/smoke/run.sh

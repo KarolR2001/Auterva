@@ -30,16 +30,17 @@ Pierwszy krok po sprawdzeniu ścieżki i `Host` (przed parsowaniem parametrów, 
 
 Licznik jest w pamięci procesu WS, celowo poza współdzielonymi licznikami D-04 (odmowa nie może kosztować zapytania): każda instancja egzekwuje własny limit. Tabela źródeł ma najwyżej 10 000 wpisów po najwyżej 60 znaczników czasu; nowe źródło usuwa najpierw wygasłe, potem najstarsze wpisy, w stałym czasie. Wartości: `handshakeWindowMs`, `maxHandshakesPerWindow`, `maxHandshakeSources` (`RealtimeLimits`). Limit chroni przed powodzią z jednego źródła; powódź rozproszoną ogranicza nadal pula 2000 i limit na krawędzi (#90).
 
-**Źródło** ustala wyłącznie serwerowy adapter `clientAddress` (`src/modules/chat/handshake-limit.ts`) i ta sama reguła co limity HTTP (`trustedClientAddress`). Nagłówki żądania (`X-Forwarded-For`, `X-Real-IP`, `CF-Connecting-IP`, `Forwarded`, `X-Auterva-Client-Address`) nie są czytane. IPv6 jest grupowane po /64, IPv4-mapped liczy się jako IPv4.
+**Źródło** ustala wyłącznie serwerowy adapter `clientAddress` (`src/modules/chat/handshake-limit.ts`) i ta sama reguła co limity HTTP (`trustedClientAddress`). Nagłówki żądania (`X-Forwarded-For`, `X-Real-IP`, `CF-Connecting-IP`, `Forwarded`, `X-Auterva-Client-Address`) nie są czytane, z jednym wyjątkiem: zaufanego proxy z tabeli. IPv6 jest grupowane po /64, IPv4-mapped liczy się jako IPv4.
 
 | Adapter | Źródło | Stan |
 |---|---|---|
 | Lokalny (`localClientAddress`, domyślny) | Peer gniazda, tylko gdy jest loopbackiem: lokalna przeglądarka albo lokalny pośrednik przekazujący `/ws` (local-ingress, #426), który sam przyjmuje wyłącznie loopback. Ta sama reguła co `scripts/start-local-ingress.ts`. Lokalnie wszyscy klienci są więc jednym źródłem (ta sama maszyna) i dzielą jeden limit. Pośrednik na loopbacku jest nieodróżnialny od lokalnego klienta, więc produkcyjne proxy na tym samym hoście też wymaga adaptera dostawcy. | dostarczone |
+| Jedno zaufane proxy (`trustedProxyClientAddress`, #543) | `X-Auterva-Client-Address`, tylko od połączenia z adresu `TRUSTED_PROXY_IP` i tylko gdy zawiera jeden poprawny adres IP; inaczej `null`. Włącza go ustawienie `TRUSTED_PROXY_IP`; błędna wartość zatrzymuje start. | dostarczone |
 | Dostawcy za proxy | Adres z nagłówka ustawianego przez skonfigurowane proxy dostawcy, przyjmowany tylko od tego proxy; `null`, gdy go brak. Podłączany jako `clientAddress` w `startRealtimeServer`. | **otwarte, zależy od #90** (wybór dostawcy i jego nagłówka; bez tego nagłówek pochodziłby od klienta) |
 
 Gdy adapter nie zna adresu (`null` albo wartość niebędąca adresem IP; dla adaptera lokalnego każdy peer spoza loopbacku, czyli np. load balancer dostawcy):
 
-- w produkcji (`NODE_ENV=production`) handshake dostaje `503` przed zapytaniami do bazy, tak jak limity HTTP odpowiadają `503 TRUSTED_INGRESS_REQUIRED`. Adres proxy nigdy nie jest brany za klienta, bo wspólny licznik pozwalałby jednemu klientowi zablokować czat wszystkim. Skutek: obraz `ws` za proxy dostawcy nie przyjmuje połączeń do czasu adaptera z #90 (logowanie produkcyjne bez zaufanego adaptera też odmawia). Ostrzeżenie `realtime.handshake-source-failed` najwyżej raz na okno.
+- w produkcji (`NODE_ENV=production`) handshake dostaje `503` przed zapytaniami do bazy, tak jak limity HTTP odpowiadają `503 TRUSTED_INGRESS_REQUIRED`. Adres proxy nigdy nie jest brany za klienta, bo wspólny licznik pozwalałby jednemu klientowi zablokować czat wszystkim. Skutek: obraz `ws` za proxy dostawcy nie przyjmuje połączeń bez `TRUSTED_PROXY_IP` albo adaptera z #90 (logowanie produkcyjne bez zaufanego adaptera też odmawia). Ostrzeżenie `realtime.handshake-source-failed` najwyżej raz na okno.
 - poza produkcją (dev, testy) takie próby dzielą jedno źródło `unknown` z tym samym limitem.
 
 Odrzucenia limitem: licznik `auterva_ws_handshake_limited_total` (bez wpisu w logu na każdą odmowę), alert `WS_HANDSHAKE_FLOOD` (ticket, ≥ 100 w 5 min; runbook `monitoring-incidents.md#realtime`).

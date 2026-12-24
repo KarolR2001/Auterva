@@ -5,6 +5,7 @@ import { issueCompanyInvitation } from "@/modules/invitations/issue";
 import { currentTrustedClientAddress } from "@/modules/ingress/client-address";
 import { trustedClientAddress } from "@/modules/auth/trusted-address";
 import { takeRateLimit } from "@/modules/auth/rate-limit";
+import { providerHostname, readProviderHostConfig } from "@/modules/tenancy/provider-hostnames";
 import { accessFailure, onboardingFailure, onboardingRequestId, onboardingResponse,
   platformOnboardingActor, readOnboardingBody, uuid } from "@/modules/organizations/http";
 
@@ -19,8 +20,9 @@ async function handlePOST(request: Request, context: { params: Promise<{ organiz
     if (!body || Object.keys(body).some((key) => key !== "idempotencyKey")
       || typeof body.idempotencyKey !== "string" || !uuid.test(body.idempotencyKey))
       return onboardingResponse({ code: "INVALID_INPUT" }, 400, requestId);
-    const adminBaseDomain = process.env.AUTERVA_ADMIN_BASE_DOMAIN;
-    if (!adminBaseDomain) return onboardingResponse({ code: "HOST_DOMAINS_NOT_CONFIGURED" }, 503, requestId);
+    const { adminBaseDomain, adminHostPrefix } = readProviderHostConfig();
+    if (!providerHostname("company", adminBaseDomain, adminHostPrefix))
+      return onboardingResponse({ code: "HOST_DOMAINS_NOT_CONFIGURED" }, 503, requestId);
     let mailKey: Buffer;
     try { mailKey = parseMailPayloadKey(process.env.MAIL_PAYLOAD_KEY); }
     catch { return onboardingResponse({ code: "MAIL_NOT_CONFIGURED" }, 503, requestId); }
@@ -35,7 +37,7 @@ async function handlePOST(request: Request, context: { params: Promise<{ organiz
     if (!limit.allowed) return onboardingResponse({ code: "RATE_LIMITED" }, 429, requestId, limit.retryAfter);
     const result = await issueCompanyInvitation(prisma, { actorId: access.actorId!, sessionId: access.sessionId!,
       organizationId, idempotencyKey: body.idempotencyKey, requestId, now: new Date(),
-      adminBaseDomain, mailKey });
+      adminBaseDomain, adminHostPrefix, mailKey });
     return onboardingResponse(result, 201, requestId);
   } catch (error) { return onboardingFailure(error, requestId); }
 }
