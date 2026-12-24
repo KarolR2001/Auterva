@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactElement } from "react";
+import { useCallback, useMemo, useRef, useState, type FormEvent, type ReactElement } from "react";
 
 import { useUnsavedChanges } from "../panel/unsaved-changes-guard";
 import { Alert } from "../ui/alert";
 import { Button } from "../ui/button";
-import { focusInView, useFocusAfterRender } from "../ui/focus-in-view";
+import { useFocusAfterRender, watchFocus } from "../ui/focus-in-view";
 import { FormField, type ControlProps } from "../ui/form-field";
 import { Select } from "../ui/select";
 import { Textarea } from "../ui/textarea";
@@ -54,6 +54,7 @@ export function SettingsForm({ snapshot, section }: { snapshot: SettingsSnapshot
   const [conflict, setConflict] = useState<Conflict | null>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
   const noticeRef = useRef<HTMLDivElement>(null);
+  const conflictRef = useRef<HTMLDivElement>(null);
   const focus = useFocusAfterRender();
   const keys = useRef(new Map<string, string>());
   const inFlight = useRef(false);
@@ -77,6 +78,7 @@ export function SettingsForm({ snapshot, section }: { snapshot: SettingsSnapshot
       setNotice({ tone: "info", title: "Brak zmian do zapisania" });
       return true;
     }
+    const stayed = watchFocus();
     inFlight.current = true;
     setSaving(true);
     setNotice(null);
@@ -86,7 +88,7 @@ export function SettingsForm({ snapshot, section }: { snapshot: SettingsSnapshot
     // The message is under the buttons: on a phone, without the focus, it stays behind the bottom navigation (#538).
     const fail = (title: string, text: string) => {
       setNotice({ tone: "error", title, text });
-      focus(() => noticeRef.current);
+      focus(() => noticeRef.current, stayed);
     };
     try {
       for (const patch of patches) {
@@ -122,9 +124,10 @@ export function SettingsForm({ snapshot, section }: { snapshot: SettingsSnapshot
           );
           setErrors(mapped);
           setNotice({ tone: "error", title: "Popraw zaznaczone pola" });
-          focus(() => summaryRef.current);
+          focus(() => summaryRef.current, stayed);
         } else if (response.status === 409 && body.code === "SETTINGS_VERSION_CONFLICT") {
           setConflict({ currentVersion: typeof body.currentVersion === "number" ? body.currentVersion : null });
+          focus(() => conflictRef.current, stayed);
         } else if (response.status === 429) {
           fail("Za dużo prób", "Poczekaj chwilę i spróbuj ponownie. Dane pozostają w formularzu.");
         } else if (response.status === 403 || response.status === 401 || response.status === 404) {
@@ -151,15 +154,11 @@ export function SettingsForm({ snapshot, section }: { snapshot: SettingsSnapshot
     contextLabel: `ustawienia — ${sectionTitles[section].toLowerCase()}`,
     save: async () => {
       if (await submit()) return;
-      // The dialog of the shell closes: the errors, or the message below the buttons, take the focus.
-      focus(() => summaryRef.current ?? noticeRef.current);
+      // The dialog of the shell closes: the errors, the message below the buttons, or the conflict, take the focus.
+      focus(() => summaryRef.current ?? noticeRef.current ?? conflictRef.current);
       throw new Error("SETTINGS_SAVE_FAILED");
     },
   });
-
-  useEffect(() => {
-    if (conflict) queueMicrotask(() => focusInView(document.getElementById("settings-conflict")));
-  }, [conflict]);
 
   function change(name: string, value: string | boolean) {
     setValues((current) => ({ ...current, [name]: value }));
@@ -252,7 +251,7 @@ export function SettingsForm({ snapshot, section }: { snapshot: SettingsSnapshot
       {section === "kontakt" && <ContactQualityWarning snapshot={snapshot} />}
       {section === "prawne" && <LegalApprovalNotice />}
       {conflict && (
-        <div id="settings-conflict" tabIndex={-1} role="alert" className={styles.summary}>
+        <div ref={conflictRef} tabIndex={-1} role="alert" className={styles.summary}>
           <h2>Dane zmienił ktoś inny</h2>
           <p>
             Ustawienia tej firmy zostały zapisane w międzyczasie (admin ich nie edytuje, więc zrobił to inny superadmin lub inna karta).

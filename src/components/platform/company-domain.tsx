@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useUnsavedChanges } from "../panel/unsaved-changes-guard";
 import { Alert } from "../ui/alert";
 import { Button } from "../ui/button";
-import { useFocusAfterRender } from "../ui/focus-in-view";
+import { useFocusAfterRender, watchFocus } from "../ui/focus-in-view";
 import { FormField } from "../ui/form-field";
 import { TextInput } from "../ui/text-input";
 import { newIdempotencyKey } from "@/modules/organizations/new-company-form";
@@ -127,6 +127,7 @@ export function CompanyDomain({ organizationId, archived, onChanged, reloadKey =
 
   async function call(operation: Exclude<Busy, "load" | null>, method: string, path: string, body: Record<string, unknown>, success: (next: DomainState) => Notice) {
     if (busy) return;
+    const stayed = watchFocus();
     writeSeq.current += 1;
     setBusy(operation);
     setNotice(null);
@@ -162,7 +163,7 @@ export function CompanyDomain({ organizationId, archived, onChanged, reloadKey =
     writeSeq.current += 1;
     setBusy(null);
     onChanged?.();
-    focusAfterRender(() => (invalidInput ? document.getElementById(hostId) : status.current));
+    focusAfterRender(() => (invalidInput ? document.getElementById(hostId) : status.current), stayed);
   }
 
   function add(event: React.FormEvent) {

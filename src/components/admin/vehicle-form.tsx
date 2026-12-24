@@ -9,7 +9,7 @@ import { useUnsavedChanges } from "../panel/unsaved-changes-guard";
 import { Alert } from "../ui/alert";
 import { Button } from "../ui/button";
 import { Dialog } from "../ui/dialog";
-import { focusInView } from "../ui/focus-in-view";
+import { focusInView, watchFocus } from "../ui/focus-in-view";
 import {
   createDraft, errorMessage, listCategories, listWholeFleet, readVehicle, routes, setVehicleStatus, statusLabels, updateVehicle, companyContext,
   type FieldErrorMap, type PanelContext, type VehicleCategory, type VehicleDetail, type VehicleMutation, type VehicleStatus,
@@ -78,6 +78,8 @@ export function VehicleForm({ context = companyContext, vehicleId, title }: { co
   const heading = useRef<HTMLHeadingElement>(null);
   /** Ids of the elements to try for the focus after a failed operation (#525). */
   const focusIds = useRef<string[]>([]);
+  /** Of the operation that has just ended (#533); null when the user asked for the focus, e.g. in the list of errors. */
+  const stayed = useRef<(() => boolean) | null>(null);
   const router = useRouter();
 
   const status: VehicleStatus = vehicle?.status ?? "DRAFT";
@@ -124,11 +126,13 @@ export function VehicleForm({ context = companyContext, vehicleId, title }: { co
   }
   // The fields are disabled during an operation, and an open window keeps the focus: wait for the first, never for the second.
   useEffect(() => {
-    if (busy || !focusIds.current.length) return;
-    const ids = focusIds.current;
+    if (busy) return;
+    const [ids, may] = [focusIds.current, stayed.current];
     focusIds.current = [];
+    stayed.current = null;
+    if (!ids.length) return;
     // A window that has just closed gives the focus back to its button in a timer started before this one.
-    if (!dialog) setTimeout(() => focusInView(ids.map((id) => document.getElementById(id)).find(Boolean)), 0);
+    if (!dialog) setTimeout(() => { if (may?.() ?? true) focusInView(ids.map((id) => document.getElementById(id)).find(Boolean)); }, 0);
   });
 
   const applySaved = (result: VehicleMutation, next: FormValues) => {
@@ -219,7 +223,7 @@ export function VehicleForm({ context = companyContext, vehicleId, title }: { co
 
   async function run<T>(action: Action, task: () => Promise<T>): Promise<T | undefined> {
     if (working.current) return undefined;
-    working.current = true; setBusy(true); setNotice(null);
+    working.current = true; stayed.current = watchFocus(); setBusy(true); setNotice(null);
     try { return await task(); } finally { working.current = false; setBusy(false); }
   }
 

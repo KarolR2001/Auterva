@@ -691,6 +691,23 @@
       "testPaths": ["tests/e2e/save-and-leave.spec.ts"]
     },
     {
+      "issue": 533,
+      "scope": "Panel, bez zmiany wyglądu: po odpowiedzi serwera fokus przechodzi na wynik tylko wtedy, gdy użytkownik został przy przycisku, w formularzu albo w oknie operacji, albo fokus zginął z usuniętym lub wyłączonym elementem. Kto przeszedł gdzie indziej, zachowuje fokus, a wynik ogłasza komunikat. Jedna reguła dla sesji, zaproszenia administratora, domeny, blokady zbiorczej, kalendarza zewnętrznego, ustawień firmy, nowej firmy i formularza pojazdu.",
+      "referenceScreenIds": ["ADM-07", "ADM-10", "ADM-12", "ADM-16", "ADM-22", "PLT-03", "PLT-04", "PLT-10"],
+      "codePaths": [
+        "src/components/account/sessions-view.tsx",
+        "src/components/admin/bulk-blocks.tsx",
+        "src/components/admin/vehicle-form.tsx",
+        "src/components/calendar-feed/calendar-feeds.tsx",
+        "src/components/platform/company-card.tsx",
+        "src/components/platform/company-domain.tsx",
+        "src/components/platform/new-company-form.tsx",
+        "src/components/settings/settings-form.tsx",
+        "src/components/ui/focus-in-view.ts"
+      ],
+      "testPaths": ["tests/e2e/focus-ring.spec.ts", "tests/unit/focus-in-view.test.tsx"]
+    },
+    {
       "issue": 537,
       "scope": "Nowy pojazd w obu panelach, bez zmiany wyglądu: ponowny zapis po utraconej odpowiedzi nie tworzy drugiego szkicu, także bez nazwy, po „Zapisz szkic” i „Zapisz i wyjdź”. Wpisy zmienione przed ponowieniem trafiają do tego samego szkicu. „Sprawdź listę pojazdów” pokazuje też niedawne szkice bez nazwy. Szkicu zmienionego przez kogoś innego formularz nie nadpisuje, tylko pokazuje link. Nowo otwarty formularz to nowy szkic.",
       "referenceScreenIds": ["ADM-07"],

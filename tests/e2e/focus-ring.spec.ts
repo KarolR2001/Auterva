@@ -422,6 +422,100 @@ for (const place of places) {
   });
 }
 
+// #533: the answer of the server moves the focus of a user who waited, and leaves it to one who has gone elsewhere.
+type Operation = { name: string; area: "platform" | "admin"; path: string; start: (page: Page) => Promise<Locator>; answered?: (page: Page) => Locator };
+const wait = 700;
+const slowly = (method: string, reply?: Parameters<Route["fulfill"]>[0]) => async (route: Route) => {
+  if (route.request().method() !== method) return route.fallback();
+  await new Promise((resolve) => setTimeout(resolve, wait));
+  await (reply ? route.fulfill(reply) : route.continue());
+};
+const saveContact = (reply: Parameters<Route["fulfill"]>[0], message: string) => async (page: Page) => {
+  await page.route("**/settings/", slowly("PATCH", reply));
+  await page.getByLabel("E-mail kontaktowy").fill("inny@example.test");
+  await page.getByRole("button", { name: "Zapisz zmiany" }).press("Enter");
+  return messageBox(page, message);
+};
+const changeFeed = (method: string, url: string, open: RegExp, confirm: string) => async (page: Page) => {
+  await db.calendarFeedToken.deleteMany({ where: { organizationId: org } });
+  await db.calendarFeedToken.create({ data: { organizationId: org, createdByUserId: admin, label: "Telefon", tokenHash: randomBytes(32).toString("hex"), expiresAt: sqlDate(day(300)) } });
+  await page.reload({ waitUntil: "networkidle" });
+  await page.route(url, slowly(method));
+  await page.getByRole("button", { name: open }).press("Enter");
+  await page.getByRole("dialog").getByRole("button", { name: confirm }).press("Enter");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+};
+const feeds = "/admin/ustawienia/kalendarz-zewnetrzny/";
+const operations: Operation[] = [
+  { name: "ended session", area: "admin", path: "/admin/konto/sesje/", start: endSession(wait) },
+  { name: "issued invitation", area: "platform", path: `/firmy/${newOrg}/`, start: invite(wait, { status: 201, json: {} }, "Zaproszenie wydane i zapisane w kolejce.") },
+  { name: "refused domain", area: "platform", path: `/firmy/${newOrg}/`, answered: (page) => page.locator("[aria-invalid='true']"), start: async (page) => {
+    await page.route("**/domains/", slowly("PUT", { status: 400, json: { code: "INVALID_HOSTNAME" } }));
+    await page.getByLabel(/Nazwa domeny/).fill("auta.example.test");
+    await page.getByRole("button", { name: "Dodaj domenę" }).press("Enter");
+    return page.getByLabel(/Nazwa domeny/);
+  } },
+  { name: "preview of the bulk block", area: "admin", path: "/admin/kalendarz/", start: async (page) => {
+    await page.route("**/blocks/bulk/", slowly("POST", { json: { dryRun: true, onConflict: "ABORT", wouldSave: [{ vehicleId: car }], rejected: [] } }));
+    await page.getByRole("button", { name: "Blokada zbiorcza" }).press("Enter");
+    await page.getByRole("checkbox", { name: /Alfa Atlas/ }).press("Space");
+    await page.locator("#bulk-from").fill(day(5));
+    await page.locator("#bulk-to").fill(day(6));
+    await page.getByRole("button", { name: "Sprawdź konflikty" }).press("Enter");
+    return messageBox(page, "Podgląd konfliktów");
+  } },
+  // Both start in a window that closes, so the focus comes back to a button that is off by then.
+  { name: "changed address of the external calendar", area: "admin", path: feeds, start: async (page) => {
+    await changeFeed("POST", "**/calendar-feeds/*/rotate/", /^Obróć adres/, "Obróć adres")(page);
+    return page.getByRole("heading", { name: "Adres kalendarza", exact: true });
+  } },
+  { name: "revoked address of the external calendar", area: "admin", path: feeds, start: async (page) => {
+    await changeFeed("DELETE", "**/calendar-feeds/*/", /^Odwołaj adres/, "Odwołaj adres")(page);
+    return messageBox(page, "Odwołano adres „Telefon”.");
+  } },
+  { name: "wrong field of the settings", area: "platform", path: `/firmy/${org}/ustawienia/?sekcja=kontakt`,
+    start: saveContact({ status: 400, json: { fieldErrors: { email: "INVALID_EMAIL" } } }, "Popraw zaznaczone pola") },
+  { name: "conflict of the settings", area: "platform", path: `/firmy/${org}/ustawienia/?sekcja=kontakt`,
+    start: saveContact({ status: 409, json: { code: "SETTINGS_VERSION_CONFLICT", currentVersion: 9 } }, "Dane zmienił ktoś inny") },
+  { name: "failed save of the settings", area: "platform", path: `/firmy/${org}/ustawienia/?sekcja=kontakt`,
+    start: saveContact({ status: 500, json: {} }, "Nie udało się zapisać") },
+  { name: "failed save of a vehicle", area: "admin", path: `/admin/pojazdy/${car}/`, start: async (page) => {
+    await page.route(`**/vehicles/${car}/`, slowly("PATCH", { status: 500, json: {} }));
+    await page.getByLabel("Marka").fill("Nowa marka");
+    await page.getByRole("button", { name: "Zapisz zmiany" }).press("Enter");
+    return messageBox(page, "Nie wiemy, czy zmiana została zapisana.");
+  } },
+  { name: "new company without an answer", area: "platform", path: "/firmy/nowa/", start: async (page) => {
+    await page.route("**/api/platform/companies/", slowly("POST", { status: 500, json: {} }));
+    await page.getByLabel(/Nazwa firmy/).fill("Firma bez odpowiedzi");
+    await page.getByLabel(/^E-mail administratora/).fill("ring-new@example.test");
+    await page.getByLabel(/^Okres próbny/).press("Space");
+    await page.getByRole("button", { name: "Zapisz firmę" }).first().press("Enter");
+    return messageBox(page, "Nie udało się zapisać firmy.");
+  } },
+];
+for (const operation of operations) {
+  test(`late answer, ${operation.name}: the focus goes to the result only when the user has waited (#533)`, async ({ browser }) => {
+    test.setTimeout(60_000);
+    for (const leaves of [false, true]) await test.step(leaves ? "the user has left" : "the user waits", async () => {
+      const page = await open(browser, 390, operation.area === "platform" ? "superadmin" : "admin");
+      await visit(page, operation.area, operation.path);
+      const result = await operation.start(page);
+      const answered = operation.answered?.(page) ?? result;
+      await expect(answered, "the operation is still running").toHaveCount(0);
+      const elsewhere = leaves ? await skipLink(page) : null;
+      await expect(answered).toBeVisible();
+      if (elsewhere) {
+        // The focus would move in the render that shows the result, or right after it.
+        await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 100))));
+        await expect(elsewhere).toBeFocused();
+      } else await expect(result).toBeFocused();
+      await page.context().close();
+    });
+    await db.calendarFeedToken.deleteMany({ where: { organizationId: org } });
+  });
+}
+
 test("a mouse press leaves the titles it gives the focus to without a ring (#503)", async ({ browser }) => {
   const inbox = await open(browser, 1440, "superadmin");
   await visit(inbox, "platform", "/wiadomosci/");
