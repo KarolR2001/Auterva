@@ -339,7 +339,7 @@ export function ChatPanel({ accountId, organizationId, conversationId: initialCo
       ws.onclose = (event) => {
         if (socket.current === ws) socket.current = null;
         if (closed) return;
-        if (isSessionLoss(event.code)) { setConnection("session-lost"); return; }
+        if (isSessionLoss(event.code)) { closed = true; setConnection("session-lost"); return; }
         schedule();
       };
     };
@@ -349,8 +349,11 @@ export function ChatPanel({ accountId, organizationId, conversationId: initialCo
       retryTimer.current = window.setTimeout(connect, reconnectDelay(attempts.current));
       attempts.current += 1;
     };
+    // A socket that outlived the outage may be dead without a close event, so the return of the network replaces it (#552).
     const onOnline = () => {
-      if (closed || socket.current) return;
+      if (closed) return;
+      const stale = socket.current;
+      if (stale) { stale.onmessage = null; stale.onclose = null; stale.close(1000); }
       if (retryTimer.current) window.clearTimeout(retryTimer.current);
       attempts.current = 0;
       connect();

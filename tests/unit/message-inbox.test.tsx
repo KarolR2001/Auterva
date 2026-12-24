@@ -235,6 +235,23 @@ describe("skrzynka superadmina (#53)", () => {
     expect(screen.queryByText(/Nowe:/)).toBeNull();
   });
 
+  it("powrót sieci otwiera nowe połączenie listy, a jego ready odświeża liczniki (#552)", async () => {
+    const rows = [row(A, "Alfa Rent")];
+    mockApi(rows);
+    renderInbox();
+    await screen.findByRole("button", { name: /Alfa Rent/ });
+    const silent = platformSocket();
+    rows[0] = row(A, "Alfa Rent", { unread: 1, lastSeq: 3, version: 2 });
+    act(() => { window.dispatchEvent(new Event("online")); });
+    expect(silent.readyState).toBe(3);
+    expect(FakeSocket.instances).toHaveLength(2);
+    act(() => FakeSocket.instances[1].emit({ type: "ready" }));
+    expect(await screen.findByText("Nowe: 1")).toBeInTheDocument();
+    act(() => FakeSocket.instances[1].close(4401)); // a lost session is not reconnected
+    act(() => { window.dispatchEvent(new Event("online")); });
+    expect(FakeSocket.instances).toHaveLength(2);
+  });
+
   it("mobile: wstecz wraca do listy z zachowanym stanem, fokus wraca na wiersz rozmowy", async () => {
     mockApi([row(A, "Alfa Rent"), row(B, "Beta Cars")]);
     const user = userEvent.setup();

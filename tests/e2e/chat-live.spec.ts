@@ -89,6 +89,18 @@ test("czat na żywo przez ingress: licznik skrzynki, wiadomości, pisanie, odczy
     await expect(page.locator("article", { hasText: "Odpowiedź platformy" })).toBeVisible({ timeout: 15_000 });
     await expect(operator.locator("article", { hasText: "Odpowiedź platformy" }).getByText("Przeczytano")).toBeVisible({ timeout: 30_000 });
 
+    // The network returns (#552): without a reload the panel replaces its socket and gets the message of the outage once.
+    const sockets = opened.filter((url) => url.startsWith(`ws://${adminHost}`)).length;
+    await page.context().setOffline(true);
+    await expect.poll(() => page.evaluate(() => navigator.onLine)).toBe(false);
+    await composer(page).fill("Szkic sprzed przerwy");
+    await send(operator, "Wysłane bez sieci firmy");
+    await page.context().setOffline(false);
+    await expect.poll(() => opened.filter((url) => url.startsWith(`ws://${adminHost}`)).length).toBe(sockets + 1);
+    await online(page);
+    await expect(page.locator("article", { hasText: "Wysłane bez sieci firmy" })).toHaveCount(1);
+    await expect(composer(page)).toHaveValue("Szkic sprzed przerwy");
+
     // The realtime process goes away: both sides say so, sending still works over HTTP and nothing is lost.
     await realtime.close();
     realtime = null;
@@ -104,7 +116,7 @@ test("czat na żywo przez ingress: licznik skrzynki, wiadomości, pisanie, odczy
     await online(operator);
     await expect(operator.locator("article", { hasText: "Wysłane w czasie przerwy" })).toBeVisible({ timeout: 30_000 });
     await expect(page.locator("article", { hasText: "Wysłane w czasie przerwy" }).getByText("Przeczytano")).toBeVisible({ timeout: 30_000 });
-    expect(await db.chatMessage.count({ where: { organizationId: org } })).toBe(3);
+    expect(await db.chatMessage.count({ where: { organizationId: org } })).toBe(4);
     expect(await db.job.count({ where: { organizationId: org } })).toBe(0);
   } finally {
     await operatorContext.close();

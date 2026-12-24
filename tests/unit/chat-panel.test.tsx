@@ -197,8 +197,26 @@ describe("czat firmy (#52)", () => {
     expect(FakeSocket.instances[1].url).toContain("after=cur-2");
     act(() => FakeSocket.instances[1].close(4401));
     await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
+    act(() => { window.dispatchEvent(new Event("online")); }); // nor does the return of the network (#552)
     expect(FakeSocket.instances).toHaveLength(2);
     expect(screen.getByRole("link", { name: "Zaloguj się ponownie" })).toHaveAttribute("href", "/admin/login");
+  });
+
+  it("powrót sieci otwiera nowe połączenie od ostatniego kursora, także gdy stare zamilkło bez zamknięcia (#552)", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json(history([m("1", false)])));
+    const user = userEvent.setup();
+    renderChat();
+    await waitFor(() => expect(FakeSocket.instances).toHaveLength(1));
+    const silent = FakeSocket.instances[0];
+    act(() => silent.emit({ type: "message", conversationId: "conv-1", message: m("2", false), cursor: "cur-2" }));
+    await user.type(screen.getByRole("textbox", { name: /Napisz wiadomość/ }), "szkic");
+    act(() => { window.dispatchEvent(new Event("online")); });
+    expect(FakeSocket.instances).toHaveLength(2);
+    expect(FakeSocket.instances[1].url).toContain("after=cur-2");
+    expect(silent.readyState).toBe(3);
+    act(() => FakeSocket.instances[1].emit({ type: "message", conversationId: "conv-1", message: m("3", false), cursor: "cur-3" }));
+    expect(screen.getByText("3")).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: /Napisz wiadomość/ })).toHaveValue("szkic");
   });
 
   it("read dopiero po ok. 500 ms faktycznej widoczności najnowszej wiadomości drugiej strony", async () => {
