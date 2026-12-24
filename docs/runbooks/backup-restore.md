@@ -4,6 +4,8 @@
 
 **RPO i RTO to cele. Zmierzone wartości z lokalnej fixture dowodzą poprawności metody, nie parametrów produkcyjnych.**
 
+Na własnym serwerze ARM64 te same polecenia uruchamiają `ops/raspberry-pi/backup.sh` i `restore.sh` ([instrukcja](../development/WDROZENIE_AUTERVY_NA_RASPBERRY_PI.md#kopia-i-odtworzenie)).
+
 ## Narzędzia i uprawnienia
 
 - `scripts/backup-restore.ts`: `backup`, `verify`, `restore`, `restore-company`, `age`, `prune`. Wymaga `pg_dump` i `pg_restore` w wersji nie niższej niż serwer (PostgreSQL 18), `BACKUP_ENCRYPTION_KEY` (32 bajty hex, przekazywany tylko przez środowisko operatora; nie w repo, manifeście ani logach) oraz `OPERATOR_ID` (wpis audytu `operator:<id>`).

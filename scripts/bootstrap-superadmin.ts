@@ -55,6 +55,8 @@ export function readHiddenLine(input: Readable & { isTTY?: boolean; setRawMode?:
       input.off("data", onData);
       input.off("error", onError);
       input.setRawMode?.(false);
+      // A resumed terminal keeps the process alive: without this the command never returned to the shell.
+      input.pause();
       output.write("\n");
     };
     const onError = (error: Error) => { cleanup(); reject(error); };

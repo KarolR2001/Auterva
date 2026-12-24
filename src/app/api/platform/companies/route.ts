@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { preregisterCompany } from "@/modules/organizations/onboarding";
 import { platformCompanyList } from "@/modules/organizations/read-http";
 import { creationContactFieldNames } from "@/modules/settings/fields";
+import { readProviderHostConfig, validProviderHostConfig } from "@/modules/tenancy/provider-hostnames";
 import { accessFailure, onboardingFailure, onboardingRequestId, onboardingResponse,
   platformOnboardingActor, readOnboardingBody, uuid } from "@/modules/organizations/http";
 
@@ -21,15 +22,14 @@ async function handlePOST(request: Request) {
       || typeof body.idempotencyKey !== "string" || !uuid.test(body.idempotencyKey)
       || creationContactFieldNames.some((key) => body[key] !== undefined && typeof body[key] !== "string"))
       return onboardingResponse({ code: "INVALID_INPUT" }, 400, requestId);
-    const adminBaseDomain = process.env.AUTERVA_ADMIN_BASE_DOMAIN;
-    const publicBaseDomain = process.env.AUTERVA_PUBLIC_BASE_DOMAIN;
-    if (!adminBaseDomain || !publicBaseDomain) return onboardingResponse({ code: "HOST_DOMAINS_NOT_CONFIGURED" }, 503, requestId);
+    const hosts = readProviderHostConfig();
+    if (!validProviderHostConfig(hosts)) return onboardingResponse({ code: "HOST_DOMAINS_NOT_CONFIGURED" }, 503, requestId);
     const result = await preregisterCompany(prisma, { actorId: access.actorId!, sessionId: access.sessionId!,
       name: body.name, slug: body.slug, adminEmail: body.adminEmail,
       trialGranted: body.trialGranted, paidThrough: body.paidThrough,
       idempotencyKey: body.idempotencyKey,
       contact: Object.fromEntries(creationContactFieldNames.map((key) => [key, body[key]])),
-      adminBaseDomain, publicBaseDomain, requestId });
+      ...hosts, requestId });
     return onboardingResponse(result, 200, requestId);
   } catch (error) { return onboardingFailure(error, requestId); }
 }

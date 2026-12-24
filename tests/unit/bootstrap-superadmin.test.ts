@@ -13,4 +13,6 @@ test("interactive password input never echoes or persists the entered secret", a
   expect(visible).toBe("Password: \n");
   expect(input.setRawMode).toHaveBeenCalledWith(true);
   expect(input.setRawMode).toHaveBeenLastCalledWith(false);
+  // Otherwise the open terminal keeps the finished command running.
+  expect(input.isPaused()).toBe(true);
 });
