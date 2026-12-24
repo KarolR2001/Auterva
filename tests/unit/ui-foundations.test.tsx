@@ -233,6 +233,54 @@ describe("wspólne komponenty", () => {
     expect(trigger).toHaveFocus();
   });
 
+  describe("powrót fokusu, gdy przeglądarka nie daje go naciśniętemu przyciskowi (Safari, #497)", () => {
+    function Example({ onPress }: { onPress?: () => void }) {
+      const [open, setOpen] = useState(false);
+      return (
+        <main tabIndex={-1}>
+          <input aria-label="Pole" />
+          {/* Safari gives the focus of a pressed button to the nearest focusable ancestor. */}
+          <button onMouseDown={(event) => { event.preventDefault(); event.currentTarget.closest("main")?.focus(); }}
+            onClick={() => { onPress?.(); setOpen(true); }}>Otwórz</button>
+          <Dialog open={open} onOpenChange={setOpen} title="Okno" primaryAction={{ label: "Zapisz", onClick: vi.fn() }}
+            secondaryAction={{ label: "Anuluj", onClick: () => setOpen(false) }} />
+        </main>
+      );
+    }
+    const closeWithEscape = async (user: ReturnType<typeof userEvent.setup>) => {
+      const dialog = await screen.findByRole("dialog", { name: "Okno" });
+      await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
+      await user.keyboard("{Escape}");
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    };
+
+    it("oddaje fokus naciśniętemu przyciskowi", async () => {
+      const user = userEvent.setup();
+      render(<Example />);
+      await user.click(screen.getByRole("button", { name: "Otwórz" }));
+      await closeWithEscape(user);
+      expect(screen.getByRole("button", { name: "Otwórz" })).toHaveFocus();
+    });
+
+    it("oddaje fokus polu, gdy kliknięcie przycisku wywołał Enter w polu", async () => {
+      const user = userEvent.setup();
+      render(<Example />);
+      const field = screen.getByRole("textbox", { name: "Pole" });
+      await user.click(field);
+      fireEvent.click(screen.getByRole("button", { name: "Otwórz" }), { detail: 0 });
+      await closeWithEscape(user);
+      expect(field).toHaveFocus();
+    });
+
+    it("oddaje fokus elementowi, na który strona przeniosła go przed otwarciem okna (menu wiersza)", async () => {
+      const user = userEvent.setup();
+      render(<Example onPress={() => screen.getByRole("textbox", { name: "Pole" }).focus()} />);
+      await user.click(screen.getByRole("button", { name: "Otwórz" }));
+      await closeWithEscape(user);
+      expect(screen.getByRole("textbox", { name: "Pole" })).toHaveFocus();
+    });
+  });
+
   it("daje bezpieczne anulowanie i początkowy fokus bez secondaryAction", async () => {
     const user = userEvent.setup();
     const onDelete = vi.fn();

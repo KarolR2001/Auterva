@@ -25,10 +25,6 @@
   font-size: var(--font-size-14);
 }
 
-.summary:focus {
-  outline: none;
-}
-
 .section {
   display: grid;
   gap: var(--space-4);
@@ -272,6 +268,8 @@
 .segment { display: flex; min-height: 44px; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-4); border: var(--border-width-hairline) solid var(--action-secondary-border); border-radius: var(--radius-md); cursor: pointer; }
 .segment:has(input:checked) { border-color: var(--action-primary-default); background: var(--surface-subtle); font-weight: var(--font-weight-semibold); }
 .segment:has(input:focus-visible) { outline: var(--border-width-active) solid var(--focus-ring); outline-offset: var(--focus-offset); }
+/* #503: one ring, on the whole card. */
+.segment input:focus-visible { outline: none; }
 @media (min-width: 768px) {
   .fieldGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   .segments { grid-template-columns: repeat(2, minmax(0, 1fr)); }
