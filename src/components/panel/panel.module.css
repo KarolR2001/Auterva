@@ -674,6 +674,14 @@
   outline-offset: var(--focus-offset);
 }
 
+/* #503: from 768 px the skip link lies on the dark sidebar: a light ring, inside, clear of the label under the link. */
+@media (min-width: 768px) {
+  .shell .shellSkipLink:focus-visible {
+    outline-color: var(--text-inverse);
+    outline-offset: calc(-1 * var(--border-width-active));
+  }
+}
+
 @media (max-width: 767px) {
   .shell {
     display: block;
@@ -784,6 +792,12 @@
     border-radius: 0;
     font-size: var(--font-size-12);
     text-align: center;
+  }
+
+  /* #503: inside, because the outer items touch the edges of the screen. */
+  .shellMobileNav .shellNavLink:focus-visible,
+  .shellMoreTrigger:focus-visible {
+    outline-offset: calc(-1 * var(--border-width-active));
   }
 
   .shellMobileNav .shellNavLink svg {

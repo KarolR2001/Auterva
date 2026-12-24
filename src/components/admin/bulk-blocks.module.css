@@ -4,7 +4,6 @@
 .crumbs a { color: var(--text-primary); }
 .crumbs a:focus-visible { outline: var(--border-width-active) solid var(--focus-ring); outline-offset: var(--focus-offset); }
 .title { margin: 0; font-size: var(--font-size-28); font-weight: var(--font-weight-bold); overflow-wrap: anywhere; }
-.title:focus { outline: none; }
 .sub { margin: var(--space-2) 0 var(--space-5); color: var(--text-secondary); }
 .banner:not(:empty) { margin-bottom: var(--space-4); }
 .banner:focus { outline: none; }
@@ -19,7 +18,6 @@
 .inline { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .dates { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); }
 .vehicles { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
-.vehicles:focus { outline: none; }
 .vehicle { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); padding: var(--space-2) var(--space-3);
   border: var(--border-width-hairline) solid var(--border-default); border-radius: var(--radius-md); }
 .vehicle:has(input:checked) { border-color: var(--border-strong); }
