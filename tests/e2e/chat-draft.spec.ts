@@ -217,3 +217,117 @@ test("skrzynka superadmina: szkic przeniesiony po ramce zostaje przy swojej firm
     });
   });
 });
+
+/** Keeps the answer to the first message back until the returned function is called; the server has it at once. */
+async function holdFirstAnswer(page: Page) {
+  let release = () => {};
+  const released = new Promise<void>((resolve) => { release = resolve; });
+  await page.exposeFunction("answerReleased", () => released);
+  await page.evaluate(() => {
+    const real = window.fetch;
+    let held = false;
+    window.fetch = async (input, init) => {
+      const response = await real(input, init);
+      if (init?.method === "POST" && String(input).endsWith("/messages/") && !held) {
+        held = true;
+        document.documentElement.dataset.held = "true";
+        await (window as unknown as { answerReleased: () => Promise<void> }).answerReleased();
+        document.documentElement.dataset.held = "false";
+      }
+      return response;
+    };
+  });
+  return { release, stored: () => expect(page.locator("html[data-held='true']")).toHaveCount(1), answered: () => expect(page.locator("html[data-held='false']")).toHaveCount(1) };
+}
+const sendMessageNow = (page: Page) => page.getByRole("button", { name: "Wyślij", exact: true }).click();
+const row = (page: Page, company: Company) => page.getByRole("button", { name: new RegExp(company.name) });
+const noFrames = (page: Page) => page.routeWebSocket(/\/ws\?/, () => undefined); // opens, but never brings a frame
+
+// #540: the answer to the first message comes to a panel that is closed by then.
+for (const newer of [false, true]) {
+  test(`skrzynka superadmina: spóźniona odpowiedź zamkniętego panelu nie przywraca ${newer ? "starszego szkicu" : "wysłanego szkicu"}`, async ({ page, context, baseURL }) => {
+    test.setTimeout(90_000);
+    await withCompanies({ context, baseURL }, true, async ({ companies: [first, second], url, writeAsAdmin }) => {
+      await writeAsAdmin(second, "pisze druga");
+      await page.goto(url(first));
+      await online(page);
+      const answer = await holdFirstAnswer(page);
+      await composer(page).fill("pierwsza wiadomość");
+      await sendMessageNow(page);
+      await expect(bubble(page, "pierwsza wiadomość")).toHaveCount(1); // from the frame
+      await answer.stored();
+      await composer(page).fill("szkic");
+      await row(page, second).click();
+      await expect(bubble(page, "pisze druga")).toHaveCount(1);
+      await expect(composer(page)).toHaveValue("");
+      await row(page, first).click();
+      await expect(composer(page)).toHaveValue("szkic");
+      if (newer) await composer(page).fill("nowszy tekst");
+      await sendMessageNow(page);
+      await expect(bubble(page, newer ? "nowszy tekst" : "szkic")).toHaveCount(1);
+      await expect.poll(() => stored(page)).toEqual({});
+      answer.release();
+      await answer.answered();
+      await page.reload();
+      await expect(bubble(page, newer ? "nowszy tekst" : "szkic")).toHaveCount(1);
+      await expect(composer(page)).toHaveValue("");
+      expect(await stored(page)).toEqual({});
+    });
+  });
+}
+
+test("skrzynka superadmina, bez ramki: szkic wraca po przejściu do innej firmy przed odpowiedzią HTTP i nie trafia do tamtej", async ({ page, context, baseURL }) => {
+  test.setTimeout(90_000);
+  await withCompanies({ context, baseURL }, true, async ({ companies: [first, second], url, accountId, writeAsAdmin, conversationId }) => {
+    await writeAsAdmin(second, "pisze druga");
+    await noFrames(page);
+    await page.goto(url(first));
+    await expect(page.getByText(/^Brak wiadomości\. /)).toBeVisible();
+    const answer = await holdFirstAnswer(page);
+    await composer(page).fill("pierwsza wiadomość");
+    await sendMessageNow(page);
+    await answer.stored();
+    await composer(page).fill("tylko dla pierwszej");
+    await row(page, second).click();
+    await expect(bubble(page, "pisze druga")).toHaveCount(1);
+    await expect(composer(page)).toHaveValue("");
+    answer.release();
+    await answer.answered();
+    await expect(composer(page)).toHaveValue("");
+    await row(page, first).click();
+    await expect(bubble(page, "pierwsza wiadomość")).toHaveCount(1);
+    await expect(composer(page)).toHaveValue("tylko dla pierwszej");
+    await expect.poll(() => stored(page)).toEqual({ [`auterva:chat-draft:${accountId}:${await conversationId(first)}`]: "tylko dla pierwszej" });
+    await sendMessageNow(page);
+    await expect(bubble(page, "tylko dla pierwszej")).toHaveCount(1);
+    await expect.poll(() => stored(page)).toEqual({});
+  });
+});
+
+for (const superadmin of [false, true]) {
+  test(`${superadmin ? "skrzynka superadmina" : "czat firmy"}: bez ramki i bez odpowiedzi szkic wraca po odświeżeniu, a po wysłaniu nic nie zostaje`, async ({ page, context, baseURL }) => {
+    test.setTimeout(90_000);
+    await withCompanies({ context, baseURL }, superadmin, async ({ companies: [company], url, accountId, conversationId }) => {
+      await noFrames(page);
+      await page.goto(url(company));
+      await expect(page.getByText(/^Brak wiadomości\. /)).toBeVisible();
+      const answer = await holdFirstAnswer(page);
+      await composer(page).fill("pierwsza wiadomość");
+      await sendMessageNow(page);
+      await answer.stored();
+      await composer(page).fill("następny szkic");
+      await page.reload();
+      await expect(bubble(page, "pierwsza wiadomość")).toHaveCount(1);
+      await expect(composer(page)).toHaveValue("następny szkic");
+      // The first message has reached the server, so nothing waits for another try.
+      await expect(page.locator("[data-pending]")).toHaveCount(0);
+      expect(await stored(page)).toEqual({ [`auterva:chat-draft:${accountId}:${await conversationId(company)}`]: "następny szkic" });
+      await sendMessageNow(page);
+      await expect(bubble(page, "następny szkic")).toHaveCount(1);
+      await expect.poll(() => stored(page)).toEqual({});
+      await page.reload();
+      await expect(bubble(page, "następny szkic")).toHaveCount(1);
+      await expect(composer(page)).toHaveValue("");
+    });
+  });
+}

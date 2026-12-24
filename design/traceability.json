@@ -708,6 +708,13 @@
       "testPaths": ["tests/e2e/focus-ring.spec.ts", "tests/unit/focus-in-view.test.tsx"]
     },
     {
+      "issue": 540,
+      "scope": "Czat firmy (TEN-11) i rozmowa w skrzynce superadmina (PLT-09), bez zmiany wyglądu: szkic i niepewna wiadomość pozostawione pod kluczem firmy wracają, gdy rozmowa jest już znana, także po odświeżeniu bez ramki i bez odpowiedzi HTTP. Spóźniona odpowiedź zamkniętego panelu nie zapisuje szkicu, więc wysłany ani starszy tekst nie wraca do pola. Szkic zostaje przy swojej firmie i swoim koncie, a po wysłaniu nie zostaje pod żadnym kluczem.",
+      "referenceScreenIds": ["TEN-11", "PLT-09"],
+      "codePaths": ["src/components/chat/chat-panel.tsx"],
+      "testPaths": ["tests/e2e/chat-draft.spec.ts", "tests/unit/chat-panel.test.tsx"]
+    },
+    {
       "issue": 537,
       "scope": "Nowy pojazd w obu panelach, bez zmiany wyglądu: ponowny zapis po utraconej odpowiedzi nie tworzy drugiego szkicu, także bez nazwy, po „Zapisz szkic” i „Zapisz i wyjdź”. Wpisy zmienione przed ponowieniem trafiają do tego samego szkicu. „Sprawdź listę pojazdów” pokazuje też niedawne szkice bez nazwy. Szkicu zmienionego przez kogoś innego formularz nie nadpisuje, tylko pokazuje link. Nowo otwarty formularz to nowy szkic.",
       "referenceScreenIds": ["ADM-07"],

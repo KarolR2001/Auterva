@@ -387,6 +387,59 @@ describe("czat firmy (#52)", () => {
     });
   });
 
+  describe("wpisy pozostawione pod kluczem firmy, gdy rozmowa jest już znana (#540)", () => {
+    const left = { clientMessageId: "c-n1", body: "pierwsza", status: "uncertain" as const, message: "" };
+
+    it("panel przejmuje szkic i niepewną wiadomość, a wpisów innej firmy i innego konta nie rusza", async () => {
+      saveDraft("konto-a", "org:org-1", "szkic");
+      saveDraft("konto-a", "org:org-2", "inna firma");
+      saveDraft("konto-b", "org:org-1", "inne konto");
+      savePending("konto-a", "org:org-1", left);
+      vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json(history([])));
+      renderChat();
+      expect(screen.getByRole("textbox", { name: /Napisz wiadomość/ })).toHaveValue("szkic");
+      expect(await screen.findByText("Niepewny wynik wysyłki")).toBeInTheDocument();
+      expect(loadDraft("konto-a", "conv-1")).toBe("szkic");
+      expect(loadDraft("konto-a", "org:org-1")).toBe("");
+      expect(loadPending("konto-a", "conv-1")).toEqual(left);
+      expect(loadPending("konto-a", "org:org-1")).toBeNull();
+      expect(loadDraft("konto-a", "org:org-2")).toBe("inna firma");
+      expect(loadDraft("konto-b", "org:org-1")).toBe("inne konto");
+    });
+
+    it("szkic i wiadomość zapisane już pod kluczem rozmowy wygrywają, a niewysłana wiadomość nie ginie", async () => {
+      const newer = { ...left, clientMessageId: "c-n2", body: "druga" };
+      saveDraft("konto-a", "org:org-1", "stary");
+      saveDraft("konto-a", "conv-1", "świeższy");
+      savePending("konto-a", "org:org-1", left);
+      savePending("konto-a", "conv-1", newer);
+      vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json(history([])));
+      renderChat();
+      expect(screen.getByRole("textbox", { name: /Napisz wiadomość/ })).toHaveValue("świeższy");
+      expect(loadDraft("konto-a", "org:org-1")).toBe("");
+      expect(loadPending("konto-a", "conv-1")).toEqual(newer);
+      expect(loadPending("konto-a", "org:org-1")).toEqual(left);
+    });
+
+    it("spóźniona odpowiedź zamkniętego panelu nie przywraca wiadomości, którą potwierdził już następny panel", async () => {
+      const user = userEvent.setup();
+      let lose = () => {};
+      vi.spyOn(globalThis, "fetch").mockImplementation((_input, init) => init?.method === "POST"
+        ? new Promise<Response>((_resolve, reject) => { lose = () => reject(new TypeError("lost")); })
+        : Promise.resolve(Response.json(history([], { conversationId: null, newerCursor: null }))));
+      render(<ChatPanel accountId="konto-a" organizationId="org-1" conversationId={null} apiBase="/api/admin/chat" peerLabel="Auterva" companyName="Alfa Rent" loginHref="/admin/login" />);
+      await user.type(screen.getByRole("textbox", { name: /Napisz wiadomość/ }), "pierwsza");
+      await user.click(screen.getByRole("button", { name: "Wyślij" }));
+      const { clientMessageId } = loadPending("konto-a", "org:org-1")!;
+      cleanup();
+      vi.mocked(fetch).mockImplementation(async () => Response.json(history([{ ...m("n1", true, "pierwsza"), clientMessageId }])));
+      renderChat();
+      await waitFor(() => expect(screen.getByText(/Wysłano/)).toBeInTheDocument());
+      await act(async () => { lose(); });
+      expect(window.localStorage.length).toBe(0);
+    });
+  });
+
   it("429 z Retry-After blokuje ponowienie na podany czas", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.spyOn(globalThis, "fetch").mockImplementation(async (_input, init) =>
