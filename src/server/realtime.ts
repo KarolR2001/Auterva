@@ -4,6 +4,7 @@ import { prisma } from "../lib/prisma";
 import { parseRealtimeConfig } from "../modules/chat/realtime-config";
 import { startRealtimeServer } from "../modules/chat/realtime";
 import { createRealtimeAuthority } from "../modules/chat/resolve-tenant";
+import { trustedProxyClientAddress } from "../modules/ingress/trusted-proxy";
 import { log, runWithLogContext } from "../modules/observability/log";
 import { metrics, names } from "../modules/observability/metrics";
 import { initProcessObservability } from "../modules/observability/process";
@@ -11,6 +12,8 @@ import { initProcessObservability } from "../modules/observability/process";
 // Both are validated before anything listens: an invalid address or host list is a startup error, not a fallback.
 const config = parseRealtimeConfig(process.env);
 const { DATABASE_URL } = getServerEnv();
+const clientAddress = process.env.TRUSTED_PROXY_IP
+  ? trustedProxyClientAddress(process.env.TRUSTED_PROXY_IP) : undefined;
 
 let current: Awaited<ReturnType<typeof startRealtimeServer>> | null = null;
 const publishGauges = () => {
@@ -27,6 +30,7 @@ const server = await startRealtimeServer({
   config,
   databaseUrl: DATABASE_URL,
   authority: createRealtimeAuthority(prisma, auth),
+  clientAddress,
   // Events are fixed internal words (no user data); lost listener and failures are warnings, the rest informational.
   log: (event, principal) => {
     // Counted, not logged: every refusal of a flood would otherwise become a log line (alert WS_HANDSHAKE_FLOOD reads the counter).

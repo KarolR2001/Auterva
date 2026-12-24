@@ -222,6 +222,19 @@ describe("formularz nowej firmy w shellu (#25)", () => {
     expect(screen.getByLabelText(/Nazwa w adresie panelu/)).toHaveValue("moj");
   });
 
+  it("podgląd adresów używa wzoru z konfiguracji: dwie bazy albo jedna z prefiksami (#543)", async () => {
+    const user = userEvent.setup();
+    shell(<NewCompanyForm adminBaseDomain="a.test" publicBaseDomain="p.test" />);
+    await user.type(screen.getByLabelText(/Nazwa firmy/), "Alfa");
+    expect(screen.getByText("alfa.a.test")).toBeInTheDocument();
+    expect(screen.getByText("alfa.p.test")).toBeInTheDocument();
+    cleanup();
+    shell(<NewCompanyForm adminBaseDomain="strefa.test" publicBaseDomain="strefa.test" adminHostPrefix="panel-" publicHostPrefix="oferta-" />);
+    await user.type(screen.getByLabelText(/Nazwa firmy/), "Alfa");
+    expect(screen.getByText("panel-alfa.strefa.test")).toBeInTheDocument();
+    expect(screen.getByText("oferta-alfa.strefa.test")).toBeInTheDocument();
+  });
+
   it("awaria wysyłki zachowuje dane i ponawia z tym samym kluczem; zapis przechodzi dalej bez ostrzeżenia", async () => {
     const user = userEvent.setup();
     const assign = vi.spyOn(navigation, "assign").mockImplementation(() => {});

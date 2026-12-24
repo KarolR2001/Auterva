@@ -14,9 +14,13 @@ import {
   classifyCreateResponse, emptyCompanyForm, formFingerprint, isCompanyFormDirty, newIdempotencyKey, slugFromName,
   toCreateBody, validateCompanyForm, type CompanyField, type CompanyFormValues, type FieldErrors,
 } from "@/modules/organizations/new-company-form";
+import { providerHostname, type ProviderHostConfig } from "@/modules/tenancy/provider-hostnames";
 import styles from "./platform.module.css";
 
-type Props = { adminBaseDomain: string | null; publicBaseDomain: string | null };
+type Props = Pick<ProviderHostConfig, "adminHostPrefix" | "publicHostPrefix"> & {
+  adminBaseDomain: string | null;
+  publicBaseDomain: string | null;
+};
 type Status = "idle" | "saving" | "failed" | "uncertain";
 type Notice = { tone: "error" | "warning"; title: string; text?: string } | null;
 
@@ -46,7 +50,9 @@ async function lookupConflictFields(values: CompanyFormValues): Promise<FieldErr
   return errors;
 }
 
-export function NewCompanyForm({ adminBaseDomain, publicBaseDomain }: Props) {
+export function NewCompanyForm({
+  adminBaseDomain, publicBaseDomain, adminHostPrefix, publicHostPrefix,
+}: Props) {
   const [values, setValues] = useState<CompanyFormValues>(emptyCompanyForm);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [status, setStatus] = useState<Status>("idle");
@@ -173,7 +179,6 @@ export function NewCompanyForm({ adminBaseDomain, publicBaseDomain }: Props) {
   }
 
   const slug = values.slug.trim().toLowerCase();
-  const slugPreview = (base: string | null) => (base && slug ? `${slug}.${base}` : "—");
   const retry = status === "uncertain";
 
   return (
@@ -253,8 +258,8 @@ export function NewCompanyForm({ adminBaseDomain, publicBaseDomain }: Props) {
               autoComplete="off" onChange={(event) => { slugManual.current = true; update({ slug: event.target.value }, "slug"); }} />
           </FormField>
           <dl className={styles.preview}>
-            <div><dt>Adres panelu — podgląd</dt><dd>{slugPreview(adminBaseDomain)}</dd></div>
-            <div><dt>Publiczny adres Autervy</dt><dd>{slugPreview(publicBaseDomain)}</dd></div>
+            <div><dt>Adres panelu — podgląd</dt><dd>{providerHostname(slug, adminBaseDomain, adminHostPrefix) ?? "—"}</dd></div>
+            <div><dt>Publiczny adres Autervy</dt><dd>{providerHostname(slug, publicBaseDomain, publicHostPrefix) ?? "—"}</dd></div>
           </dl>
           </div>
           <p className={styles.hint}>Adres publiczny nie oznacza publikacji: strona działa dopiero po rejestracji administratora, przy ważnym okresie.</p>

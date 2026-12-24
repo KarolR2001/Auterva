@@ -555,7 +555,8 @@ type SetNewPasswordFormProps = {
 
 | Oś | Wartości w katalogu |
 |---|---|
-| `strength` | `weak`, `medium`, `strong` |
+| `strength` | `weak`, `medium`, `strong`, `too-short` |
+| `bar` | `yes` (reset hasła, aktywacja), `no` (strona konta: etykieta i cztery kryteria bez paska) |
 
 Komponent ma jedną responsywną anatomię skalowaną w zakresie 342–400 px. Nie dodano osi viewport, ponieważ mobile i desktop używają tej samej listy i tego samego zachowania.
 
@@ -5772,6 +5773,7 @@ Component ID każdej pozycji jest w `traceability.json` → `platform.components
 | `DS-PLT-003 CompanyDomain` | Sekcja „Domena własna” według `platform/company-domain.tsx`: 8 stanów od `empty` do `active`. Zagnieżdżona w `CompanyOperations`. |
 | `DS-PLT-004 CompanyDiagnostics` | Sekcja „Diagnostyka” według `platform/company-diagnostics.tsx`: 16 stanów adresu strony i poczty, w tym domena dodana, w trakcie sprawdzania, gotowa do aktywacji oraz z błędem DNS albo certyfikatu. Zagnieżdżona w `CompanyOperations` między statusem a archiwum. |
 | `DS-PLT-005 CompanyListCard` | Karta firmy na liście na telefonie według `platform/company-list.tsx`: `paid`, `trial`, `waiting`, `expired`, `archived`. Gdy lista ma co najmniej 900 px szerokości, jest tabelą. Brakuje wariantów dla firmy, której dane są usuwane albo już usunięte („Usunięta”, D-66); aplikacja je rysuje. |
+| `DS-PLT-006 CompanyArchiveDialog` | Okna archiwizacji, przywrócenia i odblokowania strony według `DIALOG_COPY` w `platform/company-ops.tsx`: `archive`, `restore`, `unlock` × `md` (640 px) i `sheet` (390 px, przy dolnej krawędzi telefonu). |
 | `DS-AUT-011 AccountActivationForm` | Aktywacja konta według `auth/activation-flow.tsx`. Mobile i desktop × default, validation, uncertain, invalid, done-ready, done-pending. |
 | `DS-SET-011 AppearanceSettingsForm` | „Wygląd publiczny” według `settings/settings-form.tsx` i `media-manager.tsx`. Mobile i desktop × saved, dirty, file-error, save-error, save-success. |
 | `DS-VEH-001 VehicleForm` | Formularz pojazdu według `admin/vehicle-form.tsx`. Mobile i desktop × new, draft-saved, publish-blocked, uploading, ready, published, edit-dirty, edit-saved. Sekcja „Zdjęcia” to zagnieżdżony `DS-FRM-023 ImageUploader`: inny stan zdjęć ustawia się przełączeniem tego wariantu. |

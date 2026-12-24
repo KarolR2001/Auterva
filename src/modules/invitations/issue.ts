@@ -5,13 +5,14 @@ import { appendAudit } from "@/modules/audit/append";
 import { requireAuditActor } from "@/modules/audit/actor";
 import { enqueueMail } from "@/modules/jobs/outbox";
 import { normalizeHostname } from "@/modules/tenancy/host-registry";
+import { providerHostname } from "@/modules/tenancy/provider-hostnames";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const tokenPattern = /^[A-Za-z0-9_-]{43}$/;
 const lifetimeMs = 168 * 60 * 60_000;
 
 type IssueInput = {
-  actorId: string; sessionId: string; organizationId: string; adminBaseDomain: string;
+  actorId: string; sessionId: string; organizationId: string; adminBaseDomain: string; adminHostPrefix?: string;
   idempotencyKey: string; requestId: string; now: Date; mailKey: Buffer;
 };
 type IssueResult = {
@@ -54,7 +55,7 @@ export async function issueCompanyInvitation(db: PrismaClient, input: IssueInput
     const company = await tx.organization.findUniqueOrThrow({ where: { id: input.organizationId },
       select: { slug: true, archivedAt: true, firstAdminRegisteredAt: true } });
     if (company.archivedAt || company.firstAdminRegisteredAt) throw new Error("INVITATION_COMPANY_INACTIVE");
-    const hostname = normalizeHostname(`${company.slug}.${baseDomain}`);
+    const hostname = providerHostname(company.slug, baseDomain, input.adminHostPrefix);
     if (!hostname) throw new Error("INVITATION_INVALID_HOST");
     const host = await tx.hostMapping.findUnique({ where: { hostname },
       select: { organizationId: true, area: true, status: true, hostname: true } });

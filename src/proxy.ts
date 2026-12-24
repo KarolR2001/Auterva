@@ -9,6 +9,7 @@ import { randomUUID } from "node:crypto";
 import { documentCsp, isDocumentPath, newNonce } from "./modules/tenancy/csp";
 import { bodyLimitForPath } from "./modules/tenancy/json-body";
 import { withErrorRequestId } from "./modules/tenancy/request-id";
+import { currentTrustedClientAddress } from "./modules/ingress/client-address";
 
 const unavailablePage = `<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">`
   + `<meta name="robots" content="noindex"><title>Chwilowy błąd</title></head><body><main><h1>Chwilowy błąd</h1>`
@@ -92,6 +93,9 @@ async function route(request: NextRequest) {
   for (const name of ["x-forwarded-host", "x-forwarded-proto", "x-forwarded-for", "x-real-ip", "cf-connecting-ip", "x-auterva-client-address", "x-auterva-internal-rewrite"]) {
     headers.delete(name);
   }
+  // The hosted listener validated TLS at the proxy before passing control to Next.
+  // Preserve that scheme so Next constructs an HTTPS URL for the route handler.
+  if (process.env.TRUSTED_PROXY_IP && currentTrustedClientAddress()) headers.set("x-forwarded-proto", "https");
   headers.set("host", authority!);
   if (mapping.area === "MARKETING" || mapping.area === "COMPANY_PUBLIC") headers.delete("cookie");
   // #57: HTML documents get a per-request nonce CSP; Next reads the nonce from the request header and tags its scripts.

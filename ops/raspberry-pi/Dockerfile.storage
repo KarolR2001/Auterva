@@ -1,0 +1,12 @@
+FROM debian:bookworm-20261218-slim AS download
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl
+WORKDIR /tmp
+RUN curl --fail --silent --show-error --location \
+      https://github.com/seaweedfs/seaweedfs/releases/download/4.49/linux_arm64.tar.gz \
+      --output weed.tar.gz \
+    && echo 'a485c128d14f5cb7582769799b9faee9816bb3dbcce1a0b04fe6519502423253  weed.tar.gz' | sha256sum -c - \
+    && tar -xzf weed.tar.gz weed
+
+FROM debian:bookworm-20261218-slim
+COPY --from=download --chmod=0755 /tmp/weed /usr/local/bin/weed
+ENTRYPOINT ["/usr/local/bin/weed"]
