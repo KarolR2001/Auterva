@@ -5505,14 +5505,13 @@ type MultiSelectProps = {
 Kontrakt: jeden wiersz sekcji „Zdjęcia” w formularzu pojazdu: gotowe zdjęcie albo plik w kolejce. `ReorderableGallery` i `ImageUploader` składają jego instancje.
 
 - Katalog: `1e066793-8858-8051-8008-cf334fe56bef`.
-- Variant Set: `1e066793-8858-8051-8008-cf334fe56bf2`; głowa biblioteczna: `92bfc32e-2dd6-801a-8008-bed26ae93547`.
+- Variant Set: `1e066793-8858-8051-8008-cf334fe56bf2`; głowa biblioteczna: `6bb2acb0-1993-8024-8009-2445e8203f92`.
 
 | Oś | Wartości |
 |---|---|
-| `layout` | `mobile` (324 px), `desktop` (526 px), `legacy` |
+| `layout` | `mobile` (324 px), `desktop` (526 px) |
 | `state` | `cover`, `regular`, `uploading`, `queued`, `failed`, `rejected` |
 
-- `legacy` to cztery stare kafelki (`cover`, `regular`, `uploading`, `failed`). Nowe plansze ich nie używają. W Ekranach i scenariuszach kopii nie ma, ale w Systemie używa ich 14 wystąpień na planszach wzorców (siatki 320, 390 i 1024 px, `CoverMarker`). Można je usunąć dopiero po przebudowie tych plansz.
 - `cover` i `regular`: zdjęcie, „Zdjęcie 1 z 3”, pole „Opis alternatywny” (opcjonalne), „Przesuń wyżej”, „Przesuń niżej”, „Usuń”. `regular` ma też „Ustaw jako główne”, `cover` odznakę „Główne” z gwiazdką.
 - `uploading` i `queued`: nazwa i rozmiar pliku, stan z ikoną, pasek postępu albo „Usuń z kolejki”.
 - `failed` można ponowić („Spróbuj ponownie”), `rejected` nie, bo plik ma zły format lub rozmiar.
@@ -5570,7 +5569,7 @@ Kontrakt: alias anatomii `DS-MED-005 ImageAdminTile`. Nie powstał osobny kompon
 
 - Katalog aliasu: `1e066793-8858-8051-8008-cf339c934f76`.
 - Obszar wzorców: `1e066793-8858-8051-8008-cf339c934f79`.
-- Źródłowa głowa ImageAdminTile: `92bfc32e-2dd6-801a-8008-bed26ae93547`.
+- Źródłowa głowa ImageAdminTile: `6bb2acb0-1993-8024-8009-2445e8203f92`.
 
 Zdjęcie główne ma odznakę z ikoną gwiazdki i tekstem „Główne”; nie komunikuje statusu wyłącznie kolorem i nie ma akcji ustawienia. Pozostałe zdjęcia nie mają odznaki i udostępniają „Ustaw jako główne”.
 
