@@ -4040,6 +4040,11 @@
         "componentId": "950f9e25-34d9-80ab-8009-251d3746294f"
       },
       {
+        "id": "DS-PLT-006",
+        "name": "CompanyArchiveDialog",
+        "componentId": "d8c0a904-6c60-8012-8009-259b71843531"
+      },
+      {
         "id": "DS-AUT-011",
         "name": "AccountActivationForm",
         "componentId": "5fc39a1f-c06b-80dc-8009-1135e2ea65ae"
