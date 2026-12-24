@@ -11,6 +11,8 @@ Do prób używaj `test` i danych testowych. Jeden dysk i jedno łącze nie speł
 | Oferta firmy | `test-oferta-<slug>.TWOJA_STREFA` | `oferta-<slug>.TWOJA_STREFA` |
 | Strona Autervy | `test.TWOJA_STREFA` | `TWOJA_STREFA` |
 
+**Domeny własne firm nie działają w tym zestawie**: wejście odrzuca adresy spoza `TWOJA_STREFA`, a panel nie ma dostępu do zewnętrznego DNS. Domenę da się dodać na karcie firmy, ale nie da się jej potwierdzić ani aktywować: przy rekordzie CNAME widać „cel jeszcze nieskonfigurowany”, a diagnostyka podaje, że platforma nie ma konfiguracji domen własnych. Samo ustawienie `AUTERVA_CUSTOM_DOMAIN_CNAME_TARGET` tego nie zmieni. Oferta działa pod adresem z tabeli; obsługa domen własnych należy do #90.
+
 ## Wymagania
 
 - Serwer ARM64 z 64-bitowym systemem, 8 GB RAM i co najmniej 40 GB wolnego miejsca, najlepiej na SSD. Jedno środowisko ma limity pamięci na razem 3 GB.
