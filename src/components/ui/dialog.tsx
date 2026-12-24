@@ -31,6 +31,18 @@ type DialogProps = {
   fallbackFocus?: RefObject<HTMLElement | null>;
 };
 
+// Safari does not focus a button pressed with the mouse or a finger, so document.activeElement is not the opener there
+// (#497). Remember the pressed control until the focus moves on; one that took the focus needs no remembering. Clicks
+// made by the keyboard (detail 0) are left out: Enter in a field also clicks the submit button of its form.
+let pressed: HTMLElement | null = null;
+if (typeof document !== "undefined") {
+  document.addEventListener("click", (event) => {
+    const control = event.detail > 0 && event.target instanceof Element ? event.target.closest<HTMLElement>("button, a[href]") : null;
+    pressed = control === document.activeElement ? null : control;
+  }, true);
+  document.addEventListener("focusin", () => { pressed = null; }, true);
+}
+
 export function Dialog({
   open,
   onOpenChange,
@@ -62,9 +74,10 @@ export function Dialog({
           aria-describedby={description ? descriptionId : undefined}
           onOpenAutoFocus={(event) => {
             previousFocus.current =
-              document.activeElement instanceof HTMLElement
+              pressed ??
+              (document.activeElement instanceof HTMLElement
                 ? document.activeElement
-                : null;
+                : null);
             if (type === "destructive") {
               const cancelButton = actionsRef.current?.querySelector("button");
               if (cancelButton) {

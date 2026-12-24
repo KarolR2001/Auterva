@@ -622,6 +622,13 @@
       "testPaths": ["tests/e2e/focus-ring.spec.ts"]
     },
     {
+      "issue": 497,
+      "scope": "Okna obu paneli oparte na wspólnym komponencie Dialog, bez zmiany wyglądu: w Safari po otwarciu myszą lub dotykiem i zamknięciu klawiszem Escape, przyciskiem albo tłem fokus wraca na przycisk, który otworzył okno. Gdy ten przycisk jest wyłączony lub zniknął, karta firmy nadal ustawia fokus na nagłówku sekcji.",
+      "referenceScreenIds": ["ADM-05", "ADM-07", "ADM-09", "ADM-10", "ADM-22", "PLT-03", "OVR-06", "OVR-07", "OVR-09", "OVR-10", "OVR-11", "OVR-12"],
+      "codePaths": ["src/components/ui/dialog.tsx"],
+      "testPaths": ["tests/e2e/dialog-focus-return.spec.ts", "tests/unit/ui-foundations.test.tsx"]
+    },
+    {
       "issue": 493,
       "scope": "Lista pojazdów (PUB-02), bez zmiany wyglądu: otwarcie panelu „Wybierz termin”, „Filtry” lub „Sortuj” zamyka poprzedni w tej samej chwili, także po odrzuconym polu i po linku „Zmień termin”.",
       "referenceScreenIds": ["PUB-02"],
