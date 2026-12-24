@@ -379,9 +379,12 @@ export function VehicleCalendar({ context = companyContext, vehicleId, today: in
 
   function moveFocus(date: string, delta: number) {
     const target = addDays(date, delta);
-    if (target === date) return;
+    const targetMonth = monthOf(target);
+    const otherMonth = targetMonth !== monthRef.current;
+    // A day outside the calendar's range has no button: moving there would leave focus and the tab stop on different days (#485).
+    if (target === date || (otherMonth && clampMonth(targetMonth, today) !== targetMonth)) return;
     wantFocus.current = target; setFocusDate(target);
-    if (monthOf(target) !== monthRef.current) void loadMonth(clampMonth(monthOf(target), today));
+    if (otherMonth) void loadMonth(targetMonth);
   }
   function shiftBy(delta: number, keepFocus = false) {
     const target = clampMonth(shiftMonth(monthRef.current, delta), today);

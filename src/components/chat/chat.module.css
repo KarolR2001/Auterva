@@ -1,12 +1,12 @@
 .chat {
-  /* The panel is fitted to the viewport below the shell chrome; phones override the offset further down. */
+  /* The panel is fitted to the viewport below the shell chrome; phones override the offset further down. When the header, a
+     usable history and the composer do not fit (#486: a low screen and a longer message), it grows and the page scrolls. */
   --chat-fit: calc(100dvh - 160px);
   position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  height: var(--chat-fit);
-  min-height: 320px;
+  min-height: max(320px, var(--chat-fit));
   max-width: 760px;
 }
 
@@ -45,11 +45,6 @@
 /* Gap-refetch error (#411): a compact notice pinned above the history, never scrolled away. The history gives its room to
    the notice down to a small floor; only when even that does not fit, the panel grows by the missing part (the page scrolls
    to the composer) instead of clipping the notice or pushing it out of the viewport. */
-.chat[data-gap-error]:not([data-embedded]) {
-  height: auto;
-  min-height: max(320px, var(--chat-fit));
-}
-
 .chat[data-gap-error] .list {
   flex: 1 1 0px;
   min-height: var(--space-16);
@@ -102,8 +97,9 @@
 }
 
 .list {
-  flex: 1;
-  min-height: 0;
+  /* #486: room for the newest message (8 grid steps, as in the superadmin inbox); it takes what is left of the fitted panel. */
+  flex: 1 1 0px;
+  min-height: calc(var(--space-16) * 2);
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -325,7 +321,7 @@
 /* #435, #452: below the split view (phones and tablets) the inbox conversation grows with its content in every state (inbox.module.css), not only with the gap
    notice. The history keeps a usable height instead of collapsing under a long header; the recipient line would repeat
    the company name that the inbox heading right above already shows, so it stays for assistive technology only. The
-   company panel is not embedded and keeps its layout. */
+   company panel is not embedded: it keeps that line and has the same minimum height of the history (#486). */
 @media (max-width: 1023px) {
   .chat[data-embedded] {
     flex: 1 0 auto;
