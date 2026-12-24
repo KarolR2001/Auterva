@@ -118,16 +118,14 @@ export function ChatPanel({ accountId, organizationId, conversationId: initialCo
 
   // The draft and an unconfirmed message belong to (account, conversation): load them when the key changes (C-F124).
   // A first conversation moves from `org:` to its id once known: what the user typed or failed to send moves along.
-  // The ref comes first: a letter typed in the same render as the new key must move along too.
-  useEffect(() => { draftRef.current = draft; }, [draft]);
   useEffect(() => {
     const previous = keyRef.current;
     keyRef.current = conversationKey;
     const moved = previous !== conversationKey && previous.startsWith("org:");
-    const carriedDraft = moved ? draftRef.current : "";
     // A draft already stored for the conversation is newer than one only read back from `org:`, but never than typed text.
     const storedDraft = loadDraft(accountId, conversationKey);
-    setDraft((draftEdited.current && carriedDraft) || storedDraft || carriedDraft);
+    // Counted from the queued state: an edit made after the new key was drawn, but before this effect, stays (#532).
+    setDraft((current) => (moved && current && (draftEdited.current || !storedDraft) ? current : storedDraft));
     if (moved) saveDraft(accountId, previous, "");
     const carried = moved ? pendingRef.current : null;
     if (carried) {
@@ -141,6 +139,7 @@ export function ChatPanel({ accountId, organizationId, conversationId: initialCo
     }
     setDraftKeyLoaded(conversationKey);
   }, [accountId, conversationKey, setPending]);
+  useEffect(() => { draftRef.current = draft; }, [draft]);
   useEffect(() => {
     if (draftKeyLoaded === conversationKey) saveDraft(accountId, conversationKey, draft);
   }, [accountId, conversationKey, draft, draftKeyLoaded]);
@@ -534,7 +533,8 @@ export function ChatPanel({ accountId, organizationId, conversationId: initialCo
       if (result?.message) receive(result.message, null);
       if (waiting()) { clearPending(accountId, keyAtSend); clearPending(accountId, keyRef.current); }
       if (result?.conversationId) {
-        if (!conversationId && draftRef.current) saveDraft(accountId, result.conversationId, draftRef.current);
+        // Only a closed panel: an open one moves the draft itself, with edits this ref does not know yet.
+        if (!list.current && !conversationId && draftRef.current) saveDraft(accountId, result.conversationId, draftRef.current);
         setConversationId(result.conversationId);
       }
       if (waiting()) setPending(null);

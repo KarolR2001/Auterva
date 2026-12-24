@@ -129,6 +129,62 @@ for (const superadmin of [false, true]) {
   }
 }
 
+// The user edits the field right after the first message is drawn, before React has moved the draft to the new key.
+for (const superadmin of [false, true]) {
+  for (const source of ["ramka WebSocket", "odpowiedź HTTP"] as const) {
+    for (const [edit, result] of [["dopisana litera", "szkic!"], ["wyczyszczone pole", ""]] as const) {
+      test(`${superadmin ? "skrzynka superadmina" : "czat firmy"}, ${source}: ${edit} w chwili pokazania pierwszej wiadomości zostaje`, async ({ page, context, baseURL }) => {
+        test.setTimeout(90_000);
+        await withCompanies({ context, baseURL }, superadmin, async ({ companies: [company], url, accountId, writeAsAdmin, writeAsPlatform, conversationId }) => {
+          const http = source === "odpowiedź HTTP";
+          if (http) await page.routeWebSocket(/\/ws\?/, () => undefined); // opens, but never brings a frame
+          await page.goto(url(company));
+          await expect(page.getByText(/^Brak wiadomości\. /)).toBeVisible();
+          if (!http) await online(page);
+          let answer = () => {};
+          if (http) {
+            const typed = new Promise<void>((resolve) => { answer = resolve; });
+            await page.exposeFunction("draftTyped", () => typed);
+            await page.evaluate(() => {
+              const real = window.fetch;
+              window.fetch = async (input, init) => {
+                const response = await real(input, init);
+                if (init?.method === "POST") await (window as unknown as { draftTyped: () => Promise<void> }).draftTyped();
+                return response;
+              };
+            });
+            await composer(page).fill("pierwsza wiadomość");
+            await page.getByRole("button", { name: "Wyślij", exact: true }).click();
+            await expect(composer(page)).toHaveValue("");
+          }
+          await composer(page).fill("szkic");
+          await page.evaluate((value) => {
+            const observer = new MutationObserver(() => {
+              if (!document.querySelector("[data-message-id]")) return;
+              observer.disconnect();
+              const field = document.querySelector("textarea") as HTMLTextAreaElement;
+              Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(field, value);
+              field.dispatchEvent(new Event("input", { bubbles: true }));
+              document.documentElement.dataset.edited = "true";
+            });
+            observer.observe(document.body, { childList: true, subtree: true });
+          }, result);
+          if (http) answer();
+          else await (superadmin ? writeAsAdmin : writeAsPlatform)(company, "pierwsza wiadomość");
+          await expect(page.locator("html[data-edited]")).toHaveCount(1);
+          await expect(bubble(page, "pierwsza wiadomość")).toHaveCount(1);
+          const key = `auterva:chat-draft:${accountId}:${await conversationId(company)}`;
+          await expect.poll(() => stored(page)).toEqual(result ? { [key]: result } : {});
+          await expect(composer(page)).toHaveValue(result);
+          await page.reload();
+          await expect(bubble(page, "pierwsza wiadomość")).toHaveCount(1);
+          await expect(composer(page)).toHaveValue(result);
+        });
+      });
+    }
+  }
+}
+
 test("skrzynka superadmina: szkic przeniesiony po ramce zostaje przy swojej firmie", async ({ page, context, baseURL }) => {
   test.setTimeout(90_000);
   await withCompanies({ context, baseURL }, true, async ({ companies: [first, second], url, accountId, writeAsAdmin, conversationId }) => {
