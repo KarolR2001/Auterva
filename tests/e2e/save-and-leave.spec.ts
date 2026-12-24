@@ -239,6 +239,32 @@ for (const area of ["admin", "platform"] as const) for (const leaving of [false,
   });
 }
 
+test("new vehicle after a lost answer: the found draft has visible links and the focus, and a change made by someone else is named (#544)", async ({ browser }) => {
+  test.setTimeout(60_000);
+  const page = await open(browser, "admin", "/admin/pojazdy/nowy/");
+  const brand = page.getByLabel("Marka");
+  const [first, changed] = [`Przed zmianą ${randomUUID()}`, `Po zmianie ${randomUUID()}`];
+  const messages = page.locator("#vf-messages");
+  await loseFirstCreation(page);
+  await brand.fill(first);
+  await page.getByRole("button", { name: "Zapisz szkic" }).click();
+  await page.getByRole("button", { name: "Sprawdź listę pojazdów" }).press("Enter");
+  await expect(messages.getByText("Znaleziono szkic, który mógł powstać przed chwilą.")).toBeInViewport();
+  await expect(messages).toBeFocused();
+  for (const name of ["Pojazd bez nazwy", "Zobacz całą listę pojazdów"]) await expect(messages.getByRole("link", { name }).first()).toHaveCSS("text-decoration-line", "underline");
+
+  const { id } = await db.vehicle.findFirstOrThrow({ where: { organizationId: org, brand: first } });
+  await db.vehicle.update({ where: { id }, data: { model: "Cudzy model", version: { increment: 1 } } });
+  await brand.fill(changed);
+  await page.getByRole("button", { name: "Zapisz szkic" }).press("Enter");
+  await expect(messages.getByText("Ten szkic zmieniła inna osoba, dlatego Twoich wpisów nie zapisano; zostają w formularzu.")).toBeInViewport();
+  await expect(messages).toBeFocused();
+  await expect(messages.getByRole("link", { name: "Pojazd bez nazwy" })).toHaveAttribute("href", `/admin/pojazdy/${id}/`);
+  await expect(brand).toHaveValue(changed);
+  expect((await db.vehicle.findUniqueOrThrow({ where: { id } })).brand).toBe(first);
+  await page.context().close();
+});
+
 test("vehicle photos on a phone: a failed save opens the collapsed section with its message", async ({ browser }) => {
   const id = await addVehicle();
   const image = await db.vehicleImage.create({ data: { organizationId: org, vehicleId: id, storageKey: `e2e/${id}`, mime: "image/avif", width: 1200, height: 800,

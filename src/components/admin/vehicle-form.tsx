@@ -72,7 +72,11 @@ export function VehicleForm({ context = companyContext, vehicleId, title }: { co
   const createKey = useRef<string | null>(null);
   /** Version of that draft after the last save of this form; a higher one means that someone else changed it. */
   const draftVersion = useRef(0);
+  /** The answer to a save there was lost: the higher version may then be our own. */
+  const draftUnknown = useRef(false);
   const [candidates, setCandidates] = useState<{ id: string; name: string | null; slug: string | null; updatedAt: string }[] | null>(null);
+  /** The found draft was changed by someone else, so the entries were not saved there (#544). */
+  const [changedByOther, setChangedByOther] = useState(false);
   const working = useRef(false);
   /** Gets the focus after a confirmed operation (#516): its button is gone or disabled, and the result shows below the heading. */
   const heading = useRef<HTMLHeadingElement>(null);
@@ -181,12 +185,13 @@ export function VehicleForm({ context = companyContext, vehicleId, title }: { co
       if (!Object.keys(payload).length) { draftVersion.current = stored.data.version; return stored.data; }
       if (stored.data.version === draftVersion.current) {
         const result = await updateVehicle(context, id, stored.data.version, payload);
+        draftUnknown.current = !result.ok && (result.status === 0 || result.status >= 500);
         if (result.ok) { draftVersion.current = result.data.version; return result.data; }
         if (result.code !== "FLEET_VERSION_CONFLICT") { fromFailure(result, "create"); return null; }
       }
     }
     // Someone else has changed it: the user looks at the draft and decides.
-    setUncertain(null); setCandidates([stored.data]); focusIds.current = ["vf-messages"];
+    setUncertain(null); setCandidates([stored.data]); setChangedByOther(!draftUnknown.current); focusIds.current = ["vf-messages"];
     return null;
   }
 
@@ -196,7 +201,7 @@ export function VehicleForm({ context = companyContext, vehicleId, title }: { co
     if (Object.keys(found).length) { setErrors(found); setSummary(Object.keys(found)); reveal(found); return null; }
     setSummary(null);
     if (!vehicleId) {
-      sentAt.current ||= Date.now(); setCandidates(null);
+      sentAt.current ||= Date.now(); setCandidates(null); setChangedByOther(false);
       createKey.current ??= newClientUuid();
       const result = await createDraft(context, createPayload(values), createKey.current);
       if (!result.ok) {
@@ -294,6 +299,7 @@ export function VehicleForm({ context = companyContext, vehicleId, title }: { co
    */
   async function checkCreated() {
     await run("create", async () => {
+      focusIds.current = ["vf-messages"]; // the button goes away with its message
       const result = await listWholeFleet(context);
       if (!result.ok) { setNotice({ tone: "error", title: errorMessage(result.code), text: "Listy nie udało się odczytać. Twoje wpisy zostały zachowane." }); return; }
       const found = createCandidates(result.data, { name: values.name, slug: values.slug, at: sentAt.current });
@@ -401,15 +407,16 @@ export function VehicleForm({ context = companyContext, vehicleId, title }: { co
           </Alert>
         )}
         {candidates && candidates.length > 0 && (
-          <Alert tone="info" title="Znaleziono szkic, który mógł powstać przed chwilą." onDismiss={() => setCandidates(null)}>
-            Sprawdź, czy to Twój pojazd, i otwórz go, zamiast zapisywać drugi raz. Nic nie otwieramy automatycznie.
+          <Alert tone={changedByOther ? "warning" : "info"} onDismiss={() => setCandidates(null)}
+            title={changedByOther ? "Ten szkic zmieniła inna osoba, dlatego Twoich wpisów nie zapisano; zostają w formularzu." : "Znaleziono szkic, który mógł powstać przed chwilą."}>
+            {!changedByOther && "Sprawdź, czy to Twój pojazd, i otwórz go, zamiast zapisywać drugi raz. Nic nie otwieramy automatycznie."}
             <ul className={styles.summaryList}>
               {candidates.map((item) => (
-                <li key={item.id}><a href={`${context.hrefBase}/pojazdy/${item.id}/`}>{item.name ?? "Pojazd bez nazwy"}</a>
-                  {item.slug ? ` (adres: ${item.slug})` : ""}, utworzono {formatDate(item.updatedAt)}</li>
+                <li key={item.id}><a className={styles.linkButton} href={`${context.hrefBase}/pojazdy/${item.id}/`}>{item.name ?? "Pojazd bez nazwy"}</a>
+                  {item.slug ? ` (adres: ${item.slug})` : ""}, {changedByOther ? "zmieniono" : "utworzono"} {formatDate(item.updatedAt)}</li>
               ))}
             </ul>
-            <a href={`${context.hrefBase}/pojazdy/`}>Zobacz całą listę pojazdów</a>
+            <a className={styles.link} href={`${context.hrefBase}/pojazdy/`}>Zobacz całą listę pojazdów</a>
           </Alert>
         )}
         {uncertain && (

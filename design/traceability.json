@@ -715,6 +715,13 @@
       "testPaths": ["tests/e2e/chat-draft.spec.ts", "tests/unit/chat-panel.test.tsx"]
     },
     {
+      "issue": 544,
+      "scope": "Nowy pojazd po utraconej odpowiedzi: linki do znalezionego szkicu i do listy pojazdów są podkreślone, a po „Sprawdź listę pojazdów” fokus trafia na komunikat z wynikiem. Gdy szkic zmieniła inna osoba, komunikat mówi to wprost: wpisów nie zapisano i zostają w formularzu. Zapis bez zmian (#537).",
+      "referenceScreenIds": ["ADM-07"],
+      "codePaths": ["src/components/admin/vehicle-form.tsx"],
+      "testPaths": ["tests/e2e/save-and-leave.spec.ts", "tests/unit/vehicle-form-status.test.tsx"]
+    },
+    {
       "issue": 537,
       "scope": "Nowy pojazd w obu panelach, bez zmiany wyglądu: ponowny zapis po utraconej odpowiedzi nie tworzy drugiego szkicu, także bez nazwy, po „Zapisz szkic” i „Zapisz i wyjdź”. Wpisy zmienione przed ponowieniem trafiają do tego samego szkicu. „Sprawdź listę pojazdów” pokazuje też niedawne szkice bez nazwy. Szkicu zmienionego przez kogoś innego formularz nie nadpisuje, tylko pokazuje link. Nowo otwarty formularz to nowy szkic.",
       "referenceScreenIds": ["ADM-07"],
