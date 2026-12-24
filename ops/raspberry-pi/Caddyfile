@@ -1,0 +1,120 @@
+{
+	admin off
+	auto_https off
+	# Bez danych żądania w logach błędów: ścieżki zaproszeń i resetu zawierają jednorazowe tokeny.
+	log {
+		format filter {
+			wrap json
+			fields {
+				request delete
+			}
+		}
+	}
+}
+
+(refuse) {
+	header Cache-Control no-store
+	respond {args[0]}
+}
+
+# CF-Connecting-IP ustawia brzeg Cloudflare, a tu dociera wyłącznie przez konektor tunelu. Aplikacja dostaje adres
+# w osobnym nagłówku, który Caddy zawsze nadpisuje, więc wartość wysłana przez klienta nie przechodzi.
+(web) {
+	reverse_proxy web-{args[0]}:3000 {
+		header_up X-Auterva-Client-Address {http.request.header.CF-Connecting-IP}
+		header_up X-Forwarded-Proto https
+	}
+}
+
+(realtime) {
+	reverse_proxy ws-{args[0]}:3101 {
+		header_up Host ws:3101
+		header_up X-Auterva-Client-Address {http.request.header.CF-Connecting-IP}
+	}
+}
+
+# Panel platformy: /ws i /ws/platform. Panel firmy: tylko /ws. Oferta i strona Autervy: bez WebSocket.
+(platform) {
+	@platformWs path /ws /ws/platform
+	handle @platformWs {
+		import realtime {args[0]}
+	}
+	handle {
+		import web {args[0]}
+	}
+}
+
+(panel) {
+	handle /ws {
+		import realtime {args[0]}
+	}
+	handle {
+		import web {args[0]}
+	}
+}
+
+:8080 {
+	@untrusted not remote_ip 172.30.56.3
+	@withoutClient not header CF-Connecting-IP *
+	@withoutHttps not header X-Forwarded-Proto https
+
+	@prodApp host app.{$AUTERVA_ZONE}
+	@prodPanel {
+		host *.{$AUTERVA_ZONE}
+		expression `{http.request.host}.startsWith("panel-")`
+	}
+	@prodPublic {
+		host *.{$AUTERVA_ZONE}
+		expression `{http.request.host}.startsWith("oferta-")`
+	}
+	@prodMarketing host {$AUTERVA_ZONE}
+	@testApp host app-test.{$AUTERVA_ZONE}
+	@testPanel {
+		host *.{$AUTERVA_ZONE}
+		expression `{http.request.host}.startsWith("test-panel-")`
+	}
+	@testPublic {
+		host *.{$AUTERVA_ZONE}
+		expression `{http.request.host}.startsWith("test-oferta-")`
+	}
+	@testMarketing host test.{$AUTERVA_ZONE}
+
+	route {
+		handle @untrusted {
+			import refuse 403
+		}
+		handle @withoutClient {
+			import refuse 403
+		}
+		handle @withoutHttps {
+			import refuse 403
+		}
+		handle @prodApp {
+			import platform prod
+		}
+		handle @prodPanel {
+			import panel prod
+		}
+		handle @prodPublic {
+			import web prod
+		}
+		handle @prodMarketing {
+			import web prod
+		}
+		handle @testApp {
+			import platform test
+		}
+		handle @testPanel {
+			import panel test
+		}
+		handle @testPublic {
+			import web test
+		}
+		handle @testMarketing {
+			import web test
+		}
+		handle {
+			import refuse 404
+		}
+	}
+}

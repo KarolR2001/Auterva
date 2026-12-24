@@ -1,0 +1,64 @@
+name: auterva-edge
+
+x-service: &service
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  mem_limit: 128m
+  logging:
+    driver: json-file
+    options: {max-size: 10m, max-file: "5"}
+
+services:
+  gateway:
+    <<: *service
+    image: caddy:2.11.9-alpine
+    environment:
+      AUTERVA_ZONE: ${AUTERVA_ZONE:?}
+    volumes:
+      - type: bind
+        source: ./Caddyfile
+        target: /etc/caddy/Caddyfile
+        read_only: true
+        bind: {create_host_path: false}
+    networks:
+      tunnel:
+      # Stałe adresy muszą być równe AUTERVA_PROXY_IP w compose.env środowisk (prepare-environment.sh).
+      prod:
+        ipv4_address: 172.30.57.10
+      test:
+        ipv4_address: 172.30.58.10
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "8080"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+      start_interval: 1s
+
+  cloudflared:
+    <<: *service
+    image: cloudflare/cloudflared:2026.12.2
+    # Poziom fatal: komunikaty niższych poziomów zawierają adresy żądań, a w nich tokeny zaproszeń.
+    command: ["tunnel", "--no-autoupdate", "--loglevel", "fatal", "run", "--token-file", "/run/secrets/tunnel-token"]
+    volumes:
+      - type: bind
+        source: ${AUTERVA_TUNNEL_TOKEN_FILE:?}
+        target: /run/secrets/tunnel-token
+        read_only: true
+        bind: {create_host_path: false}
+    networks:
+      tunnel:
+        # Jedyny adres, od którego Caddy przyjmuje ruch (Caddyfile, @untrusted).
+        ipv4_address: 172.30.56.3
+
+networks:
+  tunnel:
+    ipam:
+      config:
+        - subnet: 172.30.56.0/24
+  prod:
+    external: true
+    name: auterva-ingress-prod
+  test:
+    external: true
+    name: auterva-ingress-test

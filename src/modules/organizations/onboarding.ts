@@ -8,6 +8,7 @@ import { requireAuditActor } from "@/modules/audit/actor";
 import { parseCreationContact } from "@/modules/settings/fields";
 import { paidEndExclusive } from "@/modules/service-period/state";
 import { normalizeHostname } from "@/modules/tenancy/host-registry";
+import { providerHostname, validProviderHostConfig, type ProviderHostConfig } from "@/modules/tenancy/provider-hostnames";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const slugPattern = /^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/;
@@ -16,9 +17,8 @@ const reservedSlugs = new Set(["admin", "api", "app", "auth", "assets", "cdn", "
   "staging", "preview", "dev", "mail", "smtp", "mx"]);
 const adminEmailSchema = z.email().max(254);
 
-type PreregisterInput = {
+type PreregisterInput = ProviderHostConfig & {
   actorId: string; sessionId: string; name: string; slug: string; adminEmail: string;
-  adminBaseDomain: string; publicBaseDomain: string;
   trialGranted: boolean; paidThrough: string | null;
   idempotencyKey: string; requestId: string;
   /** D-41: optional public contact/address (settings `contact`/`address` rules), flat field names. */
@@ -50,14 +50,13 @@ function normalizedInput(input: PreregisterInput) {
     || !uuid.test(input.idempotencyKey)
     || !uuid.test(input.requestId) || !name || name.length > 120 || !slugPattern.test(slug)
     || reservedSlugs.has(slug) || slug.startsWith("xn--") || !adminEmailSchema.safeParse(adminEmail).success
-    || !adminBase || !publicBase || adminBase === publicBase
-    || !adminBase.includes(".") || !publicBase.includes(".")
+    || !adminBase || !publicBase || !validProviderHostConfig(input)
     // The first label of either configured base (e.g. `sites`) is infrastructure, never a company slug.
     || slug === adminBase.split(".")[0] || slug === publicBase.split(".")[0]
     || typeof input.trialGranted !== "boolean") throw new Error("COMPANY_INVALID_INPUT");
   if (input.paidThrough !== null) paidEndExclusive(input.paidThrough);
-  const adminHostname = normalizeHostname(`${slug}.${adminBase}`);
-  const publicHostname = normalizeHostname(`${slug}.${publicBase}`);
+  const adminHostname = providerHostname(slug, adminBase, input.adminHostPrefix);
+  const publicHostname = providerHostname(slug, publicBase, input.publicHostPrefix);
   if (!adminHostname || !publicHostname) throw new Error("COMPANY_INVALID_HOST");
   return { name, slug, adminEmail, adminHostname, publicHostname,
     trialGranted: input.trialGranted, paidThrough: input.paidThrough,
