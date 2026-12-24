@@ -88,6 +88,8 @@ export function DateRangeField({ from, to, required, today, action }:
   const fromRef = useRef<HTMLInputElement>(null);
   const toRef = useRef<HTMLInputElement>(null);
   const rangeRef = useRef<HTMLInputElement>(null);
+  const pressing = useRef(false);
+  const leftByPress = useRef(false);
 
   const split = splitError(fromText, toText, today, required);
   const single = rangeError(rangeText, today);
@@ -102,12 +104,36 @@ export function DateRangeField({ from, to, required, today, action }:
     rangeRef.current?.setCustomValidity(single ?? "");
   }, [split?.field, split?.message, single]);
 
+  // A press takes the focus from the field between its `mousedown` and `mouseup` (a tap sends both). A message added at that
+  // moment moves the button below from under the finger and the browser sends it no click (#492), so it waits for the release.
+  useEffect(() => {
+    const onPress = (event: MouseEvent) => { pressing.current = event.button === 0; };
+    const onRelease = () => {
+      pressing.current = false;
+      if (leftByPress.current) setTouched(true);
+    };
+    window.addEventListener("mousedown", onPress, true);
+    window.addEventListener("mouseup", onRelease, true);
+    window.addEventListener("dragend", onRelease, true); // sent instead of `mouseup` when the press starts dragging a link or an image
+    window.addEventListener("keydown", onRelease, true); // the browser may never report the release; leaving with a key is not a press
+    return () => {
+      window.removeEventListener("mousedown", onPress, true);
+      window.removeEventListener("mouseup", onRelease, true);
+      window.removeEventListener("dragend", onRelease, true);
+      window.removeEventListener("keydown", onRelease, true);
+    };
+  }, []);
+  const onBlur = () => {
+    if (pressing.current) leftByPress.current = true;
+    else setTouched(true);
+  };
+
   const syncRange = (nextFrom: string, nextTo: string) => setRangeText(nextFrom || nextTo ? `${nextFrom} – ${nextTo}` : "");
   const error = touched ? (wide === false ? single : split?.message ?? null) : null;
   const describedBy = (hint: string) => `${hint}${error ? " filter-range-error" : ""}`;
 
   return (
-    <div className={styles.rangeRow} onBlur={() => setTouched(true)}>
+    <div className={styles.rangeRow} onBlur={onBlur}>
       <div className={`${styles.field} ${styles.rangeSingle}`}>
         <label className={styles.label} htmlFor="filter-range">Termin od — do</label>
         <input ref={rangeRef} id="filter-range" type="text" autoComplete="off" value={rangeText}
