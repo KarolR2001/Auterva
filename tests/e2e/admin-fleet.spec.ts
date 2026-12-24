@@ -97,14 +97,17 @@ test("fleet list and dashboard: empty states, filters, keyboard order, hide and 
     await expect(page.getByRole("heading", { level: 3 })).toHaveText(["Alfa Trzecia"]);
     await page.getByLabel("Dostępność dziś").selectOption("");
 
-    // D-42/D-50: status summary, category filter and "Ostatnia zmiana" sort button in one toolbar row; state lives in the address.
+    // D-42/D-50: status summary, category filter and "Ostatnia zmiana" sort button in one toolbar row (#553: up to about 1140 px the search has a row of its own); state lives in the address.
     await expect(page.getByText("3 pojazdy • 2 opublikowane • 1 szkic")).toBeVisible();
     const pills = () => [page.getByLabel("Szukaj"), page.getByRole("combobox", { name: "Publikacja" }), page.getByRole("combobox", { name: "Kategoria" }),
       page.getByRole("button", { name: /^Ostatnia zmiana/ }), page.getByRole("link", { name: "Dodaj pojazd" })];
     for (const width of [1024, 1100, 1200, 1280, 1320, 1440, 1920]) {
       await page.setViewportSize({ width, height: 800 });
-      await expect.poll(async () => new Set(await Promise.all(pills().map(async (pill) => Math.round((await pill.boundingBox())!.y / 8)))).size,
+      const search = page.getByLabel("Szukaj");
+      const row = width < 1200 ? pills().slice(1) : pills();
+      await expect.poll(async () => new Set(await Promise.all(row.map(async (pill) => Math.round((await pill.boundingBox())!.y / 8)))).size,
         { message: `toolbar controls share one row at ${width} px` }).toBe(1);
+      expect((await search.boundingBox())!.width, `search width at ${width} px`).toBeGreaterThanOrEqual(200);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `no overflow at ${width} px`).toBe(true);
       // #375: the closed Publikacja and Kategoria fields stay readable (at least 120 px) on a narrow desktop.
       for (const field of [page.getByRole("combobox", { name: "Publikacja" }), page.getByRole("combobox", { name: "Kategoria" })]) {

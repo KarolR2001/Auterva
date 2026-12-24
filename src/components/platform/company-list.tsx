@@ -215,10 +215,10 @@ function PurgedRow({ company }: { company: PlatformCompany }) {
         </span>
         <span className={styles.hostLine}>Dane trwale usunięte, firma nie przyjmuje operacji.</span>
       </th>
-      <td data-label="Okres usługi">—</td>
-      <td data-label="Widoczność">—</td>
-      <td data-label="Rejestracja">—</td>
-      <td data-label="Akcje">
+      <td data-label="Okres usługi" className={styles.cellEmpty}>—</td>
+      <td data-label="Widoczność" className={styles.cellEmpty}>—</td>
+      <td data-label="Rejestracja" className={styles.cellEmpty}>—</td>
+      <td data-label="Akcje" className={styles.cellActions}>
         <div className={styles.rowActions}>
           <a className={styles.openLink} href={`/firmy/${encodeURIComponent(company.organizationId)}`}
             aria-label={`Otwórz kartę usuniętej firmy (usunięta${completedAt ? ` ${formatInstantDate(completedAt)}` : ""})`}>

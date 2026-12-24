@@ -205,10 +205,12 @@
 .shellDesktopNav .shellNavLink {
   min-height: var(--button-height-md);
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-4);
+  /* #553: 8 px on the right, so "Czat z Autervą" and "Nowe" fit in one line. */
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
   color: var(--color-neutral-300);
   font-size: var(--font-size-14);
   line-height: var(--line-height-20);
+  white-space: nowrap;
 }
 
 .shellDesktopNav .shellNavLink:hover {
@@ -823,13 +825,15 @@
 
   .shellUnread {
     position: absolute;
-    top: var(--space-1);
-    right: var(--space-2);
+    /* #553: on the upper right corner of the 20 px icon, with a light edge where the current tab is dark. */
+    top: var(--space-2);
+    left: calc(50% + 6px);
     width: 8px;
     height: 8px;
     padding: 0;
     overflow: hidden;
     font-size: 0;
+    box-shadow: 0 0 0 2px var(--surface-default);
   }
 
   .shellMenu {

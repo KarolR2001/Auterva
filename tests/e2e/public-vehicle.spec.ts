@@ -51,7 +51,8 @@ test("vehicle detail: gallery by mouse and keyboard, availability result, calend
       { ...base, id: bare, slug: bareSlug, name: "Alfa Prosty", price: "0" },
     ] });
     await db.vehicleFeature.createMany({ data: [
-      { organizationId: org, vehicleId: car, code: "Klimatyzacja", value: "" }, { organizationId: org, vehicleId: car, code: "Kuchnia", value: "2 palniki" } ] });
+      { organizationId: org, vehicleId: car, code: "Klimatyzacja", value: "" }, { organizationId: org, vehicleId: car, code: "Kuchnia", value: "2 palniki" },
+      { organizationId: org, vehicleId: car, code: "Ogrzewanie", value: "postojowe, sterowane w aplikacji na telefonie, z osobnym czujnikiem w części sypialnej" } ] });
     await db.vehicleImage.createMany({ data: [img1, img2, img3].map((id, index) => ({ id, organizationId: org, vehicleId: car, storageKey: `e2e/${id}`,
       mime: "image/avif", width: 1200, height: 800, bytes: 10, status: "READY", position: index, isCover: index === 0, alt: index === 1 ? "Wnętrze z kuchnią" : null,
       variants: { large: `e2e/${id}-l`, thumb: `e2e/${id}-t` } })) });
@@ -63,6 +64,12 @@ test("vehicle detail: gallery by mouse and keyboard, availability result, calend
     await page.goto(`${origin}/pojazdy/${slug}/`);
     await expect(page.getByRole("heading", { level: 1, name: "Alfa Atlas" })).toBeVisible();
     await expect(page.getByText("od 229 zł / doba")).toBeVisible();
+    // #553: a text that wraps does not squeeze the icon next to it.
+    const initial = page.viewportSize()!;
+    await page.setViewportSize({ width: 320, height: 844 });
+    expect((await page.getByText(/^Ogrzewanie: postojowe/).locator("svg").boundingBox())!.width).toBe(16);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    await page.setViewportSize(initial);
     await expect(page.getByText("Zdjęcie 1 z 3", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: /^(Pokaż|Wybrane:) zdjęcie \d z 3$/ })).toHaveCount(3);
     expect(new Set(largeRequests).size).toBeLessThanOrEqual(1);

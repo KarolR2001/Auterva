@@ -275,7 +275,7 @@ export function SettingsForm({ snapshot, section }: { snapshot: SettingsSnapshot
           </ul>
         </div>
       )}
-      <h2>{sectionTitles[section]}</h2>
+      <h2 className={styles.formTitle}>{sectionTitles[section]}</h2>
       <fieldset className={styles.fieldset} disabled={saving}>
         <legend className={styles.srOnly}>{sectionTitles[section]}</legend>
         <div className={styles.grid}>

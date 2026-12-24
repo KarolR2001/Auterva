@@ -31,4 +31,22 @@ html {
   :where(a, button, input, select, textarea, summary, [tabindex]) {
     scroll-margin-block: var(--space-2);
   }
+  /* #553: native checkboxes, radios and the clear button of a search field in the colours of the tokens, not browser blue. */
+  :root {
+    accent-color: var(--action-primary-default);
+  }
+  ::-webkit-search-cancel-button {
+    appearance: none;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin-inline-start: var(--space-2);
+    background: var(--text-secondary);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E") center / contain no-repeat;
+    cursor: pointer;
+  }
+  /* #553: a long text next to an icon wraps; the icon keeps its size. */
+  .lucide {
+    flex-shrink: 0;
+  }
 }
