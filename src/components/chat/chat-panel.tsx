@@ -24,6 +24,8 @@ type Props = {
   companyName: string;
   /** Instrumental form for the subtitle ("kontakt z Autervą"); defaults to peerLabel. */
   peerWith?: string;
+  /** Genitive form for "Napisz do …" ("do Autervy"); defaults to peerLabel. */
+  peerTo?: string;
   loginHref: string;
   /** Sender label of own messages; defaults to the company name (company panel). The superadmin inbox signs "Auterva". */
   ownLabel?: string;
@@ -58,7 +60,7 @@ function wsUrl(organizationId: string, after: string | null) {
   return `${scheme}://${window.location.host}/ws?organizationId=${encodeURIComponent(organizationId)}${after ? `&after=${encodeURIComponent(after)}` : ""}`;
 }
 
-export function ChatPanel({ accountId, organizationId, conversationId: initialConversation, apiBase, peerLabel, companyName, peerWith, loginHref,
+export function ChatPanel({ accountId, organizationId, conversationId: initialConversation, apiBase, peerLabel, companyName, peerWith, peerTo, loginHref,
   ownLabel, draftOwner, subtitle, emptyText, embedded = false, readOnly = false, onArchived, reportsUnread = true }: Props) {
   const [phase, setPhase] = useState<"loading" | "error" | "ready">("loading");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -597,7 +599,7 @@ export function ChatPanel({ accountId, organizationId, conversationId: initialCo
           </Button>
         )}
         {phase === "ready" && messages.length === 0 && !pending && (
-          <p className={styles.note}>{emptyText ?? `Brak wiadomości. Napisz do ${peerLabel}, np. o rozliczeniu, domenie albo zmianie danych firmy.`}</p>
+          <p className={styles.note}>{emptyText ?? `Brak wiadomości. Napisz do ${peerTo ?? peerLabel}, np. o rozliczeniu, domenie albo zmianie danych firmy.`}</p>
         )}
         {messages.map((message) => {
           const header = dayHeaders.get(message.id) ?? null;
@@ -654,7 +656,7 @@ export function ChatPanel({ accountId, organizationId, conversationId: initialCo
         </Alert>
       ) : (
       <form className={styles.composer} onMouseDown={onSecondPress} onSubmit={(event) => { event.preventDefault(); submit(); }}>
-        <label htmlFor="chat-composer" className={styles.srOnly}>Napisz wiadomość do {peerLabel}</label>
+        <label htmlFor="chat-composer" className={styles.srOnly}>Napisz wiadomość do {peerTo ?? peerLabel}</label>
         <textarea
           id="chat-composer" ref={composer} className={styles.textarea} rows={1} value={draft}
           placeholder="Napisz wiadomość…" aria-invalid={overLimit || undefined} aria-describedby="chat-composer-hint"
