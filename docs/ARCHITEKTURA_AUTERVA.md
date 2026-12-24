@@ -825,8 +825,8 @@ Poniższy indeks obejmuje rzeczywiste boardy nazwane `FLOW-MVP-*` na stronach 14
 | 15 | `FLOW-MVP-04 / D / 11b — Nie udało się opublikować — dane zachowane` | `f625007f-d8bc-808b-8008-ccfa39c7a9fd` |
 | 15 | `FLOW-MVP-04 / D / 12 — Pojazd opublikowany` | `f625007f-d8bc-808b-8008-ccfa398cc009` |
 | 15 | `FLOW-MVP-04 / D / 13 — Publiczna oferta pojazdu` | `f625007f-d8bc-808b-8008-cd009f22f663` |
-| 15 | `FLOW-MVP-04 / D / 13a — Galeria / 1 z 2` | `92853b41-7b46-8088-8008-cd0d5fe6ecb3` |
-| 15 | `FLOW-MVP-04 / D / 13b — Galeria / 2 z 2` | `92853b41-7b46-8088-8008-cd0da7cc317f` |
+| 15 | `FLOW-MVP-04 / D / 13a — Galeria / 1 z 2` | `3c80a5d0-f953-8048-8009-246898628ca6` |
+| 15 | `FLOW-MVP-04 / D / 13b — Galeria / 2 z 2` | `3c80a5d0-f953-8048-8009-2468989f65c4` |
 
 </details>
 

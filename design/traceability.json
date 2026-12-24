@@ -3957,6 +3957,16 @@
         "componentId": "5fc39a1f-c06b-80dc-8009-11b7a5eba282"
       },
       {
+        "id": "DS-PLT-004",
+        "name": "CompanyDiagnostics",
+        "componentId": "ae941192-5ede-8014-8009-250f2802eb1f"
+      },
+      {
+        "id": "DS-PLT-005",
+        "name": "CompanyListCard",
+        "componentId": "950f9e25-34d9-80ab-8009-251d3746294f"
+      },
+      {
         "id": "DS-AUT-011",
         "name": "AccountActivationForm",
         "componentId": "5fc39a1f-c06b-80dc-8009-1135e2ea65ae"

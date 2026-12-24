@@ -57,7 +57,7 @@ Błąd i anulowanie dotyczą tylko drugiego pliku; pierwsze, główne zdjęcie p
 
 1. kontener akcji z Auto Layout;
 2. edytowalny `Label`;
-3. opcjonalne miejsce ikony — nieobecne w aktualnej macierzy `icon=none`.
+3. opcjonalna ikona Lucide 20 px przed etykietą (16 px w rozmiarze `sm`).
 
 ### Osie i pokrycie
 
@@ -66,10 +66,10 @@ Błąd i anulowanie dotyczą tylko drugiego pliku; pierwsze, główne zdjęcie p
 | `style` | `primary`, `secondary`, `tertiary`, `destructive` |
 | `state` | `default`, `hover`, `pressed`, `focus`, `disabled`, `loading` |
 | `size` | `sm`, `md`, `lg` |
-| `icon` | `none` |
+| `icon` | `none`, `archive`, `calendar-plus`, `history`, `image-plus`, `layers`, `maximize-2`, `pencil`, `plus`, `refresh-cw`, `trash-2` |
 | `width` | `hug` |
 
-Macierz ma 28 rzeczywistych wariantów. `md` obejmuje wszystkie kombinacje style/state; `sm` i `lg` mają reprezentatywne warianty primary/secondary w stanie default używane przez ButtonGroup. Ikony, `width=fill` i zbędne powtórzenia stanów dla każdego rozmiaru pozostają kontraktem runtime zamiast osobnymi rysunkami.
+Macierz ma 40 rzeczywistych wariantów. `md` obejmuje wszystkie kombinacje style/state; `sm` i `lg` mają reprezentatywne warianty primary/secondary w stanie default używane przez ButtonGroup. Warianty z ikoną rysują tylko te pary, których używają ekrany, i tylko stan default. `width=fill` oraz pozostałe powtórzenia stanów zostają kontraktem runtime zamiast osobnymi rysunkami.
 
 ### Tokeny i wymiary
 
@@ -295,8 +295,9 @@ Macierz zawiera 8 celowych kombinacji. Oba typy pokazują pełny cykl default/co
 
 ### Wymiary i zachowanie
 
-- `icon-only`: `sm=40`, `md=44`; zawsze wymaga kontekstowego `aria-label` i tooltipu;
-- `icon+label`: `sm=40`, `md=48`; ikona 16 px, etykieta 14 px, zaokrąglenie 12 px; label pozostaje widoczny;
+- w Penpocie `icon-only`: `sm=40`, `md=44`; `icon+label`: `sm=40`, `md=48`. Aplikacja ma jeden rozmiar, co najmniej 44 px;
+- `icon-only` zawsze wymaga kontekstowego `aria-label` i tooltipu;
+- `icon+label`: ikona 16 px, etykieta 14 px, zaokrąglenie 12 px; label pozostaje widoczny;
 - copied: ikona `Check`, tekst/nazwa „Skopiowano” i komunikat „Skopiowano do schowka” w `aria-live="polite"`;
 - error: ikona `CircleAlert`, tekst „Błąd kopiowania” albo dostępny komunikat „Nie udało się skopiować. Spróbuj ponownie.”;
 - feedback jest czasowy, ale ponowne kliknięcie w error ponawia kopiowanie.
@@ -3776,7 +3777,7 @@ type PublicFooterProps = {
 ```
 
 - Dozwolone kombinacje w MVP to `full/desktop`, `full/mobile` oraz `compact/responsive`; brakujące kombinacje nie są osobnymi wariantami.
-- Desktop pokazuje trzy kolumny: brand, nawigację i kontakt/legal. Mobile układa te sekcje pionowo w tej samej kolejności DOM.
+- Desktop pokazuje jeden wiersz, wysokość 108 px: brand, nawigację, telefon i legal przy prawej krawędzi. Mobile układa te sekcje pionowo w tej samej kolejności DOM.
 - Compact zawiera wyłącznie brand oraz kontakt/legal. Nie przechowuje pustej sekcji nawigacji ani pustej kolumny.
 - Każda sekcja zależna od danych jest renderowana warunkowo jako całość. Brak `navigation`, `phone` lub `legal` usuwa odpowiadający blok; nie zostawia pustego wrappera rezerwującego miejsce.
 - Telefon jest zwykłym linkiem `tel:` i nie uruchamia rezerwacji. Footer nie tworzy klienta, konta, płatności ani procesu rezerwacyjnego.
@@ -5763,12 +5764,14 @@ Component ID każdej pozycji jest w `traceability.json` → `platform.components
 |---|---|
 | `DS-SRV-001 ServiceStatusSummary` | Pokazuje osobno opłacony okres, trial i widoczność publiczną. Data opłacenia jest włącznie, trial trwa 336 godzin od zakończenia rejestracji. Koniec okresu nie blokuje funkcji panelu. Archiwizacja jest odrębnym stanem blokującym dostęp. Warianty `viewport`: desktop 560×403 px, mobile 358×491 px. |
 | `DS-CTX-001 CompanyContextBar` | W zagnieżdżonej obsłudze zawsze pokazuje wybraną firmę i powrót do platformy; aktorem nadal jest superadmin. Sama etykieta nie zastępuje serwerowej kontroli firmy i roli. Warianty `viewport`: desktop 1200×49 px, mobile 358×188 px. |
-| `DS-COM-001 ChatMessage` | Zwykły tekst, właściwy nadawca, czas i status wysłania/odczytu. Wiadomość staje się wysłana po potwierdzonym zapisie; retry nie tworzy duplikatu. Bez HTML i załączników. |
-| `DS-COM-002 ConversationItem` | Nazwa firmy, skrót ostatniej wiadomości, nieprzeczytane i oznaczenie lokalnego szkicu. Wybór odbiorcy pochodzi z autoryzowanej rozmowy. Loading, empty, filtered-empty i error są różnymi stanami listy. |
-| `DS-COM-003 MessageComposer` | Szkic lokalny osobno dla rozmowy, zachowany przy przejściu do innej rozmowy bez dialogu. Stan wysyłania/błędu/retry, typing i informacja o nowych wiadomościach; offline blokuje wysyłkę i nie tworzy kolejki. Po końcu opłaty czat nadal działa, po archiwizacji dostęp ustaje. |
+| `DS-COM-001 ChatMessage` | Dymek do 360 px (na telefonie 326 px): cudza wiadomość przy lewej krawędzi, własna przy prawej. Zwykły tekst, właściwy nadawca, czas i status wysłania/odczytu. Warianty `state`: `sent`, `sending` („Wysyłanie…”), `uncertain` („Niepewny wynik wysyłki”, „Ponów wysyłkę”) i `failed` („Nie wysłano”, także „Edytuj tekst”); dwa ostatnie mają przerywane obramowanie. Wiadomość staje się wysłana po potwierdzonym zapisie; retry nie tworzy duplikatu. Bez HTML i załączników. |
+| `DS-COM-002 ConversationItem` | Nazwa firmy, skrót ostatniej wiadomości, czas i znacznik. Warianty `tag`: `unread` („Nowe: N”), `draft` („Szkic” na tym urządzeniu), `archived` („Zarchiwizowana”) i `none`; w aplikacji znaczniki mogą wystąpić razem. Wybór odbiorcy pochodzi z autoryzowanej rozmowy. Loading, empty, filtered-empty i error są różnymi stanami listy. |
+| `DS-COM-003 MessageComposer` | Warianty `viewport` × `note` × `state`: puste pole (`empty`) ma nieaktywny przycisk „Wyślij”, wypełnione (`filled`) aktywny; podpowiedź o szkicu jest pod polem (`below`), a na telefonie w panelu firmy nad polem (`above`). Szkic lokalny osobno dla rozmowy, zachowany przy przejściu do innej rozmowy bez dialogu. Stan wysyłania/błędu/retry, typing i informacja o nowych wiadomościach; offline blokuje wysyłkę i nie tworzy kolejki. Po końcu opłaty czat nadal działa, po archiwizacji dostęp ustaje. |
 | `DS-PLT-001 CompanySetupForm` | „Dodaj firmę” według `platform/new-company-form.tsx`. Mobile i desktop × default, error, saving. |
 | `DS-PLT-002 CompanyOperations` | Karta firmy według `platform/company-card.tsx` i `company-ops.tsx`. Mobile i desktop × 12 stanów okresu, zaproszenia i archiwum. |
 | `DS-PLT-003 CompanyDomain` | Sekcja „Domena własna” według `platform/company-domain.tsx`: 8 stanów od `empty` do `active`. Zagnieżdżona w `CompanyOperations`. |
+| `DS-PLT-004 CompanyDiagnostics` | Sekcja „Diagnostyka” według `platform/company-diagnostics.tsx`: 16 stanów adresu strony i poczty, w tym domena dodana, w trakcie sprawdzania, gotowa do aktywacji oraz z błędem DNS albo certyfikatu. Zagnieżdżona w `CompanyOperations` między statusem a archiwum. |
+| `DS-PLT-005 CompanyListCard` | Karta firmy na liście na telefonie według `platform/company-list.tsx`: `paid`, `trial`, `waiting`, `expired`, `archived`. Gdy lista ma co najmniej 900 px szerokości, jest tabelą. Brakuje wariantów dla firmy, której dane są usuwane albo już usunięte („Usunięta”, D-66); aplikacja je rysuje. |
 | `DS-AUT-011 AccountActivationForm` | Aktywacja konta według `auth/activation-flow.tsx`. Mobile i desktop × default, validation, uncertain, invalid, done-ready, done-pending. |
 | `DS-SET-011 AppearanceSettingsForm` | „Wygląd publiczny” według `settings/settings-form.tsx` i `media-manager.tsx`. Mobile i desktop × saved, dirty, file-error, save-error, save-success. |
 | `DS-VEH-001 VehicleForm` | Formularz pojazdu według `admin/vehicle-form.tsx`. Mobile i desktop × new, draft-saved, publish-blocked, uploading, ready, published, edit-dirty, edit-saved. Sekcja „Zdjęcia” to zagnieżdżony `DS-FRM-023 ImageUploader`: inny stan zdjęć ustawia się przełączeniem tego wariantu. |
