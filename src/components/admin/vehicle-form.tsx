@@ -119,9 +119,10 @@ export function VehicleForm({ context = companyContext, vehicleId, title }: { co
   // The fields are disabled during an operation, and an open window keeps the focus: wait for the first, never for the second.
   useEffect(() => {
     if (busy || !focusIds.current.length) return;
-    const target = focusIds.current.map((id) => document.getElementById(id)).find(Boolean);
+    const ids = focusIds.current;
     focusIds.current = [];
-    if (!dialog) focusInView(target);
+    // A window that has just closed gives the focus back to its button in a timer started before this one.
+    if (!dialog) setTimeout(() => focusInView(ids.map((id) => document.getElementById(id)).find(Boolean)), 0);
   });
 
   const applySaved = (result: VehicleMutation, next: FormValues) => {

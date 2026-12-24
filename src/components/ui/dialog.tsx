@@ -91,10 +91,10 @@ export function Dialog({
             const opener = previousFocus.current;
             const lost = !opener?.isConnected || opener.matches(":disabled");
             const target = (lost && fallbackFocus?.current) || opener;
-            // The page has already moved the focus, e.g. to a field the server refused (#525).
-            const moved = document.activeElement && document.activeElement !== document.body;
-            if (moved || target) event.preventDefault();
-            if (!moved) target?.focus();
+            if (target) {
+              event.preventDefault();
+              target.focus();
+            }
           }}
         >
           {headerAction ? (

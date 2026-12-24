@@ -674,7 +674,6 @@
       "referenceScreenIds": ["ADM-07"],
       "codePaths": [
         "src/components/admin/vehicle-form.tsx",
-        "src/components/ui/dialog.tsx",
         "src/components/ui/focus-in-view.ts"
       ],
       "testPaths": ["tests/e2e/dialog-focus-return.spec.ts"]
