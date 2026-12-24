@@ -463,6 +463,10 @@
   min-width: 0;
   padding: var(--space-8) var(--space-10) var(--space-12);
 }
+/* Target of the skip link: inside, because outside the ring would meet the dark sidebar or the screen edge. */
+.shellMain:focus-visible {
+  outline-offset: calc(-1 * var(--border-width-active));
+}
 
 .shellBusyNotice {
   margin: 0 0 var(--space-4);
