@@ -59,6 +59,8 @@ type FieldsProps = {
  */
 export function FeedScopeFields({ scope, selected, vehicles, error, disabled, onScope, onSelected, onRetry }: FieldsProps) {
   const [search, setSearch] = useState("");
+  // Safari does not match :focus-visible on a radio reached with an arrow key, so the group remembers the last input.
+  const [byKeyboard, setByKeyboard] = useState(false);
   const all = vehicles.status === "ready" ? vehicles.items : [];
   const query = search.trim().toLocaleLowerCase("pl");
   const shown = query ? all.filter((vehicle) => vehicleName(vehicle).toLocaleLowerCase("pl").includes(query)) : all;
@@ -71,7 +73,8 @@ export function FeedScopeFields({ scope, selected, vehicles, error, disabled, on
 
   return (
     <div className={styles.scope}>
-      <fieldset className={styles.fieldset} disabled={disabled}>
+      <fieldset className={styles.fieldset} disabled={disabled} data-keyboard={byKeyboard || undefined}
+        onKeyDown={() => setByKeyboard(true)} onPointerDown={() => setByKeyboard(false)}>
         <legend className={styles.legend}>Zakres</legend>
         <label className={styles.option}>
           <input type="radio" name="feed-scope" value="FLEET" checked={scope === "FLEET"} onChange={() => onScope("FLEET")}

@@ -224,6 +224,22 @@ test("vehicle form: signing out follows a confirmed save only, also for a new ve
   await second.context().close();
 });
 
+// #530: a save alone gives the focus to its confirmation; under an open question it must not.
+test("vehicle form: when the sign-out after a confirmed save fails, the focus stays in the question", async ({ browser }) => {
+  const id = await addVehicle();
+  const page = await open(browser, "admin", `/admin/pojazdy/${id}/`);
+  await page.getByLabel("Marka").fill("Nowa marka");
+  await page.route("**/sign-out**", failWith(500));
+  await page.evaluate(() => document.getElementById("vf-messages")!.addEventListener("focus", () => { document.documentElement.dataset.escaped = "true"; }));
+  await page.getByRole("button", { name: "Menu użytkownika" }).filter({ visible: true }).click();
+  await saveAndLeave(page, page.getByRole("button", { name: "Wyloguj", exact: true }));
+  await expect(question(page).getByRole("alert")).toBeVisible();
+  await expect(page.getByText("Zapisano zmiany.", { exact: true })).toBeAttached();
+  expect(await question(page).evaluate((element) => element.contains(document.activeElement))).toBe(true);
+  await expect(page.locator("html")).not.toHaveAttribute("data-escaped");
+  await page.context().close();
+});
+
 test("company settings and the new company form: a failed save shows its message after the question closes", async ({ browser }) => {
   const page = await open(browser, "platform", `/firmy/${org}/ustawienia/?sekcja=kontakt`);
   let url = page.url();

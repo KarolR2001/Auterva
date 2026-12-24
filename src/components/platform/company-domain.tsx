@@ -42,7 +42,7 @@ const statusInfo = {
   PENDING_ROUTING: { label: "Oczekuje na routing i certyfikat", Icon: Clock,
     text: "Własność potwierdzona. Dodaj rekord CNAME i poczekaj na certyfikat, potem sprawdź konfigurację." },
   READY: { label: "Gotowa do aktywacji", Icon: CircleCheck,
-    text: "Dowody są komplet, ale domena nie jest aktywna. Adres publiczny nadal obsługuje alias, dopóki jej nie aktywujesz." },
+    text: "Dowody są kompletne, ale domena nie jest aktywna. Adres publiczny nadal obsługuje alias, dopóki jej nie aktywujesz." },
   ACTIVE: { label: "Aktywna", Icon: CircleCheck,
     text: "Alias przekierowuje na domenę własną. Strona jest widoczna tylko przy zarejestrowanym administratorze i ważnym okresie usługi." },
 } as const;
