@@ -6,6 +6,7 @@ import { availabilityToday, sqlDate } from "../../src/modules/availability/dates
 
 // #488: focus after closing the gallery and the contact sheet, and after submitting a wrong date from another panel.
 // #493: the filter panels of the catalogue, never two open at once.
+// #492: the first press of the submit button straight from a date field, without leaving the field before.
 // CI runs Chromium only, so the test takes away what Safari does not do on its own: a pressed button or link gets no
 // focus, and the browser does not move focus to an invalid field. The page has to do both itself in every engine.
 // Locally in WebKit, with nothing taken away (E2E_NATIVE=1):
@@ -55,11 +56,11 @@ test.afterAll(async () => {
   await new Promise((resolve) => proxy.close(resolve));
 });
 
-async function open(browser: Browser, width: number, path: string): Promise<Page> {
+async function open(browser: Browser, width: number, path: string, untouched = native): Promise<Page> {
   const { port } = proxy.address() as { port: number };
   const context = await browser.newContext({ viewport: { width, height: width < 768 ? 844 : 1024 }, hasTouch: width < 768, proxy: { server: `http://127.0.0.1:${port}` } });
   const page = await context.newPage();
-  if (!native) await page.addInitScript(() => {
+  if (!untouched) await page.addInitScript(() => {
     window.addEventListener("mousedown", (event) => { if ((event.target as Element).closest("button, a")) event.preventDefault(); }, true);
     window.addEventListener("invalid", (event) => event.preventDefault(), true);
   });
@@ -138,4 +139,73 @@ for (const width of [390, 1440]) {
       .toEqual([["Wybierz termin"], ["Filtry"], ["Wybierz termin"], ["Filtry"], ["Wybierz termin"]]);
     await page.context().close();
   });
+
+  // In the catalogue one date is missing, so „Do” is wrong from 768 px; on the home page „Od” has no year.
+  for (const { view, path, submit, date, wrong } of [
+    { view: "catalogue", path: "/pojazdy/", submit: "Zastosuj", date: "01.01.2090", wrong: "Do" },
+    { view: "home", path: "/", submit: "Sprawdź", date: "01.01", wrong: "Od" },
+  ]) {
+    test(`${view} at ${width} px: the first press of „${submit}” straight from the date field checks the form`, async ({ browser }) => {
+      // Nothing taken away here: the press itself has to take the focus from the field, as it does in every browser.
+      const page = await open(browser, width, path, true);
+      const field = page.getByRole("textbox", { name: width < 768 ? "Termin od — do" : wrong, exact: true });
+      const typed = page.getByRole("textbox", { name: width < 768 ? "Termin od — do" : "Od", exact: true });
+      const button = page.getByRole("button", { name: submit, exact: true });
+      const error = page.locator("#filter-range-error");
+      if (view === "catalogue") await press(page.locator("summary").filter({ hasText: /^Wybierz termin$/ }));
+      await typed.click();
+      await page.keyboard.type(date);
+      await expect(typed).toBeFocused();
+      await expect(error).toHaveCount(0);
+      // What each step of the press lands on: a button that moved away in between gets no `mouseup` and no `click`.
+      await button.evaluate((element) => {
+        const steps: string[] = [];
+        Object.assign(window, { pressSteps: steps });
+        for (const type of ["mousedown", "mouseup", "click"]) window.addEventListener(type, (event) => steps.push(`${type} ${event.target === element ? "on" : "off"} the button`), true);
+        window.addEventListener("invalid", () => { if (!steps.includes("invalid")) steps.push("invalid"); }, true);
+      });
+      // Near the top edge, where a button that moves down during the press is missed at every width.
+      const position = { x: 40, y: 6 };
+      await (width < 768 ? button.tap({ position }) : button.click({ position }));
+      await expect(error).toBeVisible();
+      expect(await page.evaluate(() => (window as unknown as { pressSteps: string[] }).pressSteps))
+        .toEqual(["mousedown on the button", "mouseup on the button", "click on the button", "invalid"]);
+      await expect(field).toBeFocused();
+      await page.context().close();
+    });
+  }
+
+  test(`catalogue at ${width} px: leaving a wrong date by a press elsewhere or by Tab still shows the message`, async ({ browser }) => {
+    const page = await open(browser, width, "/pojazdy/", true);
+    const typed = page.getByRole("textbox", { name: width < 768 ? "Termin od — do" : "Od", exact: true });
+    for (const leave of ["press", "Tab"]) {
+      await page.reload({ waitUntil: "networkidle" });
+      await press(page.locator("summary").filter({ hasText: /^Wybierz termin$/ }));
+      await typed.fill("01.01.2090");
+      await expect(page.locator("#filter-range-error")).toHaveCount(0);
+      if (leave === "press") await press(page.getByText("Terminem jest zakres od 1 do 365 dni."));
+      else await page.keyboard.press("Tab");
+      await expect(page.locator("#filter-range-error")).toBeVisible();
+    }
+    await page.context().close();
+  });
+
+  // The browser may never report the release (a native menu can take it), so the next key has to end the press.
+  for (const { where, target } of [
+    { where: "in the field", target: (page: Page) => page.getByRole("textbox", { name: width < 768 ? "Termin od — do" : "Od", exact: true }) },
+    { where: "elsewhere", target: (page: Page) => page.getByText("Terminem jest zakres od 1 do 365 dni.") },
+  ]) {
+    test(`catalogue at ${width} px: Tab after a press ${where} without a release still shows the message`, async ({ browser }) => {
+      const page = await open(browser, width, "/pojazdy/", true);
+      const error = page.locator("#filter-range-error");
+      await press(page.locator("summary").filter({ hasText: /^Wybierz termin$/ }));
+      await page.getByRole("textbox", { name: width < 768 ? "Termin od — do" : "Od", exact: true }).fill("01.01.2090");
+      await target(page).hover();
+      await page.mouse.down();
+      await expect(error).toHaveCount(0);
+      await page.keyboard.press("Tab");
+      await expect(error).toBeVisible();
+      await page.context().close();
+    });
+  }
 }
