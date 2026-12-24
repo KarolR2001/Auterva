@@ -757,6 +757,13 @@
       "testPaths": ["tests/e2e/chat-low-screen.spec.ts", "tests/e2e/chat-gap-alert.spec.ts"]
     },
     {
+      "issue": 532,
+      "scope": "Czat firmy (TEN-11) i rozmowa w skrzynce superadmina (PLT-09), bez zmiany wyglądu: panel przejmuje numer pierwszej rozmowy także z ramki WebSocket, więc szkic i niepewna wiadomość przechodzą pod klucz rozmowy i wracają po odświeżeniu, gdy odpowiedź HTTP zginęła albo pierwsza napisała druga strona. Szkic zostaje przy swojej firmie i swoim koncie, a po wysłaniu nie zostaje pod żadnym kluczem.",
+      "referenceScreenIds": ["TEN-11", "PLT-09"],
+      "codePaths": ["src/components/chat/chat-panel.tsx"],
+      "testPaths": ["tests/e2e/chat-draft.spec.ts", "tests/unit/chat-panel.test.tsx"]
+    },
+    {
       "issue": 530,
       "scope": "Formularz pojazdu: po udanym zapisie fokus trafia na potwierdzenie „Zapisano zmiany.” u góry formularza, więc widać je na telefonie nad dolnym paskiem; po oknie zmiany adresu fokus dostaje nazwa pojazdu bez zmian (#516). Kalendarz zewnętrzny: opcja zakresu i wiersz pojazdu mają jeden obrys, cały i tylko podczas obsługi klawiaturą. Karta firmy: skutki operacji mają punktory, a kolejne kroki numery; poprawiony tekst domeny gotowej do aktywacji.",
       "referenceScreenIds": ["ADM-07", "ADM-22", "PLT-04"],
