@@ -519,10 +519,17 @@ test("rows of the external calendar show one ring, whole, and only for the keybo
       await visit(page, "admin", "/admin/ustawienia/kalendarz-zewnetrzny/");
       await page.getByRole("button", { name: "Utwórz pierwszy adres" }).press("Enter");
       const option = page.getByRole("radio", { name: /Wybrane pojazdy/ });
-      await keyFocus(option);
-      await option.press("Space");
-      expect.soft(await rings(option), `option at ${width} px, keyboard`).toEqual(["LABEL"]);
-      await expectVisibleRing(page.locator("label").filter({ has: option }));
+      const fleet = page.getByRole("radio", { name: /Cała flota/ });
+      await keyFocus(fleet);
+      expect.soft(await rings(fleet), `option at ${width} px, Tab`).toEqual(["LABEL"]);
+      // Safari does not match :focus-visible on an option reached with an arrow key.
+      for (const [key, target] of [["ArrowDown", option], ["ArrowUp", fleet], ["ArrowDown", option]] as const) {
+        await page.keyboard.press(key);
+        await expect(target).toBeFocused();
+        await expect(target).toBeChecked();
+        await expect.soft.poll(() => rings(target), `option at ${width} px, ${key}`).toEqual(["LABEL"]);
+        await expectVisibleRing(page.locator("label").filter({ has: target }));
+      }
       const vehicles = page.getByRole("checkbox", { name: /Wiersz/ });
       await expect(vehicles).toHaveCount(more.length);
       for (const at of [0, more.length - 1]) {

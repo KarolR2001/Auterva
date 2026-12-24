@@ -763,6 +763,7 @@
       "codePaths": [
         "src/components/admin/vehicle-form.tsx",
         "src/components/calendar-feed/feed-scope.module.css",
+        "src/components/calendar-feed/feed-scope.tsx",
         "src/components/platform/company-domain.tsx",
         "src/components/platform/platform.module.css"
       ],
