@@ -296,7 +296,7 @@ Macierz zawiera 8 celowych kombinacji. Oba typy pokazują pełny cykl default/co
 ### Wymiary i zachowanie
 
 - `icon-only`: `sm=40`, `md=44`; zawsze wymaga kontekstowego `aria-label` i tooltipu;
-- `icon+label`: `sm=40`, `md=48`; label pozostaje widoczny;
+- `icon+label`: `sm=40`, `md=48`; ikona 16 px, etykieta 14 px, zaokrąglenie 12 px; label pozostaje widoczny;
 - copied: ikona `Check`, tekst/nazwa „Skopiowano” i komunikat „Skopiowano do schowka” w `aria-live="polite"`;
 - error: ikona `CircleAlert`, tekst „Błąd kopiowania” albo dostępny komunikat „Nie udało się skopiować. Spróbuj ponownie.”;
 - feedback jest czasowy, ale ponowne kliknięcie w error ponawia kopiowanie.
