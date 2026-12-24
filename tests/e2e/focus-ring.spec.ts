@@ -1,13 +1,15 @@
 import { randomUUID } from "node:crypto";
 import { createServer, request as httpRequest, type Server } from "node:http";
 import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
+import sharp from "sharp";
 import { createPrismaClient } from "../../src/lib/prisma";
 import { availabilityToday, sqlDate } from "../../src/modules/availability/dates";
 import { FIXTURE } from "../../scripts/fixture-ids";
 import { ensureControlledSuperadminMfa, resetPlatformApiBudget, verifiedFixtureSession } from "../fixtures/verified-session";
 
 // #494, #496: an element that gets the focus from a script (a heading, a result, a dialog) shows the ring of the project
-// tokens, never the blue outline of the browser. CI runs Chromium; locally also in WebKit:
+// tokens, never the blue outline of the browser. #503: and the ring can be seen: whole, and at least 3:1 against what lies
+// under it. CI runs Chromium; locally also in WebKit:
 //   E2E_BROWSER=webkit pnpm test:e2e focus-ring --project=trusted-ingress
 test.use({ browserName: process.env.E2E_BROWSER === "webkit" ? "webkit" : "chromium", actionTimeout: 15_000 });
 
@@ -49,9 +51,12 @@ test.beforeAll(async ({}, info) => {
   const conversation = await db.conversation.create({ data: { organizationId: org, lastSeq: 1, activityAt: new Date() } });
   await db.chatMessage.create({ data: { organizationId: org, conversationId: conversation.id, senderId: admin, seq: 1, clientMessageId: randomUUID(), body: "Pytanie", createdAt: new Date() } });
   await ensureControlledSuperadminMfa(db, FIXTURE.users[2]);
-  sessions.push(await verifiedFixtureSession(db, FIXTURE.users[2]), await verifiedFixtureSession(db, admin));
+  // The third one gives the list of sessions something to end.
+  sessions.push(await verifiedFixtureSession(db, FIXTURE.users[2]), await verifiedFixtureSession(db, admin), await verifiedFixtureSession(db, admin));
 });
-test.beforeEach(() => resetPlatformApiBudget(db, FIXTURE.users[2]));
+/** The pages opened here one after another would use up the reads of a minute; the panel then hides behind "Nie udało się sprawdzić dostępu". */
+const resetBudgets = () => Promise.all([resetPlatformApiBudget(db, FIXTURE.users[2]), resetPlatformApiBudget(db, admin, org)]);
+test.beforeEach(resetBudgets);
 test.afterAll(async () => {
   for (const session of sessions) await session.dispose();
   await db.chatMessage.deleteMany({ where: { organizationId: org } });
@@ -80,7 +85,54 @@ async function expectTokenRing(target: Locator, offset = "2px") {
   await expect(target).toHaveCSS("outline-offset", offset);
 }
 
-/** Gives the focus to every element of the page that can take it and returns those drawn with the outline of the browser. */
+const luminance = (r: number, g: number, b: number) => [r, g, b].map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+  .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+const pixels = async (page: Page) => {
+  const { data, info } = await sharp(await page.screenshot({ scale: "css" })).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  return { width: info.width, height: info.height, at: (x: number, y: number) => [...data.subarray((y * info.width + x) * 3, (y * info.width + x) * 3 + 3)] };
+};
+
+/** Compares the screen with and without the outline of the element: along each side the ring is 2 px of at least 3:1.
+    A ring that is clipped, or as dark as its background, fails here although its computed style is right. */
+async function expectVisibleRing(target: Locator, sides = ["top", "right", "bottom", "left"]) {
+  await expect(target).toHaveCSS("outline-style", "solid");
+  await expect(target).toHaveCSS("outline-width", "2px");
+  const page = target.page();
+  // The browser scrolls an element only to the edge of the screen, where 4 px around it no longer fit.
+  await target.evaluate((element) => { if (element.clientHeight < innerHeight / 2) element.scrollIntoView({ block: "center" }); });
+  const box = (await target.boundingBox())!;
+  const drawn = await pixels(page);
+  await target.evaluate((element) => element.style.setProperty("outline-color", "transparent", "important"));
+  const bare = await pixels(page);
+  await target.evaluate((element) => element.style.removeProperty("outline-color"));
+  const seen = (x: number, y: number) => {
+    if (x < 0 || y < 0 || x >= drawn.width || y >= drawn.height) return false;
+    const [a, b] = [drawn, bare].map((image) => luminance(...image.at(x, y) as [number, number, number]) + 0.05);
+    return Math.max(a, b) / Math.min(a, b) >= 3;
+  };
+  for (const side of sides) {
+    const upright = side === "left" || side === "right";
+    const [start, length, limit] = upright ? [box.y, box.height, drawn.height] : [box.x, box.width, drawn.width];
+    const edge = Math.round({ top: box.y, bottom: box.y + box.height, left: box.x, right: box.x + box.width }[side]!);
+    let whole = 0, all = 0;
+    // The middle of the side: the corners are round.
+    for (let along = Math.ceil(Math.max(0, start + length * 0.3)); along < Math.min(limit, start + length * 0.7); along += 1) {
+      let depth = 0;
+      for (let across = edge - 5; across < edge + 5; across += 1) if (upright ? seen(across, along) : seen(along, across)) depth += 1;
+      all += 1;
+      if (depth >= 2) whole += 1;
+    }
+    expect.soft(whole / all, `${side}: part of the side with the whole ring`).toBeGreaterThan(0.9);
+  }
+}
+/** The focus after a key: the browser then shows it, also when a script gives it. */
+async function keyFocus(target: Locator) {
+  await target.page().keyboard.press("Tab");
+  await target.focus();
+  await expect(target).toBeFocused();
+}
+
+/** Gives the focus to every element of the page that can take it and returns those drawn with the outline of the browser or with none. */
 async function browserOutlines(page: Page) {
   await page.evaluate(() => document.querySelectorAll("details").forEach((details) => { details.open = true; }));
   await page.keyboard.press("Tab"); // The last input is the keyboard, so the browser shows the focus it gets from a script.
@@ -91,7 +143,9 @@ async function browserOutlines(page: Page) {
       element.focus({ preventScroll: true });
       if (document.activeElement !== element) continue;
       taken += 1;
-      if (getComputedStyle(element).outlineStyle === "auto") found.push(`${element.tagName.toLowerCase()}#${element.id} ${element.className} „${(element.getAttribute("aria-label") ?? element.textContent ?? "").trim().slice(0, 40)}”`);
+      const { outlineStyle } = getComputedStyle(element);
+      // #503: a control may leave the ring to the card around it, but somewhere it has to be.
+      if (outlineStyle === "auto" || (outlineStyle === "none" && getComputedStyle(element.parentElement!).outlineStyle === "none")) found.push(`${element.tagName.toLowerCase()}#${element.id} ${element.className} „${(element.getAttribute("aria-label") ?? element.textContent ?? "").trim().slice(0, 40)}”`);
     }
     return { found, taken };
   });
@@ -135,7 +189,7 @@ for (const width of [390, 1440]) {
     await page.context().close();
   });
 
-  test(`no element at ${width} px shows the outline of the browser when it gets the focus`, async ({ browser }) => {
+  test(`no element at ${width} px shows the outline of the browser, or none, when it gets the focus`, async ({ browser }) => {
     test.setTimeout(300_000);
     const vehicle = `/pojazdy/atlas-${car}/`;
     const screens: ["public" | "marketing" | "platform" | "admin", string[]][] = [
@@ -149,7 +203,7 @@ for (const width of [390, 1440]) {
     for (const [area, paths] of screens) {
       const page = await open(browser, width, area === "platform" ? "superadmin" : area === "admin" ? "admin" : undefined);
       for (const path of paths) {
-        await resetPlatformApiBudget(db, FIXTURE.users[2]);
+        await resetBudgets();
         await visit(page, area, path);
         const { found, taken } = await browserOutlines(page);
         expect.soft(taken, `${area} ${path}: elements that took the focus`).toBeGreaterThan(0);
@@ -166,3 +220,164 @@ for (const width of [390, 1440]) {
     await page.context().close();
   });
 }
+
+// #503: the ring can be seen where it used to be clipped, as dark as its background, or switched off.
+type Place = { name: string; widths: number[]; area: "public" | "marketing" | "platform" | "admin"; path: string; sides?: string[]; focus: (page: Page) => Promise<Locator> };
+const activeTab = async (page: Page) => {
+  const tab = page.getByRole("navigation", { name: "Sekcje ustawień" }).locator("[aria-current='page']");
+  await keyFocus(tab);
+  return tab;
+};
+const skipLink = async (page: Page) => {
+  const link = page.getByRole("link", { name: "Przejdź do treści" });
+  await keyFocus(link);
+  return link;
+};
+const bottomItem = (position: "first" | "last") => async (page: Page) => {
+  const item = page.getByRole("navigation", { name: "Nawigacja mobilna" }).locator("a, button")[position]();
+  await keyFocus(item);
+  return item;
+};
+const conversation = (page: Page) => page.getByRole("list", { name: "Lista rozmów" }).getByRole("button", { name: `Firma Obrysu ${tag}` });
+const bulkTitle = (page: Page) => page.getByRole("heading", { name: "Blokada zbiorcza", level: 2 });
+/** The focused box around a message. */
+const messageBox = (page: Page, text: string) => page.locator("[tabindex='-1']:not(main)").filter({ hasText: text });
+
+const places: Place[] = [
+  { name: "active settings tab, company", widths: [320, 390, 768], area: "admin", path: "/admin/ustawienia/", focus: activeTab },
+  { name: "active settings tab, superadmin", widths: [320, 390, 768], area: "platform", path: `/firmy/${org}/ustawienia/`, focus: activeTab },
+  { name: "skip link, company", widths: [390, 768, 1440], area: "admin", path: "/admin/", focus: skipLink },
+  { name: "skip link, superadmin", widths: [390, 768, 1440], area: "platform", path: "/firmy/", focus: skipLink },
+  { name: "first item of the bottom menu, company", widths: [320, 390], area: "admin", path: "/admin/", focus: bottomItem("first") },
+  { name: "last item of the bottom menu, company", widths: [320, 390], area: "admin", path: "/admin/", focus: bottomItem("last") },
+  { name: "first item of the bottom menu, superadmin", widths: [390], area: "platform", path: "/firmy/", focus: bottomItem("first") },
+  { name: "last item of the bottom menu, superadmin", widths: [390], area: "platform", path: "/firmy/", focus: bottomItem("last") },
+  { name: "conversation in the inbox", widths: [390, 1440], area: "platform", path: "/wiadomosci/", focus: async (page) => {
+    await keyFocus(conversation(page));
+    return conversation(page);
+  } },
+  { name: "title of the conversation", widths: [390, 1440], area: "platform", path: "/wiadomosci/", focus: async (page) => {
+    await conversation(page).press("Enter");
+    return page.getByRole("heading", { name: `Firma Obrysu ${tag}`, level: 2, exact: true });
+  } },
+  { name: "next month", widths: [320, 390, 1440], area: "public", path: `/pojazdy/atlas-${car}/`, focus: async (page) => {
+    const next = page.getByRole("link", { name: "Następny miesiąc" });
+    await keyFocus(next);
+    return next;
+  } },
+  { name: "content of the Auterva page", widths: [390, 1440], area: "marketing", path: "/", sides: ["top"], focus: async (page) => {
+    await page.getByRole("link", { name: "Przejdź do treści" }).press("Enter");
+    return page.getByRole("main");
+  } },
+  { name: "title of the vehicle calendar", widths: [390, 1440], area: "admin", path: `/admin/pojazdy/${car}/kalendarz/`, focus: async (page) => {
+    const title = page.getByRole("heading", { name: "Kalendarz pojazdu", level: 2 });
+    await keyFocus(title);
+    return title;
+  } },
+  { name: "title of the fleet calendar", widths: [390, 1440], area: "admin", path: "/admin/kalendarz/", focus: async (page) => {
+    const title = page.getByRole("heading", { name: "Kalendarz floty", level: 2 });
+    await keyFocus(title);
+    return title;
+  } },
+  { name: "title of the bulk block", widths: [390, 1440], area: "admin", path: "/admin/kalendarz/", focus: async (page) => {
+    await page.getByRole("button", { name: "Blokada zbiorcza" }).press("Enter");
+    return bulkTitle(page);
+  } },
+  { name: "vehicles of the bulk block after its error list", widths: [390, 1440], area: "admin", path: "/admin/kalendarz/", focus: async (page) => {
+    await page.getByRole("button", { name: "Blokada zbiorcza" }).press("Enter");
+    await expect(page.getByRole("checkbox", { name: /Alfa Atlas/ })).toBeVisible();
+    await page.getByRole("button", { name: "Sprawdź konflikty" }).press("Enter");
+    await expect(page.locator("#bulk-summary")).toBeFocused();
+    await page.getByRole("button", { name: "Pojazdy", exact: true }).press("Enter");
+    return page.locator("#bulk-vehicles");
+  } },
+  { name: "error list of the settings", widths: [390, 1440], area: "platform", path: `/firmy/${org}/ustawienia/?sekcja=kontakt`, focus: async (page) => {
+    await page.getByLabel("E-mail kontaktowy").fill("nie-email");
+    await page.getByLabel("E-mail kontaktowy").press("Enter");
+    return messageBox(page, "Popraw zaznaczone pola");
+  } },
+  { name: "message of the new company form", widths: [390, 1440], area: "platform", path: "/firmy/nowa/", focus: async (page) => {
+    await page.route("**/api/platform/companies/", (route) => route.abort());
+    await page.getByLabel(/Nazwa firmy/).fill("Firma bez odpowiedzi");
+    await page.getByLabel(/^E-mail administratora/).fill("ring-new@example.test");
+    await page.getByLabel(/^Okres próbny/).press("Space");
+    await page.getByRole("button", { name: "Zapisz firmę" }).first().press("Enter");
+    return messageBox(page, "Nie udało się zapisać firmy.");
+  } },
+  { name: "message of the company card", widths: [390, 1440], area: "platform", path: `/firmy/${org}/`, focus: async (page) => {
+    await page.route("**/domains/", (route) => (route.request().method() === "PUT" ? route.fulfill({ status: 429, json: {} }) : route.fallback()));
+    await page.getByLabel(/Nazwa domeny/).fill("auta.example.test");
+    await page.getByLabel(/Nazwa domeny/).press("Enter");
+    const message = page.getByRole("region", { name: "Domena własna" }).locator("[tabindex='-1']");
+    await expect(message).toBeFocused();
+    return message;
+  } },
+  { name: "message of the sessions", widths: [390, 1440], area: "admin", path: "/admin/konto/sesje/", focus: async (page) => {
+    await page.route("**/mfa/reauth/", (route) => route.fulfill({ json: { proof: "a".repeat(64) } }));
+    await page.route("**/sessions/end/", (route) => route.fulfill({ json: { status: true, ended: 1 } }));
+    await page.getByRole("button", { name: /Zakończ sesję:/ }).first().press("Enter");
+    await page.locator("#end-code").fill("123456");
+    await page.getByRole("button", { name: "Zakończ tę sesję" }).press("Enter");
+    return messageBox(page, "Zakończono 1 sesję.");
+  } },
+  { name: "message of the external calendar", widths: [390, 1440], area: "admin", path: "/admin/ustawienia/kalendarz-zewnetrzny/", focus: async (page) => {
+    await page.route("**/api/admin/calendar-feeds/", (route) => (route.request().method() === "POST" ? route.fulfill({ status: 409, json: { code: "FEED_LIMIT_REACHED" } }) : route.fallback()));
+    await page.getByRole("button", { name: "Utwórz pierwszy adres" }).press("Enter");
+    await page.getByLabel(/^Etykieta/).fill("Telefon");
+    await page.getByRole("button", { name: "Utwórz adres" }).press("Enter");
+    return messageBox(page, "Osiągnięto limit aktywnych adresów.");
+  } },
+];
+for (const place of places) {
+  test(`ring in full view: ${place.name} (#503)`, async ({ browser }) => {
+    test.setTimeout(90_000);
+    for (const width of place.widths) await test.step(`${width} px`, async () => {
+      const page = await open(browser, width, place.area === "platform" ? "superadmin" : place.area === "admin" ? "admin" : undefined);
+      await visit(page, place.area, place.path);
+      const target = await place.focus(page);
+      await expect(target).toBeFocused();
+      await expectVisibleRing(target, place.sides);
+      await page.context().close();
+    });
+  });
+}
+
+test("a mouse press leaves the titles it gives the focus to without a ring (#503)", async ({ browser }) => {
+  const inbox = await open(browser, 1440, "superadmin");
+  await visit(inbox, "platform", "/wiadomosci/");
+  await conversation(inbox).click();
+  const title = inbox.getByRole("heading", { name: `Firma Obrysu ${tag}`, level: 2, exact: true });
+  await expect(title).toBeFocused();
+  await expect(title).toHaveCSS("outline-style", "none");
+  await inbox.context().close();
+  const calendar = await open(browser, 1440, "admin");
+  await visit(calendar, "admin", "/admin/kalendarz/");
+  await calendar.getByRole("button", { name: "Blokada zbiorcza" }).click();
+  await expect(bulkTitle(calendar)).toBeFocused();
+  await expect(bulkTitle(calendar)).toHaveCSS("outline-style", "none");
+  await calendar.context().close();
+});
+
+test("period of a new company: one ring on the card, and a date field in the panel shows the ring, not a blue icon (#503)", async ({ browser }) => {
+  for (const width of [390, 1440]) {
+    const page = await open(browser, width, "superadmin");
+    await visit(page, "platform", "/firmy/nowa/");
+    const paid = page.getByLabel(/^Opłacony okres/);
+    await paid.press("Space");
+    await expect(paid).toHaveCSS("outline-style", "none");
+    await expectVisibleRing(page.locator("label").filter({ has: paid }));
+    // The period, then the parts of the date, then (Chromium) the calendar icon.
+    const field = page.getByLabel("Opłacono do dnia włącznie");
+    await page.keyboard.press("Tab");
+    await expect(field).toBeFocused();
+    await expectVisibleRing(field);
+    if (test.info().project.use.browserName === "webkit" || process.env.E2E_BROWSER === "webkit") { await page.context().close(); continue; }
+    for (let part = 0; part < 3; part += 1) await page.keyboard.press("Tab");
+    await expect(field).toBeFocused();
+    const { data } = await sharp(await field.screenshot()).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    let coloured = 0;
+    for (let at = 0; at < data.length; at += 3) if (Math.max(data[at], data[at + 1], data[at + 2]) - Math.min(data[at], data[at + 1], data[at + 2]) > 24) coloured += 1;
+    expect(coloured, "pixels outside the grey palette").toBe(0);
+    await page.context().close();
+  }
+});

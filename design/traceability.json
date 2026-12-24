@@ -622,6 +622,27 @@
       "testPaths": ["tests/e2e/focus-ring.spec.ts"]
     },
     {
+      "issue": 503,
+      "scope": "Fokus klawiatury widoczny w całości i o kontraście co najmniej 3:1 tam, gdzie był przycięty, wyłączony albo zlewał się z tłem: aktywna zakładka ustawień poniżej 1024 px, link „Przejdź do treści” na ciemnym pasku panelu od 768 px, lista rozmów i tytuł rozmowy w skrzynce, zmiana miesiąca na stronie pojazdu na telefonie, dolne menu telefonu, tytuły kalendarzy i blokady zbiorczej, komunikaty karty i formularza firmy, sesji, ustawień i kalendarza zewnętrznego, treść strony Autervy. Wybór okresu przy dodawaniu firmy ma jeden obrys. Natywne pole daty ma obrys także w WebKicie, a ikona kalendarza w Chromium nie ma niebieskiego obrysu. Po użyciu myszy bez zmian.",
+      "referenceScreenIds": ["ADM-04", "ADM-09", "ADM-10", "ADM-11", "ADM-16", "PLT-03", "PLT-04", "PLT-09", "PUB-03", "MKT-01"],
+      "codePaths": [
+        "src/app/globals.css",
+        "src/components/account/account.module.css",
+        "src/components/admin/bulk-blocks.module.css",
+        "src/components/admin/fleet-calendar.module.css",
+        "src/components/admin/vehicle-calendar.module.css",
+        "src/components/calendar-feed/calendar-feeds.module.css",
+        "src/components/marketing/marketing.module.css",
+        "src/components/panel/panel-shell.tsx",
+        "src/components/panel/panel.module.css",
+        "src/components/platform/inbox.module.css",
+        "src/components/platform/platform.module.css",
+        "src/components/public/public.module.css",
+        "src/components/settings/settings.module.css"
+      ],
+      "testPaths": ["tests/e2e/focus-ring.spec.ts"]
+    },
+    {
       "issue": 493,
       "scope": "Lista pojazdów (PUB-02), bez zmiany wyglądu: otwarcie panelu „Wybierz termin”, „Filtry” lub „Sortuj” zamyka poprzedni w tej samej chwili, także po odrzuconym polu i po linku „Zmień termin”.",
       "referenceScreenIds": ["PUB-02"],

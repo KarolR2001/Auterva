@@ -15,10 +15,16 @@ html {
 }
 
 /* #494, #496: whatever has no focus style of its own (a heading focused by a script, a dialog, a plain link) gets the ring of
-   the tokens instead of the blue outline of the browser. The base layer loses to every CSS module, so component styles win. */
+   the tokens instead of the blue outline of the browser. The base layer loses to every CSS module, so component styles win.
+   #503: in WebKit the focus of a native date field sits in one of its parts, so the field itself matches only :focus-within. */
 @layer base {
-  :focus-visible {
+  :focus-visible,
+  input[type="date"]:focus-within {
     outline: var(--border-width-active) solid var(--focus-ring);
     outline-offset: var(--focus-offset);
+  }
+  /* #503: in Chromium the calendar icon of the field takes the focus on its own; only the colour of its outline can be set. */
+  ::-webkit-calendar-picker-indicator {
+    outline-color: var(--focus-ring);
   }
 }

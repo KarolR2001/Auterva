@@ -76,11 +76,11 @@ export async function ensureControlledFixtureAccess(db: PrismaClient) {
  * D-19) are per actor and the MVP has exactly one superadmin (`user_one_superadmin`), so all platform specs share one
  * actor and the minute window of the previous spec would otherwise leak into the next one ("Nie udało się sprawdzić dostępu",
  * 429 RATE_LIMITED), making the result depend on the order. This only deletes that actor's rate-limit rows in the test
- * database; the production limits and code are untouched.
+ * database; the production limits and code are untouched. For a company admin pass the company id as `scope`.
  */
-export async function resetPlatformApiBudget(db: PrismaClient, actorId: string) {
+export async function resetPlatformApiBudget(db: PrismaClient, actorId: string, scope = "platform") {
   const secret = process.env.BETTER_AUTH_SECRET;
   if (!secret) throw new Error("BETTER_AUTH_SECRET is required to reset the API budget");
-  const keyHash = (operation: string) => createHmac("sha256", secret).update(`api:${operation}:${actorId}:platform`).digest("hex");
+  const keyHash = (operation: string) => createHmac("sha256", secret).update(`api:${operation}:${actorId}:${scope}`).digest("hex");
   await db.rateLimitEvent.deleteMany({ where: { keyHash: { in: ["read", "write", "media"].map(keyHash) } } });
 }
