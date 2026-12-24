@@ -41,10 +41,21 @@ for file in "${files[@]}"; do
   sed -e "s|^\(DATABASE_URL=.*/\)[^/]*$|\1$database|" -e "s|^S3_BUCKET=.*|S3_BUCKET=$bucket|" \
     "$saved/$file" >"$runtime/$file.new"
 done
-trap - EXIT
+again="docker compose --env-file '$runtime/compose.env' -f '$here/app.yaml'"
+back="cp -p '$saved'/*.env '$runtime/' && $again up -d --wait"
+complete=
+switched() {
+  echo "Kopia jest odtworzona w bazie $database i buckecie $bucket, ale środowisko nie wstało." >&2
+  # Bez kompletu plików ponowienie połączyłoby nową bazę ze starym bucketem.
+  if [[ -n "$complete" ]]; then echo "Ponowienie: $again run --rm migrate && $again up -d --wait" >&2; fi
+  echo "Powrót do poprzednich danych: $back" >&2
+}
+trap switched EXIT
 for file in "${files[@]}"; do mv -- "$runtime/$file.new" "$runtime/$file"; done
+complete=1
 
 dc run --rm -T migrate
 dc up -d --wait
+trap - EXIT
 echo "Środowisko działa na bazie $database i buckecie $bucket."
-echo "Powrót: skopiuj pliki z $saved do $runtime i wykonaj docker compose up -d."
+echo "Powrót do poprzednich danych: $back"

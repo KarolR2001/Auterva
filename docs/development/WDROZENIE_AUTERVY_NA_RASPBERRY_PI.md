@@ -23,7 +23,7 @@ Do prób używaj `test` i danych testowych. Jeden dysk i jedno łącze nie speł
 
 ## Przygotowanie (raz)
 
-1. Pobierz kod i zbuduj obrazy. Tag to skrót commita, więc wiadomo, co działa:
+1. Pobierz kod i zbuduj obrazy. Tag to skrót commita, więc wiadomo, co działa. Przy pierwszym razie zacznij od `git clone https://github.com/KarolR2001/Auterva.git ~/auterva`.
 
    ```sh
    cd ~/auterva && git switch main && git pull --ff-only
@@ -49,19 +49,29 @@ Do prób używaj `test` i danych testowych. Jeden dysk i jedno łącze nie speł
 
 4. **Zapisz kopię katalogu `~/auterva-runtime/test` poza serwerem, w bezpiecznym miejscu.** Bez `backup.env` nie da się odczytać kopii, a bez `app.env` nie zadziałają logowanie dwuskładnikowe i kolejka poczty.
 
-5. Poczta. Domyślny `MAIL_PROVIDER=sink` niczego nie wysyła, więc zaproszenie administratora firmy nie dojdzie. Do prawdziwego zaproszenia ustaw w `app.env`: `MAIL_PROVIDER=resend`, `MAIL_FROM`, `RESEND_API_KEY`. Poczta trafi tylko na adresy z `MAIL_ALLOWED_RECIPIENTS`.
+5. Poczta. Domyślny `MAIL_PROVIDER=sink` niczego nie wysyła, więc zaproszenie administratora firmy nie dojdzie. Do prawdziwego zaproszenia ustaw w `app.env`: `MAIL_PROVIDER=resend`, `RESEND_API_KEY` i `MAIL_FROM`, np. `MAIL_FROM=Auterva <test@TWOJA_DOMENA_POCZTY>`, bez cudzysłowów. Domenę nadawcy najpierw [dodaj i potwierdź w Resend](https://resend.com/docs/dashboard/domains/introduction) rekordami DNS, które poda; bez tego wysyłka się nie uda. W Cloudflare te rekordy mają mieć wyłączone proxy („DNS only”). Poczta trafi tylko na adresy z `MAIL_ALLOWED_RECIPIENTS`.
 
 ## Start testu
+
+Polecenia w tej instrukcji używają skrótu `dc` i dwóch zmiennych tunelu. **Wklej ten blok na początku każdej nowej sesji**, także przed aktualizacją i cofnięciem:
 
 ```sh
 cd ~/auterva/ops/raspberry-pi
 dc() { docker compose --env-file ~/auterva-runtime/test/compose.env -f ~/auterva/ops/raspberry-pi/app.yaml "$@"; }
+export AUTERVA_ZONE=TWOJA_STREFA AUTERVA_TUNNEL_TOKEN_FILE=$HOME/auterva-runtime/edge/tunnel-token
+```
+
+Pierwszy start:
+
+```sh
 dc up -d --wait db storage
 dc run --rm migrate
 dc run --rm bootstrap        # pyta o nazwę, e-mail i hasło superadmina; działa tylko na pustej bazie
 dc exec -T db psql -X -v ON_ERROR_STOP=1 -v marketing=test.TWOJA_STREFA -U auterva_owner -d auterva < setup.sql
 dc up -d --wait
 ```
+
+Hasło superadmina ma od 12 do 256 znaków. Ostrzeżenie o OpenSSL przy `migrate` można pominąć.
 
 `setup.sql` dodaje adres strony Autervy i kategorie pojazdów (osobowy, bus, van, premium). Bez kategorii nie da się opublikować pojazdu, a panel ich nie tworzy. Listę zmień przed uruchomieniem, jeśli ma być inna.
 
@@ -76,15 +86,14 @@ W Cloudflare:
    nano ~/auterva-runtime/edge/tunnel-token && chmod 644 ~/auterva-runtime/edge/tunnel-token
    ```
 
-2. Dodaj w tunelu trasy `*.TWOJA_STREFA` i `TWOJA_STREFA`, obie do `http://gateway:8080`. Sprawdź, czy w DNS są dla nich rekordy wskazujące tunel. Dokładny rekord innej usługi ma pierwszeństwo przed `*`, więc nie nadpisuj istniejących.
+2. Dodaj w tunelu trasy `*.TWOJA_STREFA` i `TWOJA_STREFA`, obie do `http://gateway:8080`. Sprawdź, czy w DNS są dla nich rekordy wskazujące tunel. Jeśli któregoś brakuje, dodaj rekord `CNAME` z włączonym proxy: nazwa `*` albo `@`, cel `ID_TUNELU.cfargotunnel.com` (ID jest na stronie tunelu). Dokładny rekord innej usługi ma pierwszeństwo przed `*`, więc nie nadpisuj istniejących.
 3. Włącz „Always Use HTTPS”.
 4. Dodaj regułę pamięci podręcznej „Bypass cache” dla całej strefy.
 5. Wyłącz „Remove visitor IP headers”, a „Pseudo IPv4” ustaw na „Off”. Pierwsze usuwa adres klienta i wszystko dostaje 403, drugie go podmienia.
 
-Potem na serwerze:
+Potem na serwerze, w sesji z blokiem z „Startu testu”:
 
 ```sh
-export AUTERVA_ZONE=TWOJA_STREFA AUTERVA_TUNNEL_TOKEN_FILE=$HOME/auterva-runtime/edge/tunnel-token
 docker compose -f ~/auterva/ops/raspberry-pi/edge.yaml up -d --wait
 ```
 
@@ -115,15 +124,15 @@ ls ~/auterva-runtime/test/backups
 bash ~/auterva/ops/raspberry-pi/restore.sh ~/auterva-runtime/test ID_KOPII
 ```
 
-Odtworzenie najpierw sprawdza kopię, potem wgrywa ją do nowej bazy i nowego bucketa i dopiero wtedy przełącza środowisko. Błąd zostawia dotychczasowe dane w użyciu. Po odtworzeniu wszyscy logują się ponownie. Poprzednie pliki konfiguracji są w `before-restore-…`; stara baza i media zostają na dysku do ręcznego usunięcia.
+Odtworzenie najpierw sprawdza kopię, potem wgrywa ją do nowej bazy i nowego bucketa i dopiero wtedy przełącza środowisko. Błąd przed przełączeniem zostawia dotychczasowe dane w użyciu. Gdy usługi nie wstaną już po przełączeniu, skrypt wypisze polecenia ponowienia i powrotu. Po odtworzeniu wszyscy logują się ponownie. Poprzednie pliki konfiguracji są w `before-restore-…`; stara baza i media zostają na dysku do ręcznego usunięcia.
 
-Na nowym serwerze: wykonaj kroki 1 i 2 z przygotowania, przywróć katalog środowiska razem z `backups/` pod tą samą ścieżką (inną wpisz w `compose.env`) i uruchom `restore.sh`.
+Na nowym serwerze: wykonaj kroki 1 i 2 z przygotowania, przywróć katalog środowiska razem z `backups/` pod tą samą ścieżką (inną wpisz w `compose.env`), wpisz w `compose.env` tag obrazów zbudowanych w kroku 1 (`AUTERVA_IMAGE_TAG`) i wynik `echo "$(id -u):$(id -g)"` (`AUTERVA_OPERATOR`), a potem uruchom `restore.sh`. Na końcu uruchom wejście jak w „Wejściu z internetu”.
 
 ## Aktualizacja z `main`
 
 1. Zrób kopię: `bash ~/auterva/ops/raspberry-pi/backup.sh ~/auterva-runtime/test`. Zapisz jej identyfikator i obecny `AUTERVA_IMAGE_TAG` z `compose.env`.
 2. Pobierz kod i zbuduj obrazy z nowym tagiem jak w kroku 1 przygotowania.
-3. Wpisz nowy tag w `compose.env`, a potem:
+3. Wpisz nowy tag w `compose.env`, a potem, w sesji z blokiem z „Startu testu”:
 
    ```sh
    dc run --rm migrate && dc up -d --wait
@@ -133,7 +142,7 @@ Na nowym serwerze: wykonaj kroki 1 i 2 z przygotowania, przywróć katalog środ
 
 ## Cofnięcie
 
-Wpisz w `compose.env` poprzedni tag i wykonaj `dc up -d --wait`. Jeśli aktualizacja zawierała migrację, której stara wersja nie obsługuje, po zmianie tagu uruchom `restore.sh` z kopią sprzed aktualizacji. Zmiany zapisane po tej kopii przepadną.
+Wpisz w `compose.env` poprzedni tag i wykonaj `dc up -d --wait`. Jeśli aktualizacja zawierała migrację, której stara wersja nie obsługuje, po zmianie tagu uruchom `restore.sh` z kopią sprzed aktualizacji. Zmiany zapisane po tej kopii nie będą widoczne; zostają w poprzedniej bazie. Aby do nich wrócić, najpierw przywróć w `compose.env` nowszy tag, a potem użyj polecenia powrotu, które wypisał `restore.sh`.
 
 Nie używaj `dc down --volumes`: usuwa bazę i zdjęcia.
 
