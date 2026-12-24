@@ -276,7 +276,7 @@
 }
 @media (min-width: 768px) {
   .tab {
-    flex: 0 0 250px;
+    flex: 0 1 250px;
   }
   .card {
     padding: var(--space-8);
@@ -460,6 +460,9 @@
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr);
     align-items: end;
   }
+}
+/* #518: next to the sidebar the note needs this much room; at 768 px its words stuck out of the page. */
+@media (min-width: 1024px) {
   .endAll {
     grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
   }
