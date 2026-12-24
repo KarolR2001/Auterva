@@ -1,5 +1,6 @@
 import { CalendarCheck, CarFront, CircleCheck, CircleDashed, FileText, Globe2, Info, Mail, MessageCircle, Phone, Smartphone } from "lucide-react";
 import type { ReactNode } from "react";
+import { NotFoundBlock } from "@/components/public/state-page";
 import { SkipLink } from "@/components/ui/skip-link";
 import { benefits, contactCopy, faq, footerText, heroCopy, navItems, preview, steps } from "@/modules/marketing/content";
 import { depotPicture } from "./marketing-images";
@@ -37,8 +38,8 @@ function BrandSymbol() {
   );
 }
 
-function Wordmark({ href }: { href?: string }) {
-  return href ? <a className={styles.wordmark} href={href} aria-label="Auterva — początek strony"><BrandSymbol />AUTERVA</a>
+function Wordmark({ href, label = "Auterva — początek strony" }: { href?: string; label?: string }) {
+  return href ? <a className={styles.wordmark} href={href} aria-label={label}><BrandSymbol />AUTERVA</a>
     : <span className={styles.wordmark}><BrandSymbol />AUTERVA</span>;
 }
 
@@ -127,6 +128,18 @@ function ChannelButton({ label, Icon, value, href }: { label: string; Icon: type
   return value && href
     ? <a className={styles.channel} href={href}><Icon aria-hidden="true" size={20} />{label}</a>
     : <p className={`${styles.channel} ${styles.channelOff}`}><Icon aria-hidden="true" size={20} />{label}<span className={styles.channelState}><CircleDashed aria-hidden="true" size={16} />nieaktywne</span></p>;
+}
+
+/** Unknown address on the Auterva site (#553): the brand, the 404 block of the public pages and the way home. */
+export function MarketingNotFound() {
+  return (
+    <>
+      <header className={styles.header}>
+        <div className={`${styles.container} ${styles.headerRow}`}><Wordmark href="/" label="Auterva — strona główna" /></div>
+      </header>
+      <main><NotFoundBlock catalog={false} /></main>
+    </>
+  );
 }
 
 export function MarketingPage({ contact }: { contact: Contact }) {

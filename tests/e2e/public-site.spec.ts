@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { request as httpRequest } from "node:http";
 import { expect, test } from "@playwright/test";
+import sharp from "sharp";
 import { createPrismaClient } from "../../src/lib/prisma";
 import { availabilityToday, sqlDate } from "../../src/modules/availability/dates";
 
@@ -219,6 +220,24 @@ test("public home and catalog: empty offer, results, filters in the URL, Back, n
       for (const publicText of ["Nieznany adres", "aktywnej strony firmy", "niedostępna", "Firma Strony E2E"]) expect(plain.body, panelHost).not.toContain(publicText);
     }
 
+    // 9b. #553: on a phone a wide logo stands alone, without a name broken inside its words; the link still has the name.
+    const longName = "Wypożyczalnia Kamperów Północno-Wschodnia Sp. z o.o.";
+    await db.siteSettings.update({ where: { organizationId: other }, data: { publicName: longName } });
+    await db.publicMedia.create({ data: { organizationId: other, kind: "LOGO", storageKey: `e2e/${other}`, status: "READY", mime: "image/webp",
+      width: 900, height: 150, bytes: 10, variants: { large: `e2e/${other}-l`, thumb: `e2e/${other}-t` } } });
+    const logo = await sharp({ create: { width: 900, height: 150, channels: 3, background: "#424242" } }).png().toBuffer();
+    await page.route("**/api/public/media/**", (route) => route.fulfill({ contentType: "image/png", body: logo }));
+    for (const width of [320, 390, 1440]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto(`http://${hostOther}:${port}/`);
+      const brand = page.getByRole("banner").getByRole("link", { name: `${longName} — strona główna` });
+      expect((await brand.locator("img").boundingBox())!.width, `logo at ${width} px`).toBeGreaterThan(100);
+      expect((await brand.locator("span").boundingBox())!.width > 1, `visible name at ${width} px`).toBe(width >= 768);
+      expect((await page.getByRole("banner").boundingBox())!.height, `header at ${width} px`).toBeLessThanOrEqual(96);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), `no overflow at ${width} px`).toBeLessThanOrEqual(width);
+    }
+    await page.unroute("**/api/public/media/**");
+
     // 10. Disabling the period cuts the whole site cold, with one neutral page and no company data.
     await db.organization.update({ where: { id: org }, data: { publicRequiresPaid: true } });
     await db.serviceAccess.update({ where: { organizationId: org }, data: { paidThrough: sqlDate(day(-1)) } });
@@ -235,6 +254,7 @@ test("public home and catalog: empty offer, results, filters in the URL, Back, n
     await db.vehicle.deleteMany({ where: { organizationId: org } });
     await db.vehicleCategory.deleteMany({ where: { id: { in: [cat1, cat2] } } });
     await db.hostMapping.deleteMany({ where: { organizationId: { in: [org, other] } } });
+    await db.publicMedia.deleteMany({ where: { organizationId: other } });
     await db.siteSettings.deleteMany({ where: { organizationId: { in: [org, other] } } });
     await db.serviceAccess.deleteMany({ where: { organizationId: { in: [org, other] } } });
     await db.organization.deleteMany({ where: { id: { in: [org, other] } } });
