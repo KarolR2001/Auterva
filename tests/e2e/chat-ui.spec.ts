@@ -30,7 +30,8 @@ test("czat firmy: historia, trwałe potwierdzenie wysyłki, szkic po przeładowa
     const originA = `http://${host.a}:${port}`;
     await context.addCookies([cookie(sessions[0].cookie, originA)]);
     await page.goto(`${originA}/admin/czat/`);
-    await expect(page.getByText(/Brak wiadomości/)).toBeVisible();
+    await expect(page.getByText("Brak wiadomości. Napisz do Autervy, np. o rozliczeniu, domenie albo zmianie danych firmy.", { exact: true })).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Napisz wiadomość do Autervy", exact: true })).toBeVisible();
     // The live channel is not reachable here: it says so and does not block sending.
     await expect(page.getByText(/łączymy ponownie|Łączenie/)).toBeVisible();
 

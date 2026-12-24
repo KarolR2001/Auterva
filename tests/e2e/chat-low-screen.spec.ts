@@ -49,7 +49,7 @@ for (const { width, height, navigation } of [{ width: 320, height: 568, navigati
       await page.goto(`${origin}/admin/czat/`);
 
       const history = page.getByRole("log", { name: "Historia rozmowy" });
-      const composer = page.getByRole("textbox", { name: "Napisz wiadomość do Auterva", exact: true });
+      const composer = page.getByRole("textbox", { name: "Napisz wiadomość do Autervy", exact: true });
       const send = page.getByRole("button", { name: "Wyślij", exact: true });
       const bubble = (text: string) => history.locator("article").filter({ has: page.getByText(text, { exact: true }) });
       await expect(bubble("wiadomość 40")).toBeVisible();

@@ -200,3 +200,195 @@ for (const superadmin of [false, true]) {
     });
   });
 }
+
+// #526, remarks from the QA of #522.
+for (const superadmin of [false, true]) {
+  const who = superadmin ? "skrzynka superadmina" : "czat firmy";
+  /** Scrolls the page so that only the given part of the field shows above the edge of the screen or the navigation. */
+  const uncover = async (page: Page, composer: Locator, part: number, exactly = true) => {
+    await page.evaluate(() => { (document.activeElement as HTMLElement | null)?.blur(); window.scrollTo(0, 0); });
+    const { over, floor } = await room(page, composer);
+    await page.evaluate((by) => window.scrollBy(0, by), over + part - floor);
+    const box = await composer.boundingBox();
+    if (!box) throw new Error("Missing field");
+    if (exactly) expect(Math.round((await room(page, composer)).floor - box.y), "odsłonięta część pola").toBe(part);
+    return box;
+  };
+  const whole = async (page: Page, composer: Locator, what: string) => {
+    const seen = await room(page, composer);
+    expect.soft(seen.focused, `${what}: fokus`).toBe(true);
+    expect.soft(seen.under, `${what}: od dołu`).toBeGreaterThanOrEqual(RING);
+    expect.soft(seen.over, `${what}: od góry`).toBeGreaterThanOrEqual(RING);
+  };
+
+  test(`${who}: dwuklik, prawy przycisk i puszczenie poza częściowo zasłoniętym polem`, async ({ page, context, baseURL }) => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await withChat({ page, context, baseURL }, superadmin, LONG_NAME, async ({ composer }) => {
+      await composer.fill("szkic wiadomości do firmy");
+      const selected = () => composer.evaluate((element: HTMLTextAreaElement) => element.value.slice(element.selectionStart, element.selectionEnd).trim());
+      for (const part of [30, 35, 40, 50]) {
+        // Near the start and the end of the word: the caret of the first click stands before or behind it.
+        for (const x of [22, 48]) {
+          const box = await uncover(page, composer, part);
+          await page.mouse.dblclick(box.x + x, box.y + 27);
+          await frames(page);
+          expect.soft(await selected(), `dwuklik, widać ${part} px, x ${x}`).toBe("szkic");
+          await whole(page, composer, `dwuklik, widać ${part} px`);
+        }
+      }
+
+      const right = await uncover(page, composer, 35);
+      await page.mouse.click(right.x + 30, right.y + 27, { button: "right" });
+      await whole(page, composer, "prawy przycisk");
+      await page.keyboard.press("Escape");
+
+      // A press on selected text drags it: the browser then sends dragend and no mouseup. Linux starts the drag at once,
+      // macOS only after a short hold.
+      await page.evaluate(() => window.addEventListener("dragstart", () => { document.documentElement.dataset.dragged = "true"; }));
+      for (const drag of [false, true]) {
+        const what = drag ? "przeciągnięcie zaznaczonego tekstu poza pole" : "puszczenie poza polem";
+        await composer.evaluate((element: HTMLTextAreaElement) => element.setSelectionRange(0, 0));
+        const press = await uncover(page, composer, 35);
+        const { page: before } = await room(page, composer);
+        // WebKit drags only from a focused field: the text is selected there and the page scrolled afterwards.
+        if (drag) await composer.evaluate((element: HTMLTextAreaElement, top) => { element.focus(); element.setSelectionRange(0, 5); window.scrollTo(0, top); }, before);
+        await page.mouse.move(press.x + 30, press.y + 27);
+        await page.mouse.down();
+        if (drag) await page.waitForTimeout(400);
+        await page.mouse.move(press.x + 30, press.y - 60, { steps: 3 });
+        expect.soft((await room(page, composer)).page, `${what}: strona stoi do puszczenia przycisku`).toBe(before);
+        await page.mouse.up();
+        await whole(page, composer, what);
+        expect.soft(await page.evaluate(() => document.documentElement.dataset.dragged === "true"), `${what}: czy przeglądarka przeciągała tekst`).toBe(drag);
+      }
+
+      // With the whole text selected before: the clicked word counts, not the start of the old selection.
+      await composer.evaluate((element: HTMLTextAreaElement) => element.select());
+      const last = await uncover(page, composer, 40);
+      const width = await composer.evaluate((element: HTMLTextAreaElement) => {
+        const context = document.createElement("canvas").getContext("2d");
+        if (!context) throw new Error("Missing canvas");
+        context.font = getComputedStyle(element).font;
+        return context.measureText(element.value).width;
+      });
+      await page.mouse.dblclick(last.x + 16 + width - 12, last.y + 27);
+      await frames(page);
+      expect.soft(await selected(), "dwuklik w zaznaczonym tekście").toBe("firmy");
+    });
+  });
+
+  test(`${who}: puszczenie na nieaktywnym „Wyślij” odsłania całe pole`, async ({ page, context, baseURL }) => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await withChat({ page, context, baseURL }, superadmin, LONG_NAME, async ({ composer, send }) => {
+      const releaseOnSend = async (what: string) => {
+        await expect(send).toBeDisabled();
+        const press = await uncover(page, composer, 35);
+        const { page: before } = await room(page, composer);
+        const button = await send.boundingBox();
+        if (!button) throw new Error("Missing button");
+        const y = press.y + 27;
+        await page.mouse.move(press.x + press.width - 6, y);
+        await page.mouse.down();
+        await page.mouse.move(button.x + button.width / 2, y, { steps: 3 });
+        expect.soft((await room(page, composer)).page, `${what}: strona stoi do puszczenia przycisku`).toBe(before);
+        expect(await send.evaluate((element, point) => element.contains(document.elementFromPoint(point.x, point.y)), { x: button.x + button.width / 2, y }), `${what}: mysz nad „Wyślij”`).toBe(true);
+        await page.mouse.up();
+        await frames(page);
+        await whole(page, composer, what);
+      };
+      await releaseOnSend("puste pole");
+
+      await page.route(/\/messages\/$/, (route) => route.abort());
+      await composer.fill("bez odpowiedzi");
+      await send.click();
+      await expect(page.getByText("Niepewny wynik wysyłki")).toHaveCount(1);
+      await composer.fill("następny szkic");
+      await releaseOnSend("szkic przy niepewnej wiadomości");
+    });
+  });
+
+  test(`${who}: po dwukliku puszczonym na nieaktywnym „Wyślij” następne kliknięcie stawia kursor`, async ({ page, context, baseURL }) => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await withChat({ page, context, baseURL }, superadmin, LONG_NAME, async ({ composer, send }) => {
+      const selected = () => composer.evaluate((element: HTMLTextAreaElement) => element.value.slice(element.selectionStart, element.selectionEnd));
+      await page.route(/\/messages\/$/, (route) => route.abort());
+      await composer.fill("bez odpowiedzi");
+      await send.click();
+      await expect(page.getByText("Niepewny wynik wysyłki")).toHaveCount(1);
+      await composer.fill("następny szkic wiadomości");
+      await expect(send).toBeDisabled();
+
+      const box = await uncover(page, composer, 35);
+      await page.mouse.click(box.x + 30, box.y + 27);
+      await page.mouse.down({ clickCount: 2 });
+      const button = await send.boundingBox();
+      if (!button) throw new Error("Missing button");
+      await page.mouse.move(button.x + button.width / 2, button.y + button.height / 2, { steps: 3 });
+      await page.mouse.up({ clickCount: 2 });
+      await frames(page);
+      expect.soft(await selected(), "dwuklik").toBe("następny");
+
+      const field = await composer.boundingBox();
+      if (!field) throw new Error("Missing field");
+      await page.mouse.click(field.x + 120, field.y + 27);
+      await frames(page);
+      expect.soft((await room(page, composer)).focused, "następne kliknięcie: fokus").toBe(true);
+      expect.soft(await selected(), "następne kliknięcie: bez zaznaczenia").toBe("");
+    });
+  });
+
+  for (const { width, height } of [{ width: 844, height: 390 }, { width: 320, height: 568 }, { width: 720, height: 450 }]) {
+    test(`${who} ${width}x${height}: rosnące pole zostaje w całości na ekranie, a strona nie skacze przy każdym znaku`, async ({ page, context, baseURL }) => {
+      await page.setViewportSize({ width, height });
+      await withChat({ page, context, baseURL }, superadmin, LONG_NAME, async ({ composer }) => {
+        // The field stands right above the edge of the screen or the navigation, so every new line would leave the screen.
+        // At 320x568 the inbox shows the whole field without scrolling: it reaches the navigation after a few lines.
+        const box = await uncover(page, composer, 20, !(superadmin && width === 320));
+        await page.mouse.click(box.x + 30, box.y + 10);
+        for (let line = 1; line <= 9; line += 1) {
+          if (line > 1) await page.keyboard.press("Enter");
+          await whole(page, composer, `linia ${line}`);
+          const { page: before } = await room(page, composer);
+          for (const letter of "abc") {
+            await page.keyboard.type(letter);
+            expect.soft((await room(page, composer)).page, `linia ${line}, znak ${letter}: strona`).toBe(before);
+          }
+        }
+      });
+    });
+  }
+
+  test(`${who}: po zgubionej odpowiedzi HTTP zostaje jeden dymek, a taka sama druga wiadomość jest osobna`, async ({ page, context, baseURL }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await withChat({ page, context, baseURL }, superadmin, "Wysyłka Rent", async ({ history, composer, send, push }) => {
+      const body = "ta sama treść";
+      const bubbles = history.locator("article").filter({ hasText: body });
+      let delivered = true;
+      let lost = 0;
+      await page.route(/\/messages\/$/, async (route) => {
+        const sent = route.request().postDataJSON() as { clientMessageId: string; body: string };
+        if (delivered) {
+          push({ id: randomUUID(), clientMessageId: sent.clientMessageId, body: sent.body, own: true });
+          await expect(history.locator("[data-message-id]").filter({ hasText: body })).toHaveCount(1);
+        }
+        await route.abort();
+        lost += 1;
+      });
+      await composer.fill(body);
+      await send.click();
+      await expect.poll(() => lost).toBe(1);
+      await frames(page);
+      await expect(bubbles).toHaveCount(1);
+      await expect(page.getByText("Niepewny wynik wysyłki")).toHaveCount(0);
+      await expect(page.getByText("Wiadomość wysłana.")).toHaveCount(1);
+
+      // The same text once more, this time without any sign from the server: its own bubble, honestly uncertain.
+      delivered = false;
+      await composer.fill(body);
+      await send.click();
+      await expect.poll(() => lost).toBe(2);
+      await expect(page.getByText("Niepewny wynik wysyłki")).toHaveCount(1);
+      await expect(bubbles).toHaveCount(2);
+    });
+  });
+}
