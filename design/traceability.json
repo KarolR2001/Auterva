@@ -650,6 +650,13 @@
       "testPaths": ["tests/e2e/account-ui.spec.ts"]
     },
     {
+      "issue": 520,
+      "scope": "Blokada zbiorcza (ADM-10): wiersz pojazdu i opcji ma podczas obsługi klawiaturą jeden obrys, wokół całego wiersza, a po kliknięciu myszą żadnego. Pola wyboru poza takimi wierszami mają obrys bez zmian.",
+      "referenceScreenIds": ["ADM-10"],
+      "codePaths": ["src/components/admin/bulk-blocks.module.css"],
+      "testPaths": ["tests/e2e/focus-ring.spec.ts"]
+    },
+    {
       "issue": 503,
       "scope": "Fokus klawiatury widoczny w całości i o kontraście co najmniej 3:1 tam, gdzie był przycięty, wyłączony albo zlewał się z tłem: aktywna zakładka ustawień poniżej 1024 px, link „Przejdź do treści” na ciemnym pasku panelu od 768 px, lista rozmów i tytuł rozmowy w skrzynce, zmiana miesiąca na stronie pojazdu na telefonie, dolne menu telefonu, tytuły kalendarzy i blokady zbiorczej, komunikaty karty i formularza firmy, sesji, ustawień i kalendarza zewnętrznego, treść strony Autervy. Wybór okresu przy dodawaniu firmy ma jeden obrys. Natywne pole daty ma obrys także w WebKicie, a ikona kalendarza w Chromium nie ma niebieskiego obrysu. Po użyciu myszy bez zmian.",
       "referenceScreenIds": ["ADM-04", "ADM-09", "ADM-10", "ADM-11", "ADM-16", "PLT-03", "PLT-04", "PLT-09", "PUB-03", "MKT-01"],

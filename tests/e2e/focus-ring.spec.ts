@@ -385,3 +385,37 @@ test("period of a new company: one ring on the card, and a date field in the pan
     await page.context().close();
   }
 });
+
+// #520: the ring belongs to the row, so the checkbox in it has none of its own.
+test("rows of the bulk block show one ring, and only for the keyboard; checkboxes without such a row keep theirs (#520)", async ({ browser }) => {
+  const rings = (input: Locator) => input.evaluate((element) => {
+    const drawn: string[] = [];
+    for (let at: Element | null = element; at; at = at.parentElement) if (getComputedStyle(at).outlineStyle !== "none") drawn.push(at.tagName);
+    return drawn;
+  });
+  for (const width of [390, 1440]) {
+    const page = await open(browser, width, "admin");
+    await visit(page, "admin", "/admin/kalendarz/");
+    await page.getByRole("button", { name: "Blokada zbiorcza" }).press("Enter");
+    const vehicle = page.getByRole("checkbox", { name: /Alfa Atlas/ });
+    const option = page.getByRole("radio", { name: /Wszystko albo nic/ });
+    for (const [input, row] of [[vehicle, "LI"], [option, "LABEL"]] as const) {
+      await keyFocus(input);
+      expect.soft(await rings(input), `${row} at ${width} px, keyboard`).toEqual([row]);
+      await expectVisibleRing(page.locator(row.toLowerCase()).filter({ has: input }).last());
+    }
+    await page.getByRole("heading", { name: "Blokada zbiorcza", level: 2 }).click();
+    for (const input of [vehicle, option]) {
+      await input.click();
+      // Safari gives no focus to a pressed checkbox.
+      if (process.env.E2E_BROWSER !== "webkit") await expect(input).toBeFocused();
+      expect.soft(await rings(input), `${width} px, press`).toEqual([]);
+    }
+    await visit(page, "admin", `/admin/pojazdy/${car}/`);
+    if (width < 1024) await page.locator("#section-publication-toggle").press("Enter");
+    const featured = page.getByRole("checkbox", { name: "Wyróżnij na stronie głównej firmy" });
+    await keyFocus(featured);
+    await expectVisibleRing(featured);
+    await page.context().close();
+  }
+});
