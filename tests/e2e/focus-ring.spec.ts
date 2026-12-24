@@ -316,6 +316,9 @@ const places: Place[] = [
     await page.route("**/mfa/reauth/", (route) => route.fulfill({ json: { proof: "a".repeat(64) } }));
     await page.route("**/sessions/end/", (route) => route.fulfill({ json: { status: true, ended: 1 } }));
     await page.getByRole("button", { name: /Zakończ sesję:/ }).first().press("Enter");
+    // #523: the view gives the focus to this field in the next frame. Without the wait the frame could fall between the focus
+    // of the button and Enter below, and the key went to the field.
+    await expect(page.locator("#end-code")).toBeFocused();
     await page.locator("#end-code").fill("123456");
     await page.getByRole("button", { name: "Zakończ tę sesję" }).press("Enter");
     return messageBox(page, "Zakończono 1 sesję.");
