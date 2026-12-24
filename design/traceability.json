@@ -611,6 +611,13 @@
       "testPaths": ["tests/e2e/public-focus-return.spec.ts", "tests/e2e/public-site.spec.ts"]
     },
     {
+      "issue": 486,
+      "scope": "Czat w panelu firmy (TEN-11) na niskim ekranie: historia ma co najmniej 128 px, tak jak w skrzynce superadmina (64 px przy komunikacie błędu luki, #411), a gdy nagłówek, historia i pole się nie mieszczą, panel rośnie i przewija się strona. Tam, gdzie wszystko się mieści, wygląd bez zmian.",
+      "referenceScreenIds": ["TEN-11"],
+      "codePaths": ["src/components/chat/chat.module.css"],
+      "testPaths": ["tests/e2e/chat-low-screen.spec.ts", "tests/e2e/chat-gap-alert.spec.ts"]
+    },
+    {
       "issue": 473,
       "scope": "Wygląd aplikacji według makiet i decyzji D-67 i D-68: jasne menu strony firmy na cały ekran na telefonie (OVR-01, DS-NAV-004; natywny dialog, Escape, powrót fokusu, bez JS lista details), galeria pojazdu z dużym zdjęciem i miniaturami, kopiowanie kanałów i wiadomości w arkuszu kontaktu (OVR-04), jedna odznaka statusu publikacji pojazdu na liście, w kalendarzu i w formularzu. Porównanie ekranów telefonu, ADM-10 i kanonicznego PUB-03 z makietami prowadzi design/REJESTR_MAKIET.md.",
       "referenceScreenIds": ["OVR-01", "OVR-04", "PUB-01", "PUB-03", "ADM-05", "ADM-06", "ADM-07", "ADM-09"],
