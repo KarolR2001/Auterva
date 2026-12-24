@@ -8,7 +8,7 @@ import type { AuthArea } from "../auth/auth-destination";
 import { postAuth } from "../auth/auth-flow";
 import { Alert } from "../ui/alert";
 import { Button } from "../ui/button";
-import { useFocusAfterRender } from "../ui/focus-in-view";
+import { useFocusAfterRender, watchFocus } from "../ui/focus-in-view";
 import { FormField } from "../ui/form-field";
 import { PageHeader } from "../ui/page-header";
 import { TextInput } from "../ui/text-input";
@@ -87,8 +87,8 @@ export function SessionsView({ area }: { area: AuthArea }) {
   }
 
   /** The opener and the confirmation vanish after a finished action: keep the keyboard user in the notice. */
-  function focusNotice() {
-    focusAfterRender(() => noticeRegion.current);
+  function focusNotice(stayed: () => boolean) {
+    focusAfterRender(() => noticeRegion.current, stayed);
   }
 
   /** 401 also answers a revoked or archived session: ask the session before blaming the code. */
@@ -100,6 +100,7 @@ export function SessionsView({ area }: { area: AuthArea }) {
 
   async function confirmEnd() {
     if (!target || busy) return;
+    const stayed = watchFocus();
     setBusy(true);
     setNotice(null);
     setCodeError("");
@@ -140,13 +141,13 @@ export function SessionsView({ area }: { area: AuthArea }) {
           ? { tone: "success", title: outcome.ended === 1 ? "Zakończono 1 sesję." : `Zakończono sesje: ${outcome.ended}.`,
               text: after ? "Lista pokazuje stan potwierdzony przez serwer." : "Nie udało się odświeżyć listy — odśwież ją przyciskiem." }
           : { tone: "info", title: "Ta sesja była już zakończona.", text: "Lista została odświeżona." });
-        focusNotice();
+        focusNotice(stayed);
       } else if (outcome.kind === "uncertain") {
         const after = await load();
         if (after && endConfirmedByList(target, before, after)) {
           setSessions(after); proof.current = null; setHasProof(false); setTarget(null);
           setNotice({ tone: "success", title: "Sesja została zakończona.", text: "Potwierdzone odczytem listy z serwera." });
-          focusNotice();
+          focusNotice(stayed);
         } else {
           if (after) setSessions(after);
           setNotice({ tone: "error", title: "Nie wiemy, czy sesja została zakończona.",

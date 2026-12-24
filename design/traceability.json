@@ -684,6 +684,44 @@
       "testPaths": ["tests/e2e/dialog-focus-return.spec.ts"]
     },
     {
+      "issue": 538,
+      "scope": "Ustawienia firmy w panelu superadmina, bez zmiany wyglądu: komunikat o nieudanym zapisie (błąd serwera, brak połączenia, za dużo prób, brak uprawnień) dostaje fokus, więc na telefonie widać go w całości nad dolną nawigacją, tak jak po „Zapisz i wyjdź” (#529). Wpisy zostają w formularzu.",
+      "referenceScreenIds": ["ADM-11", "ADM-12", "PLT-04"],
+      "codePaths": ["src/components/settings/settings-form.tsx"],
+      "testPaths": ["tests/e2e/save-and-leave.spec.ts"]
+    },
+    {
+      "issue": 533,
+      "scope": "Panel, bez zmiany wyglądu: po odpowiedzi serwera fokus przechodzi na wynik tylko wtedy, gdy użytkownik został przy przycisku, w formularzu albo w oknie operacji, albo fokus zginął z usuniętym lub wyłączonym elementem. Kto przeszedł gdzie indziej, zachowuje fokus, a wynik ogłasza komunikat. Jedna reguła dla sesji, zaproszenia administratora, domeny, blokady zbiorczej, kalendarza zewnętrznego, ustawień firmy, nowej firmy i formularza pojazdu.",
+      "referenceScreenIds": ["ADM-07", "ADM-10", "ADM-12", "ADM-16", "ADM-22", "PLT-03", "PLT-04", "PLT-10"],
+      "codePaths": [
+        "src/components/account/sessions-view.tsx",
+        "src/components/admin/bulk-blocks.tsx",
+        "src/components/admin/vehicle-form.tsx",
+        "src/components/calendar-feed/calendar-feeds.tsx",
+        "src/components/platform/company-card.tsx",
+        "src/components/platform/company-domain.tsx",
+        "src/components/platform/new-company-form.tsx",
+        "src/components/settings/settings-form.tsx",
+        "src/components/ui/focus-in-view.ts"
+      ],
+      "testPaths": ["tests/e2e/focus-ring.spec.ts", "tests/unit/focus-in-view.test.tsx"]
+    },
+    {
+      "issue": 540,
+      "scope": "Czat firmy (TEN-11) i rozmowa w skrzynce superadmina (PLT-09), bez zmiany wyglądu: szkic i niepewna wiadomość pozostawione pod kluczem firmy wracają, gdy rozmowa jest już znana, także po odświeżeniu bez ramki i bez odpowiedzi HTTP. Spóźniona odpowiedź zamkniętego panelu nie zapisuje szkicu, więc wysłany ani starszy tekst nie wraca do pola. Szkic zostaje przy swojej firmie i swoim koncie, a po wysłaniu nie zostaje pod żadnym kluczem.",
+      "referenceScreenIds": ["TEN-11", "PLT-09"],
+      "codePaths": ["src/components/chat/chat-panel.tsx"],
+      "testPaths": ["tests/e2e/chat-draft.spec.ts", "tests/unit/chat-panel.test.tsx"]
+    },
+    {
+      "issue": 544,
+      "scope": "Nowy pojazd po utraconej odpowiedzi: linki do znalezionego szkicu i do listy pojazdów są podkreślone, a po „Sprawdź listę pojazdów” fokus trafia na komunikat z wynikiem. Gdy szkic zmieniła inna osoba, komunikat mówi to wprost: wpisów nie zapisano i zostają w formularzu. Zapis bez zmian (#537).",
+      "referenceScreenIds": ["ADM-07"],
+      "codePaths": ["src/components/admin/vehicle-form.tsx"],
+      "testPaths": ["tests/e2e/save-and-leave.spec.ts", "tests/unit/vehicle-form-status.test.tsx"]
+    },
+    {
       "issue": 537,
       "scope": "Nowy pojazd w obu panelach, bez zmiany wyglądu: ponowny zapis po utraconej odpowiedzi nie tworzy drugiego szkicu, także bez nazwy, po „Zapisz szkic” i „Zapisz i wyjdź”. Wpisy zmienione przed ponowieniem trafiają do tego samego szkicu. „Sprawdź listę pojazdów” pokazuje też niedawne szkice bez nazwy. Szkicu zmienionego przez kogoś innego formularz nie nadpisuje, tylko pokazuje link. Nowo otwarty formularz to nowy szkic.",
       "referenceScreenIds": ["ADM-07"],

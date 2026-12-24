@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useUnsavedChanges } from "../panel/unsaved-changes-guard";
 import { Alert } from "../ui/alert";
 import { Button } from "../ui/button";
-import { useFocusAfterRender } from "../ui/focus-in-view";
+import { useFocusAfterRender, watchFocus } from "../ui/focus-in-view";
 import { CompanyDiagnostics } from "./company-diagnostics";
 import { CompanyDomain } from "./company-domain";
 import { ArchiveSection, CompanyStatus, PeriodSection, PurgePanel, companyHosts, type OpsSection, type SectionOps } from "./company-ops";
@@ -157,6 +157,7 @@ export function CompanyCard({ initial, justSaved }: { initial: CompanyCardDto; j
 
   async function issue() {
     if (busy) return;
+    const stayed = watchFocus();
     setBusy("issue");
     setNotice(null);
     issueKey.current ??= newIdempotencyKey();
@@ -179,11 +180,12 @@ export function CompanyCard({ initial, justSaved }: { initial: CompanyCardDto; j
       await refresh(true);
     } else await fail(response);
     setBusy(null);
-    focusAfterRender(() => status.current);
+    focusAfterRender(() => status.current, stayed);
   }
 
   async function revoke() {
     if (busy || !company.invitation) return;
+    const stayed = watchFocus();
     setBusy("revoke");
     setNotice(null);
     let response: Response | null = null;
@@ -197,7 +199,7 @@ export function CompanyCard({ initial, justSaved }: { initial: CompanyCardDto; j
       await refresh(true);
     } else await fail(response, "revoke");
     setBusy(null);
-    focusAfterRender(() => status.current);
+    focusAfterRender(() => status.current, stayed);
   }
 
   const purge = purgeState(company);

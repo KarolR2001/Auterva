@@ -110,7 +110,6 @@ export function ChatPanel({ accountId, organizationId, conversationId: initialCo
   const pendingRef = useRef<Pending | null>(null);
   // The ref is updated together with the state: the key-change effect must never see a stale pending message.
   const setPending = useCallback((next: Pending | null) => { pendingRef.current = next; setPendingState(next); }, []);
-  const draftRef = useRef("");
   // The text in the field was typed in this panel, not only read back from storage.
   const draftEdited = useRef(false);
   const keyRef = useRef(conversationKey);
@@ -122,6 +121,17 @@ export function ChatPanel({ accountId, organizationId, conversationId: initialCo
     const previous = keyRef.current;
     keyRef.current = conversationKey;
     const moved = previous !== conversationKey && previous.startsWith("org:");
+    // Left under `org:` by a panel that was closed or reloaded before it learned the id (#540): this one takes it over.
+    const first = `org:${organizationId}`;
+    if (!moved && conversationKey !== first) {
+      const [draftLeft, pendingLeft] = [loadDraft(accountId, first), loadPending(accountId, first)];
+      if (draftLeft && !loadDraft(accountId, conversationKey)) saveDraft(accountId, conversationKey, draftLeft);
+      saveDraft(accountId, first, "");
+      if (pendingLeft && !loadPending(accountId, conversationKey)) {
+        savePending(accountId, conversationKey, pendingLeft);
+        clearPending(accountId, first);
+      }
+    }
     // A draft already stored for the conversation is newer than one only read back from `org:`, but never than typed text.
     const storedDraft = loadDraft(accountId, conversationKey);
     // Counted from the queued state: an edit made after the new key was drawn, but before this effect, stays (#532).
@@ -138,8 +148,7 @@ export function ChatPanel({ accountId, organizationId, conversationId: initialCo
         failure: { kind: stored.status, retryAfter: null, message: stored.message || classifySend(null, null, null).message } });
     }
     setDraftKeyLoaded(conversationKey);
-  }, [accountId, conversationKey, setPending]);
-  useEffect(() => { draftRef.current = draft; }, [draft]);
+  }, [accountId, conversationKey, organizationId, setPending]);
   useEffect(() => {
     if (draftKeyLoaded === conversationKey) saveDraft(accountId, conversationKey, draft);
   }, [accountId, conversationKey, draft, draftKeyLoaded]);
@@ -532,11 +541,8 @@ export function ChatPanel({ accountId, organizationId, conversationId: initialCo
       // Success is the server's durable answer, never the click (C-F130).
       if (result?.message) receive(result.message, null);
       if (waiting()) { clearPending(accountId, keyAtSend); clearPending(accountId, keyRef.current); }
-      if (result?.conversationId) {
-        // Only a closed panel: an open one moves the draft itself, with edits this ref does not know yet.
-        if (!list.current && !conversationId && draftRef.current) saveDraft(accountId, result.conversationId, draftRef.current);
-        setConversationId(result.conversationId);
-      }
+      // A closed panel writes nothing here: its draft may have been sent or changed since (#540). The next panel finds it.
+      if (result?.conversationId) setConversationId(result.conversationId);
       if (waiting()) setPending(null);
       setAnnouncement("Wiadomość wysłana.");
       return;
@@ -545,7 +551,9 @@ export function ChatPanel({ accountId, organizationId, conversationId: initialCo
     if (!waiting()) { setAnnouncement("Wiadomość wysłana."); return; } // only the answer was lost (#526)
     const failure = classifySend(response ? response.status : null, code, response?.headers.get("Retry-After") ?? null);
     if (code === "CHAT_ORGANIZATION_ARCHIVED") onArchivedRef.current?.();
-    savePending(accountId, keyRef.current, { clientMessageId, body: text, status: failure.kind, message: failure.message });
+    // Stored before the request; when it is gone, a newer panel has taken it over or the user has signed out (#540).
+    if (loadPending(accountId, keyRef.current)?.clientMessageId === clientMessageId)
+      savePending(accountId, keyRef.current, { clientMessageId, body: text, status: failure.kind, message: failure.message });
     setPending({ clientMessageId, body: text, status: failure.kind, failure });
     setAnnouncement(failure.message);
   }, [accountId, apiBase, conversationId, receive, setPending]);

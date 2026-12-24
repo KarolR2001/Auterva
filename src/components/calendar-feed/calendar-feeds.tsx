@@ -8,7 +8,7 @@ import { legacyCopy } from "../public/copy-button";
 import { Alert } from "../ui/alert";
 import { Button } from "../ui/button";
 import { Dialog } from "../ui/dialog";
-import { useFocusAfterRender } from "../ui/focus-in-view";
+import { useFocusAfterRender, watchFocus } from "../ui/focus-in-view";
 import { PageHeader } from "../ui/page-header";
 import settingsStyles from "../settings/settings.module.css";
 import { FormField } from "../ui/form-field";
@@ -87,14 +87,16 @@ export function CalendarFeeds({ context, companyName, now: fixedNow, nav, trail 
   }, [load]);
 
   const focus = useFocusAfterRender();
-  const focusHeading = () => focus(() => headingRef.current);
-  const show = (next: Notice) => { setNotice(next); if (next) focus(() => noticeRef.current); };
+  /** Of the running operation: only one runs at a time. */
+  const stayed = useRef<() => boolean>(() => true);
+  const show = (next: Notice) => { setNotice(next); if (next) focus(() => noticeRef.current, stayed.current); };
   const focusNew = () => focus(() => {
     const button = document.getElementById("feed-new");
     return button instanceof HTMLButtonElement && !button.disabled ? button : headingRef.current;
   });
 
   async function refreshList() {
+    stayed.current = watchFocus();
     const after = await load();
     show(after ? { tone: "info", title: "Lista została odświeżona.", text: "Pokazuje stan potwierdzony przez serwer." }
       : { tone: "error", title: "Nie udało się odczytać listy.", text: "Sprawdź połączenie i spróbuj ponownie.",
@@ -106,7 +108,7 @@ export function CalendarFeeds({ context, companyName, now: fixedNow, nav, trail 
     setCopy("idle");
     setNotice(null);
     setView("issued");
-    focusHeading();
+    focus(() => headingRef.current, stayed.current);
   }
 
   function openForm() {
@@ -131,6 +133,7 @@ export function CalendarFeeds({ context, companyName, now: fixedNow, nav, trail 
     setScopeError(selectionError);
     if (error || selectionError) { document.getElementById(error ? "feed-label" : "feed-vehicles")?.focus(); return; }
     const before = list?.items ?? [];
+    stayed.current = watchFocus();
     setPending({ kind: "create" });
     setNotice(null);
     try {
@@ -150,12 +153,12 @@ export function CalendarFeeds({ context, companyName, now: fixedNow, nav, trail 
           if (fresh) setSelected((current) => keepKnown(current, fresh));
         }
         setScopeError(vehicleIdsErrorText(code));
-        focus(() => document.getElementById("feed-vehicles"));
+        focus(() => document.getElementById("feed-vehicles"), stayed.current);
         return;
       }
       if (result.status === 400) {
         setFieldError("Etykieta jest za długa lub zawiera niedozwolone znaki.");
-        document.getElementById("feed-label")?.focus();
+        focus(() => document.getElementById("feed-label"), stayed.current);
         return;
       }
       if (result.status === 409 && result.code === "FEED_LIMIT_REACHED") {
@@ -188,6 +191,7 @@ export function CalendarFeeds({ context, companyName, now: fixedNow, nav, trail 
 
   async function rotate(item: FeedItem) {
     const before = list?.items ?? [];
+    stayed.current = watchFocus();
     setPending({ kind: "rotate", id: item.id });
     setNotice(null);
     try {
@@ -217,6 +221,7 @@ export function CalendarFeeds({ context, companyName, now: fixedNow, nav, trail 
   }
 
   async function revoke(item: FeedItem) {
+    stayed.current = watchFocus();
     setPending({ kind: "revoke", id: item.id });
     setNotice(null);
     try {

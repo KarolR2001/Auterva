@@ -6,7 +6,7 @@ import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 
 import { navigation, useUnsavedChanges } from "../panel/unsaved-changes-guard";
 import { Alert } from "../ui/alert";
 import { Button } from "../ui/button";
-import { useFocusAfterRender } from "../ui/focus-in-view";
+import { useFocusAfterRender, watchFocus } from "../ui/focus-in-view";
 import { FormField } from "../ui/form-field";
 import { TextInput } from "../ui/text-input";
 import { PlatformPageHeader } from "./page-header";
@@ -99,9 +99,9 @@ export function NewCompanyForm({
     if (status === "failed") setStatus("idle");
   }
 
-  const focusFirstProblem = useCallback((problem: FieldErrors) => {
+  const focusFirstProblem = useCallback((problem: FieldErrors, stayed?: () => boolean) => {
     const first = fieldOrder.find((field) => problem[field]);
-    focusAfterRender(() => (first ? document.getElementById(fieldIds[first]) : summary.current));
+    focusAfterRender(() => (first ? document.getElementById(fieldIds[first]) : summary.current), stayed);
   }, [focusAfterRender]);
 
   // Returns true when the company was saved. Never throws.
@@ -116,6 +116,7 @@ export function NewCompanyForm({
       focusFirstProblem(problem);
       return false;
     }
+    const stayed = watchFocus();
     attempted.current = true;
     const fingerprint = formFingerprint(current);
     // An uncertain outcome (timeout, 5xx) keeps its key so the retry cannot create a second company.
@@ -145,7 +146,7 @@ export function NewCompanyForm({
       if (outcome.kind === "field-errors") {
         setErrors(outcome.errors);
         setNotice({ tone: "error", title: "Nie zapisano. Popraw wskazane pola." });
-        focusFirstProblem(outcome.errors);
+        focusFirstProblem(outcome.errors, stayed);
       } else if (outcome.kind === "conflict") {
         const found = await lookupConflictFields(current).catch((): FieldErrors => ({}));
         const resolved = Object.keys(found).length > 0 ? found : {
@@ -154,7 +155,7 @@ export function NewCompanyForm({
         };
         setErrors(resolved);
         setNotice({ tone: "error", title: `Nie zapisano. Popraw ${Object.keys(resolved).length === 1 ? "wskazane pole" : "wskazane pola"}.` });
-        focusFirstProblem(resolved);
+        focusFirstProblem(resolved, stayed);
       } else if (outcome.kind === "idempotency-conflict") {
         setNotice({ tone: "error", title: "Nie zapisano. Spróbuj ponownie.", text: "Poprzednia próba miała inne dane. Dane pozostają w formularzu." });
       } else if (outcome.kind === "rate-limited") {
@@ -166,7 +167,7 @@ export function NewCompanyForm({
       setStatus("uncertain");
       setNotice({ tone: "error", title: "Nie udało się zapisać firmy. Dane są zachowane.",
         text: "Nie wiemy, czy poprzednia próba dotarła do serwera. Ponowienie użyje tego samego klucza i nie utworzy drugiej firmy." });
-      focusAfterRender(() => summary.current);
+      focusAfterRender(() => summary.current, stayed);
       return false;
     }
   }, [focusAfterRender, focusFirstProblem]);

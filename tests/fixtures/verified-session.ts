@@ -81,6 +81,7 @@ export async function ensureControlledFixtureAccess(db: PrismaClient) {
 export async function resetPlatformApiBudget(db: PrismaClient, actorId: string, scope = "platform") {
   const secret = process.env.BETTER_AUTH_SECRET;
   if (!secret) throw new Error("BETTER_AUTH_SECRET is required to reset the API budget");
-  const keyHash = (operation: string) => createHmac("sha256", secret).update(`api:${operation}:${actorId}:${scope}`).digest("hex");
-  await db.rateLimitEvent.deleteMany({ where: { keyHash: { in: ["read", "write", "media"].map(keyHash) } } });
+  // Chat sends have windows of their own (10 in 10 s, 30 in a minute), which short chat tests one after another use up (#540).
+  const keys = [...["read", "write", "media"].map((operation) => `api:${operation}:${actorId}:${scope}`), ...["burst", "minute"].map((window) => `chat:send:${window}:${actorId}`)];
+  await db.rateLimitEvent.deleteMany({ where: { keyHash: { in: keys.map((key) => createHmac("sha256", secret).update(key).digest("hex")) } } });
 }

@@ -59,8 +59,30 @@ describe("formularz pojazdu: status, podpowiedź adresu i stan zmian", () => {
     await userEvent.type(await screen.findByRole("textbox", { name: /Marka/ }), "Moja marka");
     await userEvent.click(screen.getByRole("button", { name: "Zapisz szkic" }));
     expect(await screen.findByRole("link", { name: "Bus Alfa" })).toHaveAttribute("href", "/admin/pojazdy/v1/");
+    // #544: the reason, not only the link.
+    expect(screen.getByText("Ten szkic zmieniła inna osoba, dlatego Twoich wpisów nie zapisano; zostają w formularzu.")).toBeInTheDocument();
+    expect(screen.queryByText("Znaleziono szkic, który mógł powstać przed chwilą.")).toBeNull();
     expect(screen.getByRole("textbox", { name: /Marka/ })).toHaveValue("Moja marka");
     expect(writes).toEqual(["POST"]);
+  });
+
+  it("po zgubionej odpowiedzi na własny zapis szkicu nowsza wersja nie jest nazywana cudzą zmianą (#544)", async () => {
+    await mount("DRAFT"); cleanup();
+    const read = vi.mocked(fetch);
+    let version = 0;
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method === "POST") return new Response(JSON.stringify({ code: "FLEET_DRAFT_EXISTS", vehicleId: "v1" }), { status: 409 });
+      if (init?.method) { version = 1; throw new TypeError("lost"); }
+      const response = await read(url);
+      return String(url).includes("categor") ? response : new Response(JSON.stringify({ ...(await response.json()), version }), { status: 200 });
+    }));
+    render(<UnsavedChangesGuardContext.Provider value={createGuardRegistry()}><VehicleForm title="Nowy pojazd" /></UnsavedChangesGuardContext.Provider>);
+    await userEvent.type(await screen.findByRole("textbox", { name: /Marka/ }), "Moja marka");
+    await userEvent.click(screen.getByRole("button", { name: "Zapisz szkic" }));
+    expect(await screen.findByText("Nie wiemy, czy zmiana została zapisana.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Zapisz szkic" }));
+    expect(await screen.findByText("Znaleziono szkic, który mógł powstać przed chwilą.")).toBeInTheDocument();
+    expect(screen.queryByText(/zmieniła inna osoba/)).toBeNull();
   });
 
   it("zapis w toku i potrzebne potwierdzenie adresu nie są dla powłoki udanym zapisem (#529)", async () => {

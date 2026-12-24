@@ -9,7 +9,7 @@ import { UnsavedChangesDialog } from "../panel/unsaved-changes-dialog";
 import { useUnsavedChanges } from "../panel/unsaved-changes-guard";
 import { Alert } from "../ui/alert";
 import { Button } from "../ui/button";
-import { useFocusAfterRender } from "../ui/focus-in-view";
+import { useFocusAfterRender, watchFocus } from "../ui/focus-in-view";
 import { FormField } from "../ui/form-field";
 import { Select } from "../ui/select";
 import { Textarea } from "../ui/textarea";
@@ -134,7 +134,7 @@ export function BulkBlocks({ context, mode, source, today, calendarHref, onClose
     for (const item of shown) if (!next.includes(item.id) && next.length < MAX_BULK_VEHICLES) next.push(item.id);
     change("vehicleIds", next);
   }
-  const focusBanner = () => focusAfterRender(() => banner.current);
+  const focusBanner = (stayed: () => boolean) => focusAfterRender(() => banner.current, stayed);
 
   const pastPeriod = bulkStartsInPast(mode, draft, source, today);
   function request(dryRun: boolean): BulkCreateBody | BulkCopyBody | null {
@@ -156,20 +156,22 @@ export function BulkBlocks({ context, mode, source, today, calendarHref, onClose
     if (busyRef.current) return;
     const body = request(true);
     if (!body) return;
+    const stayed = watchFocus();
     busyRef.current = true; setBusy("preview"); setFailure(null);
     const answer = await send(body);
     busyRef.current = false; setBusy(null);
-    if (answer.kind === "preview") { setStage({ kind: "preview", answer }); focusBanner(); return; }
+    if (answer.kind === "preview") { setStage({ kind: "preview", answer }); focusBanner(stayed); return; }
     setStage({ kind: "form" });
     setFailure(answer.kind === "error" ? bulkErrorText(answer.code, answer.retryAfter)
       : "Nie udało się sprawdzić konfliktów: brak odpowiedzi serwera. Podgląd niczego nie zapisuje; spróbuj ponownie.");
-    focusBanner();
+    focusBanner(stayed);
   }
 
   async function save() {
     if (busyRef.current) return;
     const body = request(false);
     if (!body) return;
+    const stayed = watchFocus();
     busyRef.current = true; setBusy("save"); setFailure(null);
     const answer = await send(body);
     busyRef.current = false; setBusy(null);
@@ -184,7 +186,7 @@ export function BulkBlocks({ context, mode, source, today, calendarHref, onClose
       setStage({ kind: "form" });
       setFailure(answer.kind === "error" ? bulkErrorText(answer.code, answer.retryAfter) : bulkErrorText("UNKNOWN"));
     }
-    focusBanner();
+    focusBanner(stayed);
   }
 
   function backToForm() { setStage({ kind: "form" }); requestAnimationFrame(() => document.getElementById(mode === "copy" ? "bulk-search" : "bulk-from")?.focus()); }

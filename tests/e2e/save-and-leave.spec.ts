@@ -239,6 +239,32 @@ for (const area of ["admin", "platform"] as const) for (const leaving of [false,
   });
 }
 
+test("new vehicle after a lost answer: the found draft has visible links and the focus, and a change made by someone else is named (#544)", async ({ browser }) => {
+  test.setTimeout(60_000);
+  const page = await open(browser, "admin", "/admin/pojazdy/nowy/");
+  const brand = page.getByLabel("Marka");
+  const [first, changed] = [`Przed zmianą ${randomUUID()}`, `Po zmianie ${randomUUID()}`];
+  const messages = page.locator("#vf-messages");
+  await loseFirstCreation(page);
+  await brand.fill(first);
+  await page.getByRole("button", { name: "Zapisz szkic" }).click();
+  await page.getByRole("button", { name: "Sprawdź listę pojazdów" }).press("Enter");
+  await expect(messages.getByText("Znaleziono szkic, który mógł powstać przed chwilą.")).toBeInViewport();
+  await expect(messages).toBeFocused();
+  for (const name of ["Pojazd bez nazwy", "Zobacz całą listę pojazdów"]) await expect(messages.getByRole("link", { name }).first()).toHaveCSS("text-decoration-line", "underline");
+
+  const { id } = await db.vehicle.findFirstOrThrow({ where: { organizationId: org, brand: first } });
+  await db.vehicle.update({ where: { id }, data: { model: "Cudzy model", version: { increment: 1 } } });
+  await brand.fill(changed);
+  await page.getByRole("button", { name: "Zapisz szkic" }).press("Enter");
+  await expect(messages.getByText("Ten szkic zmieniła inna osoba, dlatego Twoich wpisów nie zapisano; zostają w formularzu.")).toBeInViewport();
+  await expect(messages).toBeFocused();
+  await expect(messages.getByRole("link", { name: "Pojazd bez nazwy" })).toHaveAttribute("href", `/admin/pojazdy/${id}/`);
+  await expect(brand).toHaveValue(changed);
+  expect((await db.vehicle.findUniqueOrThrow({ where: { id } })).brand).toBe(first);
+  await page.context().close();
+});
+
 test("vehicle photos on a phone: a failed save opens the collapsed section with its message", async ({ browser }) => {
   const id = await addVehicle();
   const image = await db.vehicleImage.create({ data: { organizationId: org, vehicleId: id, storageKey: `e2e/${id}`, mime: "image/avif", width: 1200, height: 800,
@@ -335,4 +361,32 @@ test("company settings and the new company form: a failed save shows its message
   await expectStayed(second, url, second.locator(`[id="${await wrong.getAttribute("id")}-error"]`), wrong, "new company, validation");
   await expect(name).toHaveValue(`Firma Nowa ${tag}`);
   await second.context().close();
+});
+
+/** Every corner of the element lies on the screen, with nothing drawn over it. */
+const wholeInView = (target: Locator) => target.evaluate((element) => {
+  const { left, right, top, bottom } = element.getBoundingClientRect();
+  return [[left + 4, top + 4], [right - 4, top + 4], [left + 4, bottom - 4], [right - 4, bottom - 4]].every(([x, y]) => element.contains(document.elementFromPoint(x, y)));
+});
+// #538: on a phone the bottom navigation covered the message below the buttons, so a failed save looked like no answer at all.
+test("company settings on a phone: a failed save shows its whole message above the navigation and gives it the focus", async ({ browser }) => {
+  test.setTimeout(90_000);
+  for (const [section, name] of [["dane", "Nazwa firmy"], ["kontakt", "E-mail kontaktowy"]] as const) {
+    const page = await open(browser, "platform", `/firmy/${org}/ustawienia/?sekcja=${section}`);
+    const field = page.getByLabel(name);
+    for (const [status, title] of [[500, "Nie udało się zapisać"], [0, "Nie udało się zapisać"], [429, "Za dużo prób"], [403, "Brak uprawnień do zapisu"]] as const) {
+      const label = `${section}, ${status || "connection lost"}`;
+      const value = section === "kontakt" ? `biuro${status}@example.test` : `Firma ${status}`;
+      await page.route("**/settings/", onWrite(failWith(status)));
+      await field.fill(value);
+      const save = page.getByRole("button", { name: "Zapisz zmiany" });
+      await (status === 500 ? save.press("Enter") : save.click());
+      const message = page.locator("[role='alert'][tabindex='-1']").filter({ hasText: title });
+      await expect(message, label).toBeFocused();
+      expect(await wholeInView(message), label).toBe(true);
+      await expect(field, label).toHaveValue(value);
+      await page.unrouteAll({ behavior: "wait" });
+    }
+    await page.context().close();
+  }
 });
