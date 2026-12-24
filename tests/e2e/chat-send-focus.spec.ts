@@ -242,14 +242,25 @@ for (const superadmin of [false, true]) {
       await whole(page, composer, "prawy przycisk");
       await page.keyboard.press("Escape");
 
-      const press = await uncover(page, composer, 35);
-      const { page: before } = await room(page, composer);
-      await page.mouse.move(press.x + 30, press.y + 27);
-      await page.mouse.down();
-      await page.mouse.move(press.x + 30, press.y - 60, { steps: 3 });
-      expect.soft((await room(page, composer)).page, "strona stoi do puszczenia przycisku").toBe(before);
-      await page.mouse.up();
-      await whole(page, composer, "puszczenie poza polem");
+      // A press on selected text drags it: the browser then sends dragend and no mouseup. Linux starts the drag at once,
+      // macOS only after a short hold.
+      await page.evaluate(() => window.addEventListener("dragstart", () => { document.documentElement.dataset.dragged = "true"; }));
+      for (const drag of [false, true]) {
+        const what = drag ? "przeciągnięcie zaznaczonego tekstu poza pole" : "puszczenie poza polem";
+        await composer.evaluate((element: HTMLTextAreaElement) => element.setSelectionRange(0, 0));
+        const press = await uncover(page, composer, 35);
+        const { page: before } = await room(page, composer);
+        // WebKit drags only from a focused field: the text is selected there and the page scrolled afterwards.
+        if (drag) await composer.evaluate((element: HTMLTextAreaElement, top) => { element.focus(); element.setSelectionRange(0, 5); window.scrollTo(0, top); }, before);
+        await page.mouse.move(press.x + 30, press.y + 27);
+        await page.mouse.down();
+        if (drag) await page.waitForTimeout(400);
+        await page.mouse.move(press.x + 30, press.y - 60, { steps: 3 });
+        expect.soft((await room(page, composer)).page, `${what}: strona stoi do puszczenia przycisku`).toBe(before);
+        await page.mouse.up();
+        await whole(page, composer, what);
+        expect.soft(await page.evaluate(() => document.documentElement.dataset.dragged === "true"), `${what}: czy przeglądarka przeciągała tekst`).toBe(drag);
+      }
 
       // With the whole text selected before: the clicked word counts, not the start of the old selection.
       await composer.evaluate((element: HTMLTextAreaElement) => element.select());
