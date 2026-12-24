@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type
 import { useUnsavedChanges } from "../panel/unsaved-changes-guard";
 import { Alert } from "../ui/alert";
 import { Button } from "../ui/button";
+import { focusInView, useFocusAfterRender } from "../ui/focus-in-view";
 import { FormField, type ControlProps } from "../ui/form-field";
 import { Select } from "../ui/select";
 import { Textarea } from "../ui/textarea";
@@ -52,6 +53,7 @@ export function SettingsForm({ snapshot, section }: { snapshot: SettingsSnapshot
   const [notice, setNotice] = useState<Notice>(null);
   const [conflict, setConflict] = useState<Conflict | null>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
+  const focus = useFocusAfterRender();
   const keys = useRef(new Map<string, string>());
   const inFlight = useRef(false);
   const fields = fieldDefs[section];
@@ -65,7 +67,7 @@ export function SettingsForm({ snapshot, section }: { snapshot: SettingsSnapshot
     if (Object.keys(clientErrors).length) {
       setErrors(clientErrors);
       setNotice(null);
-      queueMicrotask(() => summaryRef.current?.focus());
+      focus(() => summaryRef.current);
       return false;
     }
     const patches = changedGroups(section, initial, values);
@@ -118,7 +120,7 @@ export function SettingsForm({ snapshot, section }: { snapshot: SettingsSnapshot
           );
           setErrors(mapped);
           setNotice({ tone: "error", title: "Popraw zaznaczone pola" });
-          queueMicrotask(() => summaryRef.current?.focus());
+          focus(() => summaryRef.current);
         } else if (response.status === 409 && body.code === "SETTINGS_VERSION_CONFLICT") {
           setConflict({ currentVersion: typeof body.currentVersion === "number" ? body.currentVersion : null });
         } else if (response.status === 429) {
@@ -139,7 +141,7 @@ export function SettingsForm({ snapshot, section }: { snapshot: SettingsSnapshot
       inFlight.current = false;
       setSaving(false);
     }
-  }, [endpoint, initial, section, values, version]);
+  }, [endpoint, focus, initial, section, values, version]);
 
   useUnsavedChanges({
     dirty,
@@ -151,7 +153,7 @@ export function SettingsForm({ snapshot, section }: { snapshot: SettingsSnapshot
   });
 
   useEffect(() => {
-    if (conflict) queueMicrotask(() => document.getElementById("settings-conflict")?.focus());
+    if (conflict) queueMicrotask(() => focusInView(document.getElementById("settings-conflict")));
   }, [conflict]);
 
   function change(name: string, value: string | boolean) {

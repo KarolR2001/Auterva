@@ -643,6 +643,47 @@
       "testPaths": ["tests/e2e/dialog-focus-return.spec.ts"]
     },
     {
+      "issue": 518,
+      "scope": "Aktywne sesje i konto w panelu firmy (ADM-15, ADM-16): brak przewijania strony w poziomie od 320 do 1920 px. Uwaga o kodzie stoi obok przycisku „Zakończ wszystkie pozostałe sesje” od 1024 px, a węziej pod nim; przy 768 px jej słowa wystawały poza ekran. Zakładki konta zwężają się tam, zamiast uciekać pod krawędź. Przy 390 i 1440 px bez zmian.",
+      "referenceScreenIds": ["ADM-15", "ADM-16"],
+      "codePaths": ["src/components/account/account.module.css"],
+      "testPaths": ["tests/e2e/account-ui.spec.ts"]
+    },
+    {
+      "issue": 520,
+      "scope": "Blokada zbiorcza (ADM-10): wiersz pojazdu i opcji ma podczas obsługi klawiaturą jeden obrys, wokół całego wiersza, a po kliknięciu myszą żadnego. Pola wyboru poza takimi wierszami mają obrys bez zmian.",
+      "referenceScreenIds": ["ADM-10"],
+      "codePaths": ["src/components/admin/bulk-blocks.module.css"],
+      "testPaths": ["tests/e2e/focus-ring.spec.ts"]
+    },
+    {
+      "issue": 517,
+      "scope": "Element, który dostaje fokus po operacji w panelu, jest na ekranie razem z całym obrysem, także w Safari na telefonie: lista błędów i konflikt ustawień, komunikat sesji, karty firmy (zaproszenie i domena), formularza nowej firmy i kalendarza zewnętrznego, podgląd i wynik blokady zbiorczej, nagłówek po obróceniu adresu kalendarza. Lista błędów ustawień dostaje fokus także wtedy, gdy błędy wskaże dopiero serwer; tak samo pole domeny i pole formularza nowej firmy. Bez zależności od czasu odpowiedzi serwera.",
+      "referenceScreenIds": ["ADM-10", "ADM-12", "ADM-16", "ADM-22", "PLT-03", "PLT-04", "PLT-10"],
+      "codePaths": [
+        "src/app/globals.css",
+        "src/components/account/sessions-view.tsx",
+        "src/components/admin/bulk-blocks.tsx",
+        "src/components/calendar-feed/calendar-feeds.tsx",
+        "src/components/platform/company-card.tsx",
+        "src/components/platform/company-domain.tsx",
+        "src/components/platform/new-company-form.tsx",
+        "src/components/settings/settings-form.tsx",
+        "src/components/ui/focus-in-view.ts"
+      ],
+      "testPaths": ["tests/e2e/focus-ring.spec.ts"]
+    },
+    {
+      "issue": 525,
+      "scope": "Formularz pojazdu w obu panelach, bez zmiany wyglądu: po nieudanej operacji fokus trafia na komunikaty u góry formularza, a gdy serwer wskaże pole, na to pole, także przy opóźnionej odpowiedzi. Komunikat i pole są widoczne nad dolnym paskiem. Po udanej operacji i po „Anuluj” bez zmian (#516).",
+      "referenceScreenIds": ["ADM-07"],
+      "codePaths": [
+        "src/components/admin/vehicle-form.tsx",
+        "src/components/ui/focus-in-view.ts"
+      ],
+      "testPaths": ["tests/e2e/dialog-focus-return.spec.ts"]
+    },
+    {
       "issue": 503,
       "scope": "Fokus klawiatury widoczny w całości i o kontraście co najmniej 3:1 tam, gdzie był przycięty, wyłączony albo zlewał się z tłem: aktywna zakładka ustawień poniżej 1024 px, link „Przejdź do treści” na ciemnym pasku panelu od 768 px, lista rozmów i tytuł rozmowy w skrzynce, zmiana miesiąca na stronie pojazdu na telefonie, dolne menu telefonu, tytuły kalendarzy i blokady zbiorczej, komunikaty karty i formularza firmy, sesji, ustawień i kalendarza zewnętrznego, treść strony Autervy. Wybór okresu przy dodawaniu firmy ma jeden obrys. Natywne pole daty ma obrys także w WebKicie, a ikona kalendarza w Chromium nie ma niebieskiego obrysu. Po użyciu myszy bez zmian.",
       "referenceScreenIds": ["ADM-04", "ADM-09", "ADM-10", "ADM-11", "ADM-16", "PLT-03", "PLT-04", "PLT-09", "PUB-03", "MKT-01"],
@@ -3921,6 +3962,16 @@
         "id": "DS-PLT-003",
         "name": "CompanyDomain",
         "componentId": "5fc39a1f-c06b-80dc-8009-11b7a5eba282"
+      },
+      {
+        "id": "DS-PLT-004",
+        "name": "CompanyDiagnostics",
+        "componentId": "ae941192-5ede-8014-8009-250f2802eb1f"
+      },
+      {
+        "id": "DS-PLT-005",
+        "name": "CompanyListCard",
+        "componentId": "950f9e25-34d9-80ab-8009-251d3746294f"
       },
       {
         "id": "DS-AUT-011",

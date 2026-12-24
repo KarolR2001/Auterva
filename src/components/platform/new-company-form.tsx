@@ -6,6 +6,7 @@ import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 
 import { navigation, useUnsavedChanges } from "../panel/unsaved-changes-guard";
 import { Alert } from "../ui/alert";
 import { Button } from "../ui/button";
+import { useFocusAfterRender } from "../ui/focus-in-view";
 import { FormField } from "../ui/form-field";
 import { TextInput } from "../ui/text-input";
 import { PlatformPageHeader } from "./page-header";
@@ -54,6 +55,7 @@ export function NewCompanyForm({ adminBaseDomain, publicBaseDomain }: Props) {
   const attempted = useRef(false);
   const attempt = useRef<{ fingerprint: string; key: string } | null>(null);
   const summary = useRef<HTMLDivElement>(null);
+  const focusAfterRender = useFocusAfterRender();
   const valuesRef = useRef(values);
   const formId = useId();
 
@@ -91,11 +93,8 @@ export function NewCompanyForm({ adminBaseDomain, publicBaseDomain }: Props) {
 
   const focusFirstProblem = useCallback((problem: FieldErrors) => {
     const first = fieldOrder.find((field) => problem[field]);
-    requestAnimationFrame(() => {
-      if (first) document.getElementById(fieldIds[first])?.focus();
-      else summary.current?.focus();
-    });
-  }, []);
+    focusAfterRender(() => (first ? document.getElementById(fieldIds[first]) : summary.current));
+  }, [focusAfterRender]);
 
   // Returns true when the company was saved. Never throws.
   const submit = useCallback(async (navigateAfter = true): Promise<boolean> => {
@@ -159,10 +158,10 @@ export function NewCompanyForm({ adminBaseDomain, publicBaseDomain }: Props) {
       setStatus("uncertain");
       setNotice({ tone: "error", title: "Nie udało się zapisać firmy. Dane są zachowane.",
         text: "Nie wiemy, czy poprzednia próba dotarła do serwera. Ponowienie użyje tego samego klucza i nie utworzy drugiej firmy." });
-      requestAnimationFrame(() => summary.current?.focus());
+      focusAfterRender(() => summary.current);
       return false;
     }
-  }, [focusFirstProblem]);
+  }, [focusAfterRender, focusFirstProblem]);
   useEffect(() => { submitRef.current = submit; }, [submit]);
 
   function onSubmit(event: FormEvent) {

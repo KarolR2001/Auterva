@@ -27,7 +27,7 @@ function urlAt(origin: string, path: string, query = "") {
 async function noHorizontalOverflow(page: Page) {
   const original = page.viewportSize();
   try {
-    for (const width of [320, 390, 768, 1024, 1920]) {
+    for (const width of [320, 390, 767, 768, 800, 1024, 1440, 1920]) {
       await page.setViewportSize({ width, height: original?.height ?? 900 });
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
@@ -163,6 +163,17 @@ test("company admin: reset, account, password change, logout and expired service
     await expect(page.getByRole("button", { name: /wyłącz/i })).toHaveCount(0);
     await noHorizontalOverflow(page);
     await snap(page, "account");
+
+    // #518: the sessions with another device, whose confirmation note needs the most room.
+    const otherDevice = await verifiedFixtureSession(db, registered.user.id);
+    await page.goto(`${origin}/admin/konto/sesje`);
+    await expect(page.getByRole("button", { name: /Zakończ wszystkie pozostałe sesje/ })).toBeVisible();
+    await noHorizontalOverflow(page);
+    await page.setViewportSize({ width: 768, height: 844 });
+    expect(await page.getByRole("navigation", { name: "Sekcje konta" }).evaluate((tabs) => tabs.scrollWidth <= tabs.clientWidth), "tabs cut at 768px").toBe(true);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await otherDevice.dispose();
+    await page.goto(`${origin}/admin/konto`);
 
     // Name: server-confirmed, persisted; email and role are read-only.
     await page.getByRole("textbox", { name: /Nazwa/ }).fill("Nowa Nazwa");
