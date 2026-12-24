@@ -83,6 +83,11 @@ export function SettingsForm({ snapshot, section }: { snapshot: SettingsSnapshot
     setErrors({});
     let currentVersion = version;
     const committed = { ...initial };
+    // The message is under the buttons: on a phone, without the focus, it stays behind the bottom navigation (#538).
+    const fail = (title: string, text: string) => {
+      setNotice({ tone: "error", title, text });
+      focus(() => noticeRef.current);
+    };
     try {
       for (const patch of patches) {
         const signature = `${patch.group}:${currentVersion}:${JSON.stringify(patch.fields)}`;
@@ -97,11 +102,7 @@ export function SettingsForm({ snapshot, section }: { snapshot: SettingsSnapshot
             body: JSON.stringify({ group: patch.group, expectedVersion: currentVersion, eventKey, fields: patch.fields }),
           });
         } catch {
-          setNotice({
-            tone: "error",
-            title: "Nie udało się zapisać",
-            text: "Sprawdź połączenie. Wpisane dane pozostają w formularzu, a ponowienie zapisu jest bezpieczne.",
-          });
+          fail("Nie udało się zapisać", "Sprawdź połączenie. Wpisane dane pozostają w formularzu, a ponowienie zapisu jest bezpieczne.");
           return false;
         }
         const body = (await response.json().catch(() => ({}))) as {
@@ -125,11 +126,11 @@ export function SettingsForm({ snapshot, section }: { snapshot: SettingsSnapshot
         } else if (response.status === 409 && body.code === "SETTINGS_VERSION_CONFLICT") {
           setConflict({ currentVersion: typeof body.currentVersion === "number" ? body.currentVersion : null });
         } else if (response.status === 429) {
-          setNotice({ tone: "error", title: "Za dużo prób", text: "Poczekaj chwilę i spróbuj ponownie. Dane pozostają w formularzu." });
+          fail("Za dużo prób", "Poczekaj chwilę i spróbuj ponownie. Dane pozostają w formularzu.");
         } else if (response.status === 403 || response.status === 401 || response.status === 404) {
-          setNotice({ tone: "error", title: "Brak uprawnień do zapisu", text: "Sesja lub uprawnienia mogły się zmienić. Dane pozostają w formularzu." });
+          fail("Brak uprawnień do zapisu", "Sesja lub uprawnienia mogły się zmienić. Dane pozostają w formularzu.");
         } else {
-          setNotice({ tone: "error", title: "Nie udało się zapisać", text: "Spróbuj ponownie. Dane pozostają w formularzu." });
+          fail("Nie udało się zapisać", "Spróbuj ponownie. Dane pozostają w formularzu.");
         }
         return false;
       }

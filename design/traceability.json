@@ -684,6 +684,13 @@
       "testPaths": ["tests/e2e/dialog-focus-return.spec.ts"]
     },
     {
+      "issue": 538,
+      "scope": "Ustawienia firmy w panelu superadmina, bez zmiany wyglądu: komunikat o nieudanym zapisie (błąd serwera, brak połączenia, za dużo prób, brak uprawnień) dostaje fokus, więc na telefonie widać go w całości nad dolną nawigacją, tak jak po „Zapisz i wyjdź” (#529). Wpisy zostają w formularzu.",
+      "referenceScreenIds": ["ADM-11", "ADM-12", "PLT-04"],
+      "codePaths": ["src/components/settings/settings-form.tsx"],
+      "testPaths": ["tests/e2e/save-and-leave.spec.ts"]
+    },
+    {
       "issue": 537,
       "scope": "Nowy pojazd w obu panelach, bez zmiany wyglądu: ponowny zapis po utraconej odpowiedzi nie tworzy drugiego szkicu, także bez nazwy, po „Zapisz szkic” i „Zapisz i wyjdź”. Wpisy zmienione przed ponowieniem trafiają do tego samego szkicu. „Sprawdź listę pojazdów” pokazuje też niedawne szkice bez nazwy. Szkicu zmienionego przez kogoś innego formularz nie nadpisuje, tylko pokazuje link. Nowo otwarty formularz to nowy szkic.",
       "referenceScreenIds": ["ADM-07"],
