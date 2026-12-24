@@ -179,7 +179,9 @@ async function loseFirstCreation(page: Page) {
     const sent = route.request();
     const target = new URL(sent.url());
     // Straight to the ingress: route.fetch would ask the forward proxy for a tunnel, which it does not offer.
-    const headers = { ...(await sent.allHeaders()), host: target.host };
+    // WebKit does not show the cookie of an intercepted request, so it comes from the context.
+    const cookie = (await page.context().cookies(sent.url())).map(({ name, value }) => `${name}=${value}`).join("; ");
+    const headers = { ...(await sent.allHeaders()), host: target.host, origin: target.origin, cookie };
     const status = await new Promise<number | undefined>((resolve, reject) => {
       httpRequest({ hostname: "127.0.0.1", port, method: "POST", path: target.pathname, headers }, (reply) => { reply.resume().on("end", () => resolve(reply.statusCode)); })
         .on("error", reject).end(sent.postData() ?? "");
