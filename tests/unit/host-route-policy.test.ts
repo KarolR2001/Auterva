@@ -43,29 +43,29 @@ test("the Web Vitals beacon is reachable from pages of every area and nothing el
   }
 });
 
-test("PUB-07: only an unknown page of a public company site falls back to the company 404 page", () => {
+test.each(["COMPANY_PUBLIC", "MARKETING"] as const)("PUB-07: only an unknown page of a public site falls back to its 404 page (%s)", (site) => {
   for (const path of ["/nie-istnieje/", "/nie-ma-takiej-strony", "/oferta/stara/", "/Admin/", "/_nie-znaleziono/"]) {
-    expect(publicNotFoundFallback("COMPANY_PUBLIC", "GET", path), path).toBe(true);
-    expect(publicNotFoundFallback("COMPANY_PUBLIC", "HEAD", path), path).toBe(true);
-    // Mutations, and every other area, keep the bare 404.
-    expect(publicNotFoundFallback("COMPANY_PUBLIC", "POST", path), `POST ${path}`).toBe(false);
-    for (const area of ["MARKETING", "PLATFORM", "COMPANY_ADMIN"] as const) expect(publicNotFoundFallback(area, "GET", path), `${area} ${path}`).toBe(false);
+    expect(publicNotFoundFallback(site, "GET", path), path).toBe(true);
+    expect(publicNotFoundFallback(site, "HEAD", path), path).toBe(true);
+    // Mutations, the panels and the platform keep the bare 404.
+    expect(publicNotFoundFallback(site, "POST", path), `POST ${path}`).toBe(false);
+    for (const area of ["PLATFORM", "COMPANY_ADMIN"] as const) expect(publicNotFoundFallback(area, "GET", path), `${area} ${path}`).toBe(false);
   }
   // API, panel, platform, PWA and internal prefixes never reach Next from a public host, not even as a 404 page.
   for (const path of ["/api/", "/api/nie-ma/", "/api/admin/vehicles/", "/api/auth/get-session/", "/admin/", "/admin/nie-ma/", "/login/", "/mfa/",
     "/reset-hasla/x/", "/firmy/", "/firmy/x/", "/wiadomosci/", "/konto/", "/sw.js", "/platform/x", "/company/x", "/site/x", "/_next/x",
     "/.well-known/x", "/api/vitals/x"]) {
-    expect(publicNotFoundFallback("COMPANY_PUBLIC", "GET", path), path).toBe(false);
+    expect(publicNotFoundFallback(site, "GET", path), path).toBe(false);
   }
   // Ambiguous or encoded paths are refused outright; allowed pages are served by their own route, not the fallback.
   for (const path of ["//nie-ma", "/%2e%2e/admin", "/nie%2fma", "/a/../nie-ma", "/nie\\ma", "nie-ma", "", "/", "/pojazdy/x/", "/kontakt/"]) {
-    expect(publicNotFoundFallback("COMPANY_PUBLIC", "GET", path), path).toBe(false);
+    expect(publicNotFoundFallback(site, "GET", path), path).toBe(false);
   }
 });
 
-test("PUB-07 guard: every route in src/app and every file in public/ is covered, so the fallback never reaches one", () => {
+test.each(["COMPANY_PUBLIC", "MARKETING"] as const)("PUB-07 guard: every route in src/app and every file in public/ is covered, so the fallback never reaches one (%s)", (site) => {
   // The fallback lets an unknown public path through to Next. It is safe only while no route or static file sits outside
-  // the public allowlist and the reserved prefixes; a new top-level route must be added to an area in host-route-policy.
+  // the allowlist of that site and the reserved prefixes; a new top-level route must be added to an area in host-route-policy.
   const routeEntries = readdirSync("src/app", { withFileTypes: true })
     .filter((entry) => entry.isDirectory() || /^(robots\.txt|sitemap\.xml|.+\.(?:ts|tsx))$/.test(entry.name))
     .map((entry) => entry.name)
@@ -74,8 +74,15 @@ test("PUB-07 guard: every route in src/app and every file in public/ is covered,
   const publicFiles = readdirSync("public", { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile()).map((entry) => `/${`${entry.parentPath}/${entry.name}`.replace(/^public\/?/, "")}`);
   for (const path of [...routeEntries, ...publicFiles]) {
-    const covered = routeAllowedForArea("COMPANY_PUBLIC", path) || reservedPrefixes.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
+    const covered = routeAllowedForArea(site, path) || reservedPrefixes.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
     expect(covered, path).toBe(true);
-    expect(publicNotFoundFallback("COMPANY_PUBLIC", "GET", path), path).toBe(false);
+    expect(publicNotFoundFallback(site, "GET", path), path).toBe(false);
+  }
+});
+
+test("#553: the 404 page of the Auterva site opens no company, panel or API address there", () => {
+  for (const path of ["/pojazdy/", "/pojazdy/x/", "/kontakt/", "/admin/", "/firmy/", "/login/", "/api/public/offer/", "/api/auth/get-session/"]) {
+    expect(routeAllowedForArea("MARKETING", path), path).toBe(false);
+    expect(publicNotFoundFallback("MARKETING", "GET", path), path).toBe(false);
   }
 });

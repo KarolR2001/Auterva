@@ -11,7 +11,7 @@ import { Button } from "../ui/button";
 import { Dialog } from "../ui/dialog";
 import { focusInView, watchFocus } from "../ui/focus-in-view";
 import {
-  createDraft, errorMessage, listCategories, listWholeFleet, readErrorMessage, readVehicle, routes, setVehicleStatus, statusLabels, updateVehicle, companyContext,
+  createDraft, errorMessage, listCategories, listWholeFleet, readErrorMessage, readVehicle, routes, setVehicleStatus, statusLabels, updateVehicle, vehicleReadErrorMessage, companyContext,
   type FieldErrorMap, type PanelContext, type VehicleCategory, type VehicleDetail, type VehicleMutation, type VehicleStatus,
 } from "./fleet-api";
 import {
@@ -268,7 +268,7 @@ export function VehicleForm({ context = companyContext, vehicleId, title }: { co
   async function reloadKeepingEntries() {
     if (!vehicleId) return;
     const result = await readVehicle(context, vehicleId);
-    if (!result.ok) { setNotice({ tone: "error", title: errorMessage(result.code), text: "Twoje wpisy zostały zachowane." }); return; }
+    if (!result.ok) { setNotice({ tone: "error", title: vehicleReadErrorMessage(result.code), text: "Twoje wpisy zostały zachowane." }); return; }
     const theirs = toValues(result.data);
     setValues(mergeAfterConflict(baseline, values, theirs));
     setVehicle(result.data); setBaseline(theirs); setConflict(false); setUncertain(null);
@@ -280,7 +280,7 @@ export function VehicleForm({ context = companyContext, vehicleId, title }: { co
     if (!vehicleId) return;
     await run(action, async () => {
       const result = await readVehicle(context, vehicleId);
-      if (!result.ok) { setNotice({ tone: "error", title: errorMessage(result.code), text: "Stanu nie udało się odczytać. Twoje wpisy zostały zachowane." }); return; }
+      if (!result.ok) { setNotice({ tone: "error", title: vehicleReadErrorMessage(result.code), text: "Stanu nie udało się odczytać. Twoje wpisy zostały zachowane." }); return; }
       setVehicle(result.data);
       setUncertain(null);
       // Without unsaved edits the form shows what the server has; with edits, the entries stay untouched.
@@ -301,7 +301,7 @@ export function VehicleForm({ context = companyContext, vehicleId, title }: { co
     await run("create", async () => {
       focusIds.current = ["vf-messages"]; // the button goes away with its message
       const result = await listWholeFleet(context);
-      if (!result.ok) { setNotice({ tone: "error", title: errorMessage(result.code), text: "Listy nie udało się odczytać. Twoje wpisy zostały zachowane." }); return; }
+      if (!result.ok) { setNotice({ tone: "error", title: readErrorMessage(result.code), text: "Listy nie udało się odczytać. Twoje wpisy zostały zachowane." }); return; }
       const found = createCandidates(result.data, { name: values.name, slug: values.slug, at: sentAt.current });
       setUncertain(null);
       if (found.length) {

@@ -18,7 +18,7 @@ import {
   createBlock, deleteBlock, historyRange, readCalendar, updateBlock, upcomingRange,
   type BlockResult, type BlockTypeCode, type CalendarBlock, type CalendarRead, type OverlapConflict,
 } from "./calendar-api";
-import { companyContext, errorMessage, isUncertain, readVehicle, statusLabels, type PanelContext, type VehicleDetail } from "./fleet-api";
+import { companyContext, errorMessage, isUncertain, readErrorMessage, readVehicle, statusLabels, vehicleReadErrorMessage, type PanelContext, type VehicleDetail } from "./fleet-api";
 import {
   blockTypeOrder, changedFields, clampMonth, createFields, dayLabel, dayView, emptyValues, monthOf, monthSpan, rangeText,
   saveErrorText, createCandidates, settleDelete, settleEdit, sameValues, sortBlocks, startsInPast, surroundingRange, typeLabel, validateValues, warsawDate,
@@ -450,7 +450,7 @@ export function VehicleCalendar({ context = companyContext, vehicleId, today: in
       <section className={styles.page}><title>{title}</title>
         <Alert tone="error" title={load.code === "NOT_FOUND" ? "Pojazd nie istnieje w tej firmie." : "Nie udało się wczytać kalendarza."}
           action={load.code === "NOT_FOUND" ? undefined : { label: "Spróbuj ponownie", onClick: () => void start() }}>
-          {load.code === "NOT_FOUND" ? "Wróć do listy pojazdów." : errorMessage(load.code)}
+          {load.code === "NOT_FOUND" ? "Wróć do listy pojazdów." : readErrorMessage(load.code)}
         </Alert>
         <p><a href={`${context.hrefBase}/pojazdy/`}>Wróć do listy pojazdów</a></p>
       </section>
@@ -483,7 +483,7 @@ export function VehicleCalendar({ context = companyContext, vehicleId, today: in
     );
   };
   const renderListing = (data: Listing, empty: string, retry: () => void) => data.status === "loading" ? <p className={styles.muted} role="status">Ładujemy listę blokad…</p>
-    : data.status === "error" ? <Alert tone="error" title="Nie udało się wczytać listy blokad." action={{ label: "Spróbuj ponownie", onClick: retry }}>{errorMessage(data.code)}</Alert>
+    : data.status === "error" ? <Alert tone="error" title="Nie udało się wczytać listy blokad." action={{ label: "Spróbuj ponownie", onClick: retry }}>{vehicleReadErrorMessage(data.code)}</Alert>
       : data.blocks.length === 0 ? <p className={styles.muted}>{empty}</p> : <ul className={styles.list}>{data.blocks.map(listItem)}</ul>;
 
   return (
@@ -525,7 +525,7 @@ export function VehicleCalendar({ context = companyContext, vehicleId, today: in
           {cal.status === "loading" ? <p className={styles.muted} role="status">Ładujemy stany dni…</p> : null}
           {cal.status === "error" ? (
             <Alert tone="error" title="Nie udało się wczytać kalendarza." action={{ label: "Spróbuj ponownie", onClick: () => void loadMonth(month) }}>
-              Stany dni nie są aktualne i nie pokazujemy ich jako wolnych. {errorMessage(cal.code)}
+              Stany dni nie są aktualne i nie pokazujemy ich jako wolnych. {vehicleReadErrorMessage(cal.code)}
             </Alert>
           ) : null}
           {pick !== null ? (

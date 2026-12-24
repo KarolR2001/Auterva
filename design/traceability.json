@@ -723,13 +723,15 @@
     },
     {
       "issue": 553,
-      "scope": "Ostatnia runda wyglądu i tekstów przed wdrożeniem testowym. Strona firmy: na telefonie logo bez łamanej nazwy (nazwa zostaje w nazwie linku), odstęp komunikatu od kart, „12 500 zł”; zły adres strony Autervy ma markę i powrót. Panele: karta logowania superadmina, kontrolki w kolorze tokenu, kropka przy ikonie czatu, wyszukiwarka we flocie przy 1024 px w osobnym wierszu, odstępy pustych list, stały rozmiar ikon, karta usuniętej firmy, nagłówek karty firmy od 1024 px w dwóch kolumnach, nagłówki sekcji ustawień. Teksty: cena po zapisie „450,50”, „Brak szczegółów.”, „poproś Autervę”, bez podwójnej kropki, opis dni w kalendarzu floty.",
+      "scope": "Ostatnia runda wyglądu i tekstów przed wdrożeniem testowym. Strona firmy: na telefonie logo bez łamanej nazwy (nazwa zostaje w nazwie linku), odstęp komunikatu od kart, „12 500 zł”; każdy nieznany adres strony Autervy pokazuje 404 z marką i powrotem, tak jak na stronie firmy. Panele: karta logowania superadmina, kontrolki w kolorze tokenu, kropka przy ikonie czatu, wyszukiwarka we flocie przy 1024 px w osobnym wierszu, odstępy pustych list, stały rozmiar ikon, karta usuniętej firmy, nagłówek karty firmy od 1024 px w dwóch kolumnach, nagłówki sekcji ustawień. Teksty: cena po zapisie „450,50”, „Brak szczegółów.”, „poproś Autervę”, bez podwójnej kropki, opis dni w kalendarzu floty, nieudany odczyt pojazdu i kalendarza bez mowy o niezapisanej zmianie.",
       "referenceScreenIds": ["PUB-01", "PUB-03", "MKT-01", "ADM-01", "ADM-04", "ADM-05", "ADM-07", "ADM-10", "PLT-01-02", "PLT-03", "PLT-04"],
       "codePaths": [
         "src/app/globals.css",
         "src/app/not-found.tsx",
         "src/components/admin/admin.module.css",
+        "src/components/admin/fleet-api.ts",
         "src/components/admin/fleet-calendar.tsx",
+        "src/components/admin/vehicle-calendar.tsx",
         "src/components/admin/vehicle-form-model.ts",
         "src/components/admin/vehicle-form.tsx",
         "src/components/audit/audit-log.tsx",
@@ -741,15 +743,21 @@
         "src/components/settings/settings-form.tsx",
         "src/components/ui/page-header.module.css",
         "src/lib/sentence.ts",
-        "src/modules/public-offer/presentation.ts"
+        "src/modules/public-offer/presentation.ts",
+        "src/modules/tenancy/host-route-policy.ts",
+        "src/proxy.ts"
       ],
       "testPaths": [
         "tests/e2e/admin-fleet.spec.ts",
+        "tests/e2e/marketing.spec.ts",
         "tests/e2e/panel-shell.spec.ts",
         "tests/e2e/public-site.spec.ts",
         "tests/e2e/public-vehicle.spec.ts",
+        "tests/unit/host-route-policy.test.ts",
         "tests/unit/panel-routes.test.tsx",
+        "tests/unit/proxy-public-not-found.test.ts",
         "tests/unit/public-presentation.test.ts",
+        "tests/unit/vehicle-calendar.test.tsx",
         "tests/unit/vehicle-form-model.test.ts",
         "tests/unit/vehicle-form-status.test.tsx"
       ]

@@ -22,8 +22,8 @@ function within(path: string, prefix: string) {
 }
 
 /**
- * PUB-07 (#471): every prefix that belongs to an area other than the public company site, to the internal rewrite
- * targets or to the API. An unknown address under any of them stays a bare 404 on a public host; it never reaches Next.
+ * PUB-07 (#471): every prefix that belongs to any area, to the internal rewrite targets or to the API. An address under
+ * any of them that the area of the host does not allow stays a bare 404 on a public or marketing host; it never reaches Next.
  */
 export const reservedPrefixes = [...new Set([
   ...Object.values(byArea).flat().filter((prefix) => prefix !== "/"),
@@ -32,12 +32,13 @@ export const reservedPrefixes = [...new Set([
 
 /**
  * PUB-07 (#471): a GET/HEAD for an unknown page on an active public company host must render the company 404
- * (app/not-found.tsx) instead of an empty answer. Only a clean, normalized document path that the policy does not
+ * (app/not-found.tsx) instead of an empty answer; since #553 the Auterva site (MARKETING) renders its own 404 the same
+ * way. Panels and the platform keep the bare 404. Only a clean, normalized document path that the policy does not
  * already allow and that lies outside every reserved prefix qualifies. Next then finds no route and renders not-found;
- * a unit test checks that every route and public/ file lies under a reserved or allowed prefix.
+ * a unit test checks for both areas that every route and public/ file lies under a reserved or allowed prefix.
  */
 export function publicNotFoundFallback(area: ActiveHost["area"], method: string, pathname: string): boolean {
-  if (area !== "COMPANY_PUBLIC" || (method !== "GET" && method !== "HEAD")) return false;
+  if ((area !== "COMPANY_PUBLIC" && area !== "MARKETING") || (method !== "GET" && method !== "HEAD")) return false;
   const path = normalizedPath(pathname);
   if (!path || path === "/" || routeAllowedForArea(area, pathname)) return false;
   return !reservedPrefixes.some((prefix) => within(path, prefix));

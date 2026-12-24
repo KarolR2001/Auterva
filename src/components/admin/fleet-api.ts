@@ -254,6 +254,9 @@ export function readErrorMessage(code: string): string {
   return "Nie udało się pobrać danych. Spróbuj ponownie za chwilę.";
 }
 
+/** The same for a read of one vehicle or its calendar, where NOT_FOUND means that the vehicle is gone (#553). */
+export const vehicleReadErrorMessage = (code: string) => (code === "NOT_FOUND" ? errorMessage(code) : readErrorMessage(code));
+
 /** Photos of one vehicle (#32): the same use cases serve the company admin and the superadmin in a company context. */
 export const imagesUrl = (context: PanelContext, vehicleId: string) => `${context.apiBase}/vehicles/${vehicleId}/images/`;
 export type ImageResult = { id: string; version: number; alt: string | null; position: number; isCover: boolean };
