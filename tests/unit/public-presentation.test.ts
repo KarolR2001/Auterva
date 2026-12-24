@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
-import { calendarRange, catalogHref, cleanCatalogSearch, contactHref, monthDays, monthLabel, parseMonth, shiftMonth, formatPrice, formatRangeLong, formatRangeShort, pluralVehicles, withRange }
+import { endSentence } from "../../src/lib/sentence";
+import { calendarRange, catalogHref, cleanCatalogSearch, contactHref, monthDays, monthLabel, parseMonth, shiftMonth, formatAmount, formatPrice, formatRangeLong, formatRangeShort, pluralVehicles, withRange }
   from "../../src/modules/public-offer/presentation";
 
 test("a GET form's empty fields and the default sort are dropped, unknown parameters stay", () => {
@@ -19,8 +20,18 @@ test("catalog and card links keep the filters and the dates", () => {
 
 test("a missing price is never shown as 0 zł", () => {
   expect(formatPrice(null)).toBe("Cena na zapytanie");
-  expect(formatPrice({ amount: "149.00", unit: "doba" })).toBe("od 149 zł / doba");
-  expect(formatPrice({ amount: "149.50", unit: null })).toBe("od 149,50 zł / doba");
+  expect(formatPrice({ amount: "149.00", unit: "doba" })).toBe("od 149\u00a0zł / doba");
+  expect(formatPrice({ amount: "149.50", unit: null })).toBe("od 149,50\u00a0zł / doba");
+  expect(formatPrice({ amount: "12500.00", unit: "doba" })).toBe("od 12\u00a0500\u00a0zł / doba");
+});
+
+test("one notation of an amount: two decimals or none, thousands grouped from five digits (#553)", () => {
+  expect(["450.5", "450.50", "450.00", "450", "1500", "12500.5", "9999999999.99"].map(formatAmount))
+    .toEqual(["450,50", "450,50", "450", "450", "1500", "12\u00a0500,50", "9\u00a0999\u00a0999\u00a0999,99"]);
+});
+
+test("a name that ends with a full stop does not get a second one (#553)", () => {
+  expect(["Zeta Sp. z o.o.", "Alfa Campers"].map(endSentence)).toEqual(["Zeta Sp. z o.o.", "Alfa Campers."]);
 });
 
 test("date ranges and counts read in Polish", () => {

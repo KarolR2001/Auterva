@@ -1,4 +1,5 @@
 import { validateVehiclePublication } from "../../modules/fleet/publication";
+import { formatAmount } from "../../modules/public-offer/presentation";
 import type { VehicleDetail, VehicleFieldsPayload, VehicleImage } from "./fleet-api";
 
 /** Form state: everything the user types stays a string until it is sent (a draft may be incomplete). */
@@ -24,6 +25,9 @@ export const emptyValues: FormValues = { name: "", slug: "", brand: "", model: "
 let featureKey = 0;
 export const newFeatureKey = () => `feature-${++featureKey}`;
 
+/** The stored price as the user reads it in the offer: "450.5" -> "450,50". */
+export const priceValue = (price: string | null) => (price ? formatAmount(price) : "");
+
 export function toValues(vehicle: VehicleDetail): FormValues {
   const text = (value: string | null) => value ?? "";
   return { name: text(vehicle.name), slug: text(vehicle.slug), brand: text(vehicle.brand), model: text(vehicle.model),
@@ -31,7 +35,7 @@ export function toValues(vehicle: VehicleDetail): FormValues {
     shortDescription: text(vehicle.shortDescription), description: text(vehicle.description),
     seats: vehicle.seats === null ? "" : String(vehicle.seats), doors: vehicle.doors === null ? "" : String(vehicle.doors),
     transmission: text(vehicle.transmission), drive: text(vehicle.drive), fuel: text(vehicle.fuel), color: text(vehicle.color),
-    luggage: text(vehicle.luggage), price: text(vehicle.price), priceUnit: text(vehicle.priceUnit), featured: vehicle.featured,
+    luggage: text(vehicle.luggage), price: priceValue(vehicle.price), priceUnit: text(vehicle.priceUnit), featured: vehicle.featured,
     sortOrder: String(vehicle.sortOrder), availableFrom: text(vehicle.availableFrom), availableTo: text(vehicle.availableTo),
     features: vehicle.features.map((feature) => ({ key: newFeatureKey(), code: feature.code, value: feature.value ?? "" })) };
 }
@@ -42,7 +46,9 @@ function intOrNull(value: string): number | null {
   if (trimmed === "") return null;
   return /^-?\d+$/.test(trimmed) ? Number(trimmed) : Number.NaN;
 }
-export const normalizePrice = (value: string) => value.trim().replace(/\s/g, "").replace(",", ".");
+/** Every notation of one amount gives one value ("450,50" and "450.5"), so writing it differently is not a change. */
+export const normalizePrice = (value: string) => value.trim().replace(/\s/g, "").replace(",", ".")
+  .replace(/^(\d+)\.00?$/, "$1").replace(/^(\d+\.\d)0$/, "$1");
 
 /** The API payload for every field of the form; invalid numbers become NaN and are caught by `validateValues`. */
 export function toPayload(values: FormValues): VehicleFieldsPayload {
@@ -87,17 +93,17 @@ export function validateValues(values: FormValues): Record<string, string> {
   }
   const slug = values.slug.trim();
   if (slug && (slug.length > 120 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(slug))) errors.slug = "Użyj liter, cyfr i pojedynczych myślników.";
-  const range = (name: "year" | "seats" | "doors", min: number, max: number, label: string) => {
+  const range = (name: "year" | "seats" | "doors", min: number, max: number) => {
     const number = intOrNull(values[name]);
-    if (number !== null && (!Number.isInteger(number) || number < min || number > max)) errors[name] = `${label}: liczba całkowita od ${min} do ${max}.`;
+    if (number !== null && (!Number.isInteger(number) || number < min || number > max)) errors[name] = `Podaj liczbę całkowitą od ${min} do ${max}.`;
   };
-  range("year", 1886, 2100, "Rok");
-  range("seats", 1, 1000, "Liczba miejsc");
-  range("doors", 1, 100, "Liczba drzwi");
+  range("year", 1886, 2100);
+  range("seats", 1, 1000);
+  range("doors", 1, 100);
   const price = normalizePrice(values.price);
   if (price && !/^\d{1,10}(?:\.\d{1,2})?$/.test(price)) errors.price = "Podaj kwotę, np. 350 lub 350,50 (do 2 miejsc po przecinku).";
   const sort = intOrNull(values.sortOrder);
-  if (sort !== null && (!Number.isInteger(sort) || sort < 0 || sort > MAX_SORT_ORDER)) errors.sortOrder = `Pozycja: liczba całkowita od 0 do ${MAX_SORT_ORDER}.`;
+  if (sort !== null && (!Number.isInteger(sort) || sort < 0 || sort > MAX_SORT_ORDER)) errors.sortOrder = `Podaj liczbę całkowitą od 0 do ${MAX_SORT_ORDER}.`;
   const from = values.availableFrom.trim();
   const to = values.availableTo.trim();
   if (from && !dateOk(from)) errors.availableFrom = "Podaj datę w formacie RRRR-MM-DD.";

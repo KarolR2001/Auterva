@@ -34,6 +34,23 @@ describe("#35 vehicle form model", () => {
     expect(validateValues(values({ price: "350,50" })).price).toBeUndefined();
   });
 
+  it("shows the stored price as the offer does and takes every notation of one amount as no change (#553)", () => {
+    const base = toValues(detail({ price: "12500.5" }));
+    expect(base.price).toBe("12\u00a0500,50");
+    expect(validateValues(base)).toEqual({});
+    expect(toPayload(base).price).toBe("12500.5");
+    for (const price of ["12500,5", "12 500,50", "12500.50"]) expect(isDirty(base, { ...base, price }), price).toBe(false);
+    expect(changedPayload(base, { ...base, price: "12500,05" })).toEqual({ price: "12500.05" });
+    expect(isDirty(toValues(detail({ price: "450" })), values({ ...toValues(detail()), price: "450,00" }))).toBe(false);
+    expect(toValues(detail()).price).toBe("");
+  });
+
+  it("does not repeat the name of the field in its message (#553)", () => {
+    const errors = validateValues(values({ year: "12", seats: "0", doors: "x", sortOrder: "-1" }));
+    expect(errors.year).toBe("Podaj liczbę całkowitą od 1886 do 2100.");
+    for (const message of Object.values(errors)) expect(message).toMatch(/^Podaj liczbę całkowitą od /);
+  });
+
   it("flags duplicate and empty feature names on the row", () => {
     const features = [{ key: "a", code: "klima", value: "" }, { key: "b", code: "klima", value: "x" }, { key: "c", code: " ", value: "" }];
     const errors = validateValues(values({ features }));

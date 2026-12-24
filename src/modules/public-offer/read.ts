@@ -1,4 +1,5 @@
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
+import { endSentence } from "@/lib/sentence";
 import { availabilityVehicleWhere } from "@/modules/availability/read";
 import { availabilityToday, parseAvailabilityRange } from "@/modules/availability/dates";
 import { resolveAliasRedirect } from "@/modules/domains/routing";
@@ -122,7 +123,7 @@ async function brandMedia(db: PrismaClient, organizationId: string, urls: MediaU
 }
 
 const orgDescription = (context: Context) => clip(context.settings?.seoDescription, 160)
-  ?? clip(context.settings?.shortDescription, 160) ?? `Oferta wynajmu pojazdów: ${context.name}.`;
+  ?? clip(context.settings?.shortDescription, 160) ?? `Oferta wynajmu pojazdów: ${endSentence(context.name)}`;
 
 function organizationJsonLd(context: Context, description: string | null, image: string | null) {
   const s = context.settings;
@@ -269,7 +270,7 @@ export async function buildCatalog(db: PrismaClient, context: Context, params: U
   const filtered = Boolean(filters.category || filters.minSeats !== null || filters.transmission || filters.range
     || sort !== "recommended" || parsed.query.cursor !== null || params.has("limit"));
   const description = clip(context.settings?.seoDescription ?? context.settings?.shortDescription, 160)
-    ?? `Pojazdy do wynajęcia: ${context.name}.`;
+    ?? `Pojazdy do wynajęcia: ${endSentence(context.name)}`;
   return { ok: true, state,
     items: page.map((vehicle) => cardDto(vehicle, showPrices, urls)), total, limit,
     nextCursor: rows.length > limit && last ? encodeCursor({ v: 1, f: fingerprint, k: keyOf(sort, last), i: last.id }) : null,
@@ -341,7 +342,7 @@ export function buildVehicleFound(context: Context, row: DetailRow, urls: MediaU
   const vehicle = detailDto(row, showPrices, urls);
   const title = row.seoTitle ?? pageTitle(row.name ?? "Pojazd", context.name);
   const description = clip(row.seoDescription, 160) ?? clip(row.shortDescription, 160)
-    ?? `${row.name ?? "Pojazd"} do wynajęcia: ${context.name}.`;
+    ?? `${row.name ?? "Pojazd"} do wynajęcia: ${endSentence(context.name)}`;
   const cover = vehicle.cover;
   const jsonLd = compact({ "@context": "https://schema.org", "@type": ["Product", "Car"], name: row.name,
     description, url: `${context.origin}${vehicle.path}`,
@@ -389,7 +390,7 @@ export async function buildContact(db: PrismaClient, context: Context, input: Co
   const text = vehicle || range
     ? `Dzień dobry, interesuje mnie ${vehicle ? `pojazd ${vehicle.name}` : "wynajem pojazdu"}${range
       ? ` w terminie ${range.from} – ${range.to}` : ""}. Proszę o potwierdzenie dostępności.` : null;
-  const description = clip(settings?.shortDescription, 160) ?? `Kontakt: ${context.name}.`;
+  const description = clip(settings?.shortDescription, 160) ?? `Kontakt: ${endSentence(context.name)}`;
   return {
     name: context.name, channels: contactChannels(settings, text, vehicle ? `Zapytanie: ${vehicle.name}` : "Zapytanie o wynajem"),
     hours: settings?.contactHours ?? null, address: addressDto(settings),

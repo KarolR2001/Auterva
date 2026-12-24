@@ -251,7 +251,7 @@ function AuditRow({ entry }: { entry: AuditEntryDto }) {
 
 function entrySummary(entry: AuditEntryDto): string {
   const changes = entry.changes;
-  if (!changes) return "Brak szczegółów (wpis historyczny).";
+  if (!changes) return "Brak szczegółów.";
   const parts: string[] = [];
   if (changes.changedFields?.length) parts.push(`Zmieniono: ${changes.changedFields.slice(0, 4).map((field) => fieldLabel(field).toLowerCase()).join(", ")}${changes.changedFields.length > 4 ? ` i ${changes.changedFields.length - 4} więcej` : ""}`);
   if (typeof changes.revokedSessions === "number") parts.push(`Zakończone sesje: ${changes.revokedSessions}`);

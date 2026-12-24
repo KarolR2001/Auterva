@@ -58,12 +58,17 @@ export function withRange(path: string, range: { from: string | null; to: string
   return `${path}?${new URLSearchParams({ from: range.from, to: range.to }).toString()}`;
 }
 
+/** "12500.00" -> "12 500", "450.5" -> "450,50": the offer and the price field of the form; the spaces do not break (#553). */
+export function formatAmount(amount: string): string {
+  const [whole, decimals = ""] = amount.split(".");
+  const cents = Number(decimals) ? `,${decimals.padEnd(2, "0")}` : "";
+  return `${whole.length > 4 ? whole.replace(/\B(?=(?:\d{3})+$)/g, "\u00a0") : whole}${cents}`;
+}
+
 /** "149.00" + "doba" -> "od 149 zł / doba"; no price (or a hidden one) is never "0 zł". */
 export function formatPrice(price: { amount: string; unit: string | null } | null): string {
   if (!price) return "Cena na zapytanie";
-  const amount = Number(price.amount);
-  const text = Number.isInteger(amount) ? String(amount) : amount.toFixed(2).replace(".", ",");
-  return `od ${text} zł / ${price.unit?.trim() || "doba"}`;
+  return `od ${formatAmount(price.amount)}\u00a0zł / ${price.unit?.trim() || "doba"}`;
 }
 
 const months = ["stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca", "sierpnia", "września",

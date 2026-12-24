@@ -4,6 +4,7 @@ import { CircleAlert, CircleCheck, Clock, MailWarning } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { endSentence } from "@/lib/sentence";
 import { useUnsavedChanges } from "../panel/unsaved-changes-guard";
 import { Alert } from "../ui/alert";
 import { Button } from "../ui/button";
@@ -231,7 +232,7 @@ export function CompanyCard({ initial, justSaved }: { initial: CompanyCardDto; j
         trail={`Firmy / ${company.name}`}
         title={company.name ?? "Firma"}
         // PLT-03: panel and public address on their own lines, then the actor context; on phones the actions fill the width.
-        subtitle={<>Panel: {companyHosts(company).panel}<br />Strona: {companyHosts(company).site}<br />Działasz jako superadmin w kontekście firmy {company.name}. Nie przejmujesz konta administratora.</>}
+        subtitle={<>Panel: {companyHosts(company).panel}<br />Strona: {companyHosts(company).site}<br />Działasz jako superadmin w kontekście firmy {endSentence(company.name ?? "")} Nie przejmujesz konta administratora.</>}
         actions={frozen ? undefined : <>
           {(company.conversationId || !archived) && (
             <Link className={styles.openLink} href={`/wiadomosci/?firma=${encodeURIComponent(company.organizationId)}`} prefetch={false}>
