@@ -8,6 +8,7 @@ import { fixtureId } from "../../scripts/fixture-ids";
 import { seedLocalAccess } from "../../scripts/seed-local-access";
 import { createAuth } from "../../src/lib/auth";
 import { createPrismaClient } from "../../src/lib/prisma";
+import { resolvePublicVisibility } from "../../src/modules/service-period/public";
 
 test("A/B seed is repeatable, tenant-scoped and includes catalogue, periods and conversations", async () => {
   const db = new Client({ connectionString: process.env.DATABASE_URL });
@@ -32,6 +33,20 @@ test("A/B seed is repeatable, tenant-scoped and includes catalogue, periods and 
     const platform = await db.query('SELECT "organizationId", area, status FROM "HostMapping" WHERE hostname = $1', ["platform.localhost"]);
     expect(platform.rows).toEqual([{ organizationId: null, area: "PLATFORM", status: "ACTIVE" }]);
   } finally {
+    await db.end();
+  }
+});
+
+test("the seeded public site of company A is visible today and the one of company B has expired (#478)", async () => {
+  const db = new Client({ connectionString: process.env.DATABASE_URL });
+  const prisma = createPrismaClient(process.env.DATABASE_URL ?? "");
+  await db.connect();
+  try {
+    await seedLocalFixture(db, { ...process.env, AUTERVA_FIXTURE: "1" }, true);
+    expect(await resolvePublicVisibility(prisma, "company-a.localhost", new Date())).toMatchObject({ organizationId: FIXTURE.organizations[0] });
+    expect(await resolvePublicVisibility(prisma, "company-b.localhost", new Date())).toBeNull();
+  } finally {
+    await prisma.$disconnect();
     await db.end();
   }
 });
