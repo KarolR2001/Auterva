@@ -5233,7 +5233,7 @@ Kontrakt: prosta, kontekstowa akcja kontaktu. Komponent nie jest rezerwacją, ni
 - Katalog: `efe3ac9b-6991-807f-8008-cf25561d6e27`.
 - Variant Set: `efe3ac9b-6991-807f-8008-cf25561d6e2a`; głowa biblioteczna: `92bfc32e-2dd6-801a-8008-be7c1a59c523`.
 - Osie: `context=generic|vehicle|vehicle-dates`, `placement=full|inline|sticky`, `state=enabled|disabled`. Zestaw zawiera sześć celowych kombinacji zamiast pełnego iloczynu 18.
-- `disabled` wolno zastosować wyłącznie, gdy administrator nie skonfigurował żadnego kanału kontaktu. Brak pojazdu lub dat wybiera prostszy kontekst, ale sam w sobie nie blokuje akcji.
+- `disabled` wolno zastosować tylko w dwóch przypadkach: gdy administrator nie skonfigurował żadnego kanału kontaktu oraz w chronionym podglądzie pojazdu (`ADM-08`, SPEC 9.14), z tekstem „Kontakt niedostępny w podglądzie”. Brak pojazdu lub dat wybiera prostszy kontekst, ale sam w sobie nie blokuje akcji.
 - Każdy wariant składa rzeczywistą instancję wspólnego `Button`. Akcja otwiera `OVR-04` albo prowadzi do `PUB-04`; listę kanałów, podgląd wiadomości i jej edycję realizują `DS-CNT-002`–`DS-CNT-005`.
 - Dla `vehicle-dates` zakres jest parą `LocalDate`, koniec jest wliczony, a prezentacja używa `dd.MM.yyyy` i `Europe/Warsaw`. Sam komponent nie sprawdza dostępności i nie utrwala danych.
 - `sticky` wymaga dolnego `scroll-padding` równego wysokości CTA i safe area. Przy klawiaturze ekranowej wrapper może wrócić inline; nie może zasłaniać pola, błędu ani fokusu.

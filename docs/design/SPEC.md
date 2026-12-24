@@ -742,7 +742,7 @@ Każdy komponent musi mieć wariant mobilny i desktopowy, jeżeli sposób prezen
 | `DS-AVL-003` | `PublicAvailabilityCalendar` | one-month, two-month | 1 miesiąc | 2 miesiące | loading, unavailable, selected, past |
 | `DS-AVL-004` | `PublicDayCell` | available, unavailable, past, today, selected, range-start/end/middle | 44 px minimum | 40–44 px | tekst/ikona/wzór oprócz koloru |
 | `DS-AVL-005` | `CalendarLegend` | public, admin | wrap | inline | dostępny dla screen readera |
-| `DS-AVL-006` | `AvailabilityResult` | available, unavailable, invalid, stale | full panel | inline/sticky panel | CTA, disclaimer, alternative action |
+| `DS-AVL-006` | `AvailabilityResult` | available, unavailable, unavailable-nearest, unavailable-none, no-dates, invalid, stale | full panel | inline/sticky panel | CTA, disclaimer, alternative action |
 | `DS-AVL-007` | `AvailabilityDisclaimer` | compact, full | pod wynikiem | pod wynikiem | zawsze przy pozytywnym wyniku |
 | `DS-AVL-008` | `AdminVehicleCalendar` | month, month+list | month + list | month + side panel | loading, empty |
 | `DS-AVL-009` | `AdminDayCell` | free, reserved, maintenance, blocked, other, past, inactive, unknown, today, selected | 48 px | 48 px | typ + ikona/label w szczegółach |
@@ -762,7 +762,7 @@ Każdy komponent musi mieć wariant mobilny i desktopowy, jeżeli sposób prezen
 
 | ID | Komponent | Warianty | Mobile | Desktop | Stany |
 |---|---|---|---|---|---|
-| `DS-CNT-001` | `ContactCTA` | generic, vehicle, vehicle+dates, sticky | sticky/full width | inline/sticky aside | disabled only when no channel configured |
+| `DS-CNT-001` | `ContactCTA` | generic, vehicle, vehicle+dates, sticky | sticky/full width | inline/sticky aside | disabled when no channel configured or in the protected preview (`ADM-08`, §9.14) |
 | `DS-CNT-002` | `ContactSheet` | channels, message preview | bottom sheet | dialog/popover | open, no channel, copy success |
 | `DS-CNT-003` | `ContactChannelButton` | phone, WhatsApp, email, Messenger, copy | full width | list/grid | available, default, external |
 | `DS-CNT-004` | `PrefilledMessage` | preview, editable-before-copy | card | card | vehicle only, vehicle+dates |
