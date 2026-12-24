@@ -657,6 +657,18 @@
       "testPaths": ["tests/e2e/focus-ring.spec.ts"]
     },
     {
+      "issue": 517,
+      "scope": "Element, który dostaje fokus po operacji w panelu, jest na ekranie razem z całym obrysem, także w Safari na telefonie: lista błędów i konflikt ustawień, komunikat sesji, karty firmy i kalendarza zewnętrznego, nagłówek po obróceniu adresu kalendarza. Lista błędów ustawień dostaje fokus także wtedy, gdy błędy wskaże dopiero serwer.",
+      "referenceScreenIds": ["ADM-12", "ADM-16", "ADM-22", "PLT-03"],
+      "codePaths": [
+        "src/app/globals.css",
+        "src/components/calendar-feed/calendar-feeds.tsx",
+        "src/components/settings/settings-form.tsx",
+        "src/components/ui/focus-in-view.ts"
+      ],
+      "testPaths": ["tests/e2e/focus-ring.spec.ts"]
+    },
+    {
       "issue": 503,
       "scope": "Fokus klawiatury widoczny w całości i o kontraście co najmniej 3:1 tam, gdzie był przycięty, wyłączony albo zlewał się z tłem: aktywna zakładka ustawień poniżej 1024 px, link „Przejdź do treści” na ciemnym pasku panelu od 768 px, lista rozmów i tytuł rozmowy w skrzynce, zmiana miesiąca na stronie pojazdu na telefonie, dolne menu telefonu, tytuły kalendarzy i blokady zbiorczej, komunikaty karty i formularza firmy, sesji, ustawień i kalendarza zewnętrznego, treść strony Autervy. Wybór okresu przy dodawaniu firmy ma jeden obrys. Natywne pole daty ma obrys także w WebKicie, a ikona kalendarza w Chromium nie ma niebieskiego obrysu. Po użyciu myszy bez zmian.",
       "referenceScreenIds": ["ADM-04", "ADM-09", "ADM-10", "ADM-11", "ADM-16", "PLT-03", "PLT-04", "PLT-09", "PUB-03", "MKT-01"],

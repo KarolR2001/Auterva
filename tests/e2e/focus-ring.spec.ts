@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { createServer, request as httpRequest, type Server } from "node:http";
 import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
 import sharp from "sharp";
@@ -93,13 +93,12 @@ const pixels = async (page: Page) => {
 };
 
 /** Compares the screen with and without the outline of the element: along each side the ring is 2 px of at least 3:1.
-    A ring that is clipped, or as dark as its background, fails here although its computed style is right. */
+    A ring that is clipped, or as dark as its background, fails here although its computed style is right.
+    #517: nothing is scrolled here, so a ring left outside the screen fails too. */
 async function expectVisibleRing(target: Locator, sides = ["top", "right", "bottom", "left"]) {
   await expect(target).toHaveCSS("outline-style", "solid");
   await expect(target).toHaveCSS("outline-width", "2px");
   const page = target.page();
-  // The browser scrolls an element only to the edge of the screen, where 4 px around it no longer fit.
-  await target.evaluate((element) => { if (element.clientHeight < innerHeight / 2) element.scrollIntoView({ block: "center" }); });
   const box = (await target.boundingBox())!;
   const drawn = await pixels(page);
   await target.evaluate((element) => element.style.setProperty("outline-color", "transparent", "important"));
@@ -296,6 +295,24 @@ const places: Place[] = [
     await page.getByLabel("E-mail kontaktowy").press("Enter");
     return messageBox(page, "Popraw zaznaczone pola");
   } },
+  // #517: from the button under the form, so the page has to scroll up.
+  { name: "error list of the settings after the button", widths: [390, 1440], area: "platform", path: `/firmy/${org}/ustawienia/?sekcja=kontakt`, focus: async (page) => {
+    await page.getByLabel("E-mail kontaktowy").fill("nie-email");
+    await page.getByRole("button", { name: "Zapisz zmiany" }).press("Enter");
+    return messageBox(page, "Popraw zaznaczone pola");
+  } },
+  { name: "error list of the settings from the server", widths: [390, 1440], area: "platform", path: `/firmy/${org}/ustawienia/?sekcja=kontakt`, focus: async (page) => {
+    await page.route("**/settings/", (route) => (route.request().method() === "PATCH" ? route.fulfill({ status: 400, json: { fieldErrors: { email: "INVALID_EMAIL" } } }) : route.fallback()));
+    await page.getByLabel("E-mail kontaktowy").fill("inny@example.test");
+    await page.getByRole("button", { name: "Zapisz zmiany" }).press("Enter");
+    return messageBox(page, "Popraw zaznaczone pola");
+  } },
+  { name: "conflict of the settings", widths: [390, 1440], area: "platform", path: `/firmy/${org}/ustawienia/?sekcja=kontakt`, focus: async (page) => {
+    await page.route("**/settings/", (route) => (route.request().method() === "PATCH" ? route.fulfill({ status: 409, json: { code: "SETTINGS_VERSION_CONFLICT", currentVersion: 9 } }) : route.fallback()));
+    await page.getByLabel("E-mail kontaktowy").fill("inny@example.test");
+    await page.getByRole("button", { name: "Zapisz zmiany" }).press("Enter");
+    return messageBox(page, "Dane zmienił ktoś inny");
+  } },
   { name: "message of the new company form", widths: [390, 1440], area: "platform", path: "/firmy/nowa/", focus: async (page) => {
     await page.route("**/api/platform/companies/", (route) => route.abort());
     await page.getByLabel(/Nazwa firmy/).fill("Firma bez odpowiedzi");
@@ -329,6 +346,17 @@ const places: Place[] = [
     await page.getByLabel(/^Etykieta/).fill("Telefon");
     await page.getByRole("button", { name: "Utwórz adres" }).press("Enter");
     return messageBox(page, "Osiągnięto limit aktywnych adresów.");
+  } },
+  { name: "title of the changed external calendar", widths: [390, 1440], area: "admin", path: "/admin/ustawienia/kalendarz-zewnetrzny/", focus: async (page) => {
+    // Several addresses, so the button lies below the first screen of a phone.
+    await db.calendarFeedToken.createMany({ data: ["Telefon", "Biuro", "Laptop", "Tablet"].map((label, age) => ({ organizationId: org, createdByUserId: admin, label,
+      tokenHash: randomBytes(32).toString("hex"), expiresAt: sqlDate(day(300)), createdAt: new Date(Date.now() - (3 - age) * 60_000) })) });
+    await page.reload({ waitUntil: "networkidle" });
+    await page.getByRole("button", { name: /^Obróć adres/ }).last().press("Enter");
+    await page.getByRole("dialog").getByRole("button", { name: "Obróć adres" }).press("Enter");
+    await expect(page.getByText(/^Adres „.*” został obrócony$/)).toBeVisible();
+    await db.calendarFeedToken.deleteMany({ where: { organizationId: org } });
+    return page.getByRole("heading", { name: "Adres kalendarza", exact: true });
   } },
 ];
 for (const place of places) {

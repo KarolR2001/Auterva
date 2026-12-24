@@ -27,4 +27,8 @@ html {
   ::-webkit-calendar-picker-indicator {
     outline-color: var(--focus-ring);
   }
+  /* #517: the browser scrolls the focused element only to the edge of the screen; the ring around it needs a little more. */
+  :where(a, button, input, select, textarea, summary, [tabindex]) {
+    scroll-margin-block: var(--space-2);
+  }
 }

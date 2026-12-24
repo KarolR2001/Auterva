@@ -8,6 +8,7 @@ import { legacyCopy } from "../public/copy-button";
 import { Alert } from "../ui/alert";
 import { Button } from "../ui/button";
 import { Dialog } from "../ui/dialog";
+import { useFocusAfterRender } from "../ui/focus-in-view";
 import { PageHeader } from "../ui/page-header";
 import settingsStyles from "../settings/settings.module.css";
 import { FormField } from "../ui/form-field";
@@ -85,7 +86,7 @@ export function CalendarFeeds({ context, companyName, now: fixedNow, nav, trail 
     void load();
   }, [load]);
 
-  const focus = (target: () => HTMLElement | null | undefined) => requestAnimationFrame(() => target()?.focus());
+  const focus = useFocusAfterRender();
   const focusHeading = () => focus(() => headingRef.current);
   const show = (next: Notice) => { setNotice(next); if (next) focus(() => noticeRef.current); };
   const focusNew = () => focus(() => {
