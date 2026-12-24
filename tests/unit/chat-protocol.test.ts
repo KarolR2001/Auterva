@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import {
-  appendMessages, classifySend, isSessionLoss, parseFrame, prependMessages, readOwnIds, reconnectDelay, type ChatMessage,
+  appendMessages, classifySend, isSessionLoss, parseFrame, prependMessages, readOwnIds, reconnectDelay, wordAt, type ChatMessage,
 } from "../../src/components/chat/chat-protocol";
 import { clearAllDrafts, draftKey, loadDraft, saveDraft } from "../../src/components/chat/draft-store";
 
@@ -71,5 +71,14 @@ describe("szkic czatu (D-08)", () => {
     try {
       expect(() => { saveDraft("a", "1", "x"); loadDraft("a", "1"); clearAllDrafts(); }).not.toThrow();
     } finally { Object.defineProperty(window, "localStorage", original); }
+  });
+
+  it("słowo przy kursorze jak przy dwukliku, także tuż za ostatnią literą (#526)", () => {
+    const text = "szkic wiadomości, do firmy";
+    const word = (caret: number) => text.slice(...wordAt(text, caret));
+    expect([0, 3, 5].map(word)).toEqual(["szkic", "szkic", "szkic"]);
+    expect([6, 16].map(word)).toEqual(["wiadomości", "wiadomości"]);
+    expect(word(text.length)).toBe("firmy");
+    expect(wordAt("", 0)).toEqual([0, 0]);
   });
 });
