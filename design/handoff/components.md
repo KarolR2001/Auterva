@@ -2056,25 +2056,36 @@ type FilterChipProps = {
 
 ## DS-DAT-020 — FilterBar
 
-Kontrakt: wzorzec kompozycyjny. Nie powstał dodatkowy komponent biblioteczny, ponieważ FilterBar wyłącznie orkiestruje istniejące kontrolki.
+Kontrakt: dwa rozwiązania w jednym wzorcu. Oferta firmy ma komponent `CatalogToolbar`, taki jak w aplikacji (`CatalogFilters` w `src/components/public/catalog-filters.tsx`). Panel ma kompozycję istniejących kontrolek, bez osobnego komponentu.
 
 - Katalog: `1e066793-8858-8051-8008-cf334fe506b7`.
-- Obszar siedmiu kompozycji: `1e066793-8858-8051-8008-cf334fe506ba`.
+- `CatalogToolbar`: `31fec462-c546-80b4-8009-24d611bbf3df`, obok katalogu.
 
-| Kontekst | Prezentacja | Stan |
+### Oferta firmy — `CatalogToolbar`
+
+| `viewport` | `range` | Układ |
 |---|---|---|
-| public | compact | default, applied |
-| admin | compact | dirty |
-| public | full | default, applied |
-| admin | full | applied, loading |
+| `mobile` | `empty`, `selected` | „Termin” na całą szerokość, pod nim „Filtry” i „Sortuj” obok siebie |
+| `desktop` (od 768 px) | `empty`, `selected` | jeden wiersz w ramce: „Termin” : „Filtry” : „Sortuj” jak 2 : 1 : 1 |
 
-To siedem celowych kombinacji zamiast pełnego iloczynu 16. `compact` składa istniejący `Button`, `ResultCount` i opcjonalny rail `FilterChip`. `full` dodaje istniejące `SearchInput` oraz `SortControl`; loading zachowuje geometrię przez istniejący `Skeleton`.
+- `empty` pokazuje „Wybierz termin”, `selected` — „Termin: 12–16.10.2026”.
+- Przyciski mają ikony Lucide `calendar-days`, `sliders-horizontal` i `arrow-up-down` 18 px, tekst 14 px / 500, ramkę #737373.
+- Każdy przycisk otwiera swój panel pod wierszem, jeden naraz. Panele nie są wariantami.
+- Nie ma wyszukiwania tekstowego: FR-PUB-012 przewiduje termin, kategorię, liczbę miejsc i skrzynię biegów.
+
+### Panel — kompozycja
+
+| Prezentacja | Stan |
+|---|---|
+| compact | dirty |
+| full | applied, loading |
+
+`compact` składa istniejący `Button`, `ResultCount` i opcjonalny rail `FilterChip`. `full` dodaje istniejące `SearchInput` oraz `SortControl`; loading zachowuje geometrię przez istniejący `Skeleton`.
 
 ```ts
-type FilterBarProps = {
-  context: "public" | "admin";
+type AdminFilterBarProps = {
   presentation: "compact" | "full";
-  state: "default" | "dirty" | "applied" | "loading";
+  state: "dirty" | "applied" | "loading";
   query: string;
   appliedFilters: Array<{ id: string; label: string }>;
   resultCount?: number;
@@ -2083,8 +2094,8 @@ type FilterBarProps = {
 };
 ```
 
-- Strona nadrzędna owns wartości, przejścia dirty/applied, query URL, wrap i poziomy scroll; wzorzec nie tworzy drugiego magazynu stanu.
-- Mobile używa triggera i chipów. Od 1024 px dostępne są pełne kontrolki; 768 px zachowuje kompaktowy fallback bez utraty funkcji.
+- Strona nadrzędna przechowuje wartości, przejścia dirty/applied, query URL, wrap i poziomy scroll; wzorzec nie tworzy drugiego magazynu stanu.
+- Telefon używa przycisku i chipów. Od 1024 px dostępne są pełne kontrolki; 768 px zachowuje układ compact bez utraty funkcji.
 - Sheet, klawiatura, focus, URL i faktyczne ładowanie wymagają testów runtime.
 
 ## DS-DAT-021 — FilterSheet
