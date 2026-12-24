@@ -46,6 +46,7 @@ export default async function AdminChatPage() {
         apiBase="/api/admin/chat"
         peerLabel="Auterva"
         peerWith="Autervą"
+        peerTo="Autervy"
         companyName={companyName}
         loginHref="/admin/login?returnTo=%2Fadmin%2Fczat"
       />

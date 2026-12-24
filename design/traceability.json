@@ -684,6 +684,30 @@
       "testPaths": ["tests/e2e/dialog-focus-return.spec.ts"]
     },
     {
+      "issue": 529,
+      "scope": "„Zapisz i wyjdź” w obu panelach, bez zmiany wyglądu: wyjście i wylogowanie następują tylko po potwierdzonym zapisie. Po nieudanym, niepotwierdzonym lub zablokowanym zapisie okno się zamyka, wpisy zostają, a komunikat albo błędne pole dostaje fokus. Dotyczy formularza i zdjęć pojazdu, blokady w kalendarzu pojazdu, ustawień i materiałów firmy oraz nowej firmy. Trwające wysyłanie zdjęć zatrzymuje wyjście. Nowy pojazd po „Zapisz i wyjdź” prowadzi do wybranego miejsca.",
+      "referenceScreenIds": ["OVR-13", "OVR-07", "ADM-07", "ADM-09", "ADM-12", "PLT-04"],
+      "codePaths": [
+        "src/components/admin/vehicle-calendar.module.css",
+        "src/components/admin/vehicle-calendar.tsx",
+        "src/components/admin/vehicle-form.tsx",
+        "src/components/admin/vehicle-photos.tsx",
+        "src/components/panel/panel-shell.tsx",
+        "src/components/panel/unsaved-changes-dialog.tsx",
+        "src/components/panel/unsaved-changes-guard.tsx",
+        "src/components/platform/new-company-form.tsx",
+        "src/components/settings/media-manager.tsx",
+        "src/components/settings/settings-form.tsx"
+      ],
+      "testPaths": [
+        "tests/e2e/save-and-leave.spec.ts",
+        "tests/unit/panel-shell.test.tsx",
+        "tests/unit/vehicle-calendar.test.tsx",
+        "tests/unit/vehicle-form-status.test.tsx",
+        "tests/unit/vehicle-photos.test.tsx"
+      ]
+    },
+    {
       "issue": 503,
       "scope": "Fokus klawiatury widoczny w całości i o kontraście co najmniej 3:1 tam, gdzie był przycięty, wyłączony albo zlewał się z tłem: aktywna zakładka ustawień poniżej 1024 px, link „Przejdź do treści” na ciemnym pasku panelu od 768 px, lista rozmów i tytuł rozmowy w skrzynce, zmiana miesiąca na stronie pojazdu na telefonie, dolne menu telefonu, tytuły kalendarzy i blokady zbiorczej, komunikaty karty i formularza firmy, sesji, ustawień i kalendarza zewnętrznego, treść strony Autervy. Wybór okresu przy dodawaniu firmy ma jeden obrys. Natywne pole daty ma obrys także w WebKicie, a ikona kalendarza w Chromium nie ma niebieskiego obrysu. Po użyciu myszy bez zmian.",
       "referenceScreenIds": ["ADM-04", "ADM-09", "ADM-10", "ADM-11", "ADM-16", "PLT-03", "PLT-04", "PLT-09", "PUB-03", "MKT-01"],
@@ -747,6 +771,13 @@
         "tests/e2e/focus-ring.spec.ts",
         "tests/unit/company-domain.test.tsx"
       ]
+    },
+    {
+      "issue": 526,
+      "scope": "Czat firmy (TEN-11) i rozmowa w skrzynce superadmina (PLT-09), bez zmiany wyglądu: dwuklik na częściowo zasłoniętym polu zaznacza kliknięte słowo; pole z fokusem widać w całości także po kliknięciu prawym przyciskiem, po puszczeniu przycisku poza polem i po każdej dopisanej linii; wiadomość potwierdzona przez WebSocket albo historię ma jeden dymek, także gdy odpowiedź HTTP zginęła (rozpoznanie po clientMessageId, nigdy po treści). W czacie firmy pusta rozmowa i etykieta pola mówią „do Autervy”.",
+      "referenceScreenIds": ["TEN-11", "PLT-09"],
+      "codePaths": ["src/components/chat/chat-panel.tsx", "src/components/chat/chat-protocol.ts", "src/app/admin/czat/page.tsx"],
+      "testPaths": ["tests/e2e/chat-send-focus.spec.ts", "tests/unit/chat-panel.test.tsx", "tests/unit/chat-protocol.test.ts"]
     },
     {
       "issue": 519,

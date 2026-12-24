@@ -701,7 +701,16 @@ function AvailablePanelShell({
       onSaveAndLeave={
         registry.hasSave()
           ? async () => {
-              await registry.save();
+              // In a new task React shows the form's messages and closes this dialog in one render, so the focus the form
+              // asks for is not taken back by the dialog.
+              await new Promise((resolve) => setTimeout(resolve, 0));
+              try {
+                await registry.save();
+              } catch {
+                // Not saved: the form keeps the entries and says why (#529).
+                setLeaveTarget(null);
+                return;
+              }
               await leave(leaveTarget!);
             }
           : undefined

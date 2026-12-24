@@ -704,6 +704,33 @@ describe("ochrona niezapisanych zmian w shellu (OVR-13)", () => {
     assign.mockRestore();
   });
 
+  it("nieudany zapis zostawia formularz z wpisem, zamyka okno i nie wychodzi ani nie wylogowuje (#529)", async () => {
+    const user = userEvent.setup();
+    const assign = vi.spyOn(navigation, "assign").mockImplementation(() => {});
+    const logout = vi.fn();
+    const save = vi.fn().mockRejectedValue(new Error("fixture: nie zapisano"));
+    shell(<Form save={save} />, logout);
+    const input = screen.getByRole("textbox", { name: "Nazwa" });
+    await user.type(input, "x");
+    const openers = [
+      () => user.click(screen.getAllByRole("link", { name: "Czat z Autervą" })[0]),
+      async () => {
+        await user.click(screen.getByRole("button", { name: "Menu użytkownika" }));
+        await user.click(screen.getByRole("button", { name: "Wyloguj" }));
+      },
+    ];
+    for (const [index, open] of openers.entries()) {
+      await open();
+      await user.click(screen.getByRole("button", { name: "Zapisz i wyjdź" }));
+      await waitFor(() => expect(save).toHaveBeenCalledTimes(index + 1));
+      await waitFor(() => expect(alert()).toBeNull());
+      expect(input).toHaveValue("Firmax");
+    }
+    expect(assign).not.toHaveBeenCalled();
+    expect(logout).not.toHaveBeenCalled();
+    assign.mockRestore();
+  });
+
   it("podczas zapisu nie ma wyjścia i nie ma dialogu", async () => {
     const user = userEvent.setup();
     const assign = vi.spyOn(navigation, "assign").mockImplementation(() => {});

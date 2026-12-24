@@ -1,14 +1,14 @@
 "use client";
 
 import { ArrowDown, CircleAlert, Send } from "lucide-react";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 
 import { useReportChatUnread } from "../panel/chat-unread";
 import { useUnsavedChanges } from "../panel/unsaved-changes-guard";
 import { Alert } from "../ui/alert";
 import { Button } from "../ui/button";
 import {
-  appendMessages, classifySend, isSessionLoss, parseFrame, prependMessages, readOwnIds, reconnectDelay,
+  appendMessages, classifySend, isSessionLoss, parseFrame, prependMessages, readOwnIds, reconnectDelay, wordAt,
   READ_DWELL_MS, TYPING_EXPIRY_MS, TYPING_THROTTLE_MS, type ChatMessage, type SendFailure, type ServerFrame,
 } from "./chat-protocol";
 import { clearPending, loadDraft, loadPending, saveDraft, savePending } from "./draft-store";
@@ -24,6 +24,8 @@ type Props = {
   companyName: string;
   /** Instrumental form for the subtitle ("kontakt z Autervą"); defaults to peerLabel. */
   peerWith?: string;
+  /** Genitive form for "Napisz do …" ("do Autervy"); defaults to peerLabel. */
+  peerTo?: string;
   loginHref: string;
   /** Sender label of own messages; defaults to the company name (company panel). The superadmin inbox signs "Auterva". */
   ownLabel?: string;
@@ -58,7 +60,7 @@ function wsUrl(organizationId: string, after: string | null) {
   return `${scheme}://${window.location.host}/ws?organizationId=${encodeURIComponent(organizationId)}${after ? `&after=${encodeURIComponent(after)}` : ""}`;
 }
 
-export function ChatPanel({ accountId, organizationId, conversationId: initialConversation, apiBase, peerLabel, companyName, peerWith, loginHref,
+export function ChatPanel({ accountId, organizationId, conversationId: initialConversation, apiBase, peerLabel, companyName, peerWith, peerTo, loginHref,
   ownLabel, draftOwner, subtitle, emptyText, embedded = false, readOnly = false, onArchived, reportsUnread = true }: Props) {
   const [phase, setPhase] = useState<"loading" | "error" | "ready">("loading");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -90,6 +92,8 @@ export function ChatPanel({ accountId, organizationId, conversationId: initialCo
   const reading = useRef<{ message: HTMLElement; top: number; height: number } | null>(null);
   // Size of the history that `atBottom` and `reading` were measured in.
   const listSize = useRef<{ width: number; height: number } | null>(null);
+  // The last click scrolled the page to show the whole field, so the pointer is no longer over the clicked text.
+  const movedByClick = useRef(false);
   const prependHeight = useRef<number | null>(null);
   const socket = useRef<WebSocket | null>(null);
   // Resume point: the list holds every message up to it, so a reconnect with `after` can never skip one.
@@ -148,11 +152,17 @@ export function ChatPanel({ accountId, organizationId, conversationId: initialCo
   const retryBlocked = retryAfter !== null && retryExpired !== pending;
 
   const settle = useCallback((key: string) => { clearPending(accountId, key); setPending(null); }, [accountId, setPending]);
+  /** The server holds the unconfirmed message: recognised by its idempotency key, never by its text (#526). */
+  const confirmPending = useCallback((stored: ChatMessage[]) => {
+    const key = pendingRef.current?.clientMessageId;
+    if (key && stored.some((message) => message.own && message.clientMessageId === key)) settle(keyRef.current);
+  }, [settle]);
 
   useEffect(() => { messagesRef.current = messages; }, [messages]);
 
   const showHistory = useCallback((page: History, mode: "replace" | "older" | "newer") => {
     if (page.conversationId) setConversationId(page.conversationId);
+    confirmPending(page.messages);
     if (mode === "older") {
       prependHeight.current = list.current?.scrollHeight ?? null;
       setMessages((current) => prependMessages(current, page.messages));
@@ -165,7 +175,7 @@ export function ChatPanel({ accountId, organizationId, conversationId: initialCo
       setOlderCursor(page.olderCursor);
       cursor.current = page.newerCursor;
     }
-  }, []);
+  }, [confirmPending]);
 
   const fetchHistory = useCallback(async (query: string): Promise<History> => {
     const response = await fetch(`${apiBase}/messages/?${query}`, { credentials: "same-origin", cache: "no-store" });
@@ -273,11 +283,11 @@ export function ChatPanel({ accountId, organizationId, conversationId: initialCo
         break;
       case "message":
         if (!frame.message.own) setPeerTyping(false);
-        else if (pendingRef.current && frame.message.clientMessageId === pendingRef.current.clientMessageId) settle(keyRef.current);
+        confirmPending([frame.message]);
         receive(frame.message, frame.cursor);
         break;
       case "sent":
-        if (pendingRef.current && frame.message.clientMessageId === pendingRef.current.clientMessageId) settle(keyRef.current);
+        confirmPending([frame.message]);
         receive(frame.message, frame.cursor);
         break;
       case "read":
@@ -294,7 +304,7 @@ export function ChatPanel({ accountId, organizationId, conversationId: initialCo
         if (frame.code === "CHAT_ORGANIZATION_ARCHIVED") onArchivedRef.current?.();
         break;
     }
-  }, [catchUp, receive, reportUnread, settle]);
+  }, [catchUp, confirmPending, receive, reportUnread]);
 
   // Live channel: after the first page; reconnects from the last cursor, never on a revoked session (4401).
   useEffect(() => {
@@ -377,6 +387,8 @@ export function ChatPanel({ accountId, organizationId, conversationId: initialCo
       field.style.height = `${field.scrollHeight + field.offsetHeight - field.clientHeight}px`;
     }
     if (list.current && atBottom.current) list.current.scrollTop = list.current.scrollHeight;
+    // A line added at the edge of the screen (#526); a field already in view does not move the page.
+    if (field && document.activeElement === field) field.scrollIntoView?.({ block: "nearest" });
   }, [draft, phase]);
 
   function onScroll() {
@@ -442,6 +454,38 @@ export function ChatPanel({ accountId, organizationId, conversationId: initialCo
 
   // #515: a field partly under the edge of the screen or the bottom navigation comes into view whole as soon as it is entered.
   function revealComposer() { composer.current?.scrollIntoView?.({ block: "nearest" }); }
+  // Calls back once when the current press ends. A disabled button swallows mouseup but not pointerup, a drag of selected
+  // text ends with dragend alone, and after a touch pointerup comes before the press, so mouseup has to end it.
+  function onRelease(run: (event: Event) => void) {
+    const press = new AbortController();
+    const end = (event: Event) => { press.abort(); run(event); };
+    for (const type of ["pointerup", "mouseup", "dragend"]) window.addEventListener(type, end, { signal: press.signal });
+  }
+  // A press ends with a click, except when it is released outside the field, drags the selected text or opens the
+  // context menu (#526).
+  function onFieldPress() {
+    onRelease((event) => {
+      const clicked = event.type !== "dragend" && event.target === composer.current;
+      if (!clicked && document.activeElement === composer.current) revealComposer();
+    });
+  }
+  function onFieldClick(event: MouseEvent<HTMLTextAreaElement>) {
+    const top = event.currentTarget.getBoundingClientRect().top;
+    revealComposer();
+    if (event.detail === 1) movedByClick.current = event.currentTarget.getBoundingClientRect().top !== top;
+  }
+  // The second press of a double click then selects the word at the caret of the first one; the browser would take the word
+  // that is now under the pointer, or leave the field.
+  function onSecondPress(event: MouseEvent) {
+    const field = composer.current;
+    if (event.detail !== 2 || event.button !== 0 || !movedByClick.current || !field || document.activeElement !== field) return;
+    const [start, end] = wordAt(field.value, field.selectionStart);
+    const select = () => field.setSelectionRange(start, end);
+    event.preventDefault();
+    select();
+    // Chromium drops the selection on release when the first click landed in an earlier one.
+    onRelease(() => window.setTimeout(select));
+  }
 
   function onDraftChange(value: string) {
     setDraft(value);
@@ -470,21 +514,23 @@ export function ChatPanel({ accountId, organizationId, conversationId: initialCo
         signal: AbortSignal.timeout(30_000),
       });
     } catch { response = null; }
+    // The live channel may have confirmed this message already, and the next one may be on its way: that one is not touched.
+    const waiting = () => pendingRef.current?.clientMessageId === clientMessageId;
     if (response && (response.status === 200 || response.status === 201)) {
       const result = (await response.json().catch(() => null)) as { message?: ChatMessage; conversationId?: string } | null;
       // Success is the server's durable answer, never the click (C-F130).
       if (result?.message) receive(result.message, null);
-      clearPending(accountId, keyAtSend);
-      clearPending(accountId, keyRef.current);
+      if (waiting()) { clearPending(accountId, keyAtSend); clearPending(accountId, keyRef.current); }
       if (result?.conversationId) {
         if (!conversationId && draftRef.current) saveDraft(accountId, result.conversationId, draftRef.current);
         setConversationId(result.conversationId);
       }
-      setPending(null);
+      if (waiting()) setPending(null);
       setAnnouncement("Wiadomość wysłana.");
       return;
     }
     const code = response ? ((await response.json().catch(() => null)) as { code?: string } | null)?.code ?? null : null;
+    if (!waiting()) { setAnnouncement("Wiadomość wysłana."); return; } // only the answer was lost (#526)
     const failure = classifySend(response ? response.status : null, code, response?.headers.get("Retry-After") ?? null);
     if (code === "CHAT_ORGANIZATION_ARCHIVED") onArchivedRef.current?.();
     savePending(accountId, keyRef.current, { clientMessageId, body: text, status: failure.kind, message: failure.message });
@@ -562,7 +608,7 @@ export function ChatPanel({ accountId, organizationId, conversationId: initialCo
           </Button>
         )}
         {phase === "ready" && messages.length === 0 && !pending && (
-          <p className={styles.note}>{emptyText ?? `Brak wiadomości. Napisz do ${peerLabel}, np. o rozliczeniu, domenie albo zmianie danych firmy.`}</p>
+          <p className={styles.note}>{emptyText ?? `Brak wiadomości. Napisz do ${peerTo ?? peerLabel}, np. o rozliczeniu, domenie albo zmianie danych firmy.`}</p>
         )}
         {messages.map((message) => {
           const header = dayHeaders.get(message.id) ?? null;
@@ -618,15 +664,18 @@ export function ChatPanel({ accountId, organizationId, conversationId: initialCo
           Historia rozmowy jest dostępna, ale nie można pisać nowych wiadomości, dopóki firma nie zostanie przywrócona.
         </Alert>
       ) : (
-      <form className={styles.composer} onSubmit={(event) => { event.preventDefault(); submit(); }}>
-        <label htmlFor="chat-composer" className={styles.srOnly}>Napisz wiadomość do {peerLabel}</label>
+      <form className={styles.composer} onMouseDown={onSecondPress} onSubmit={(event) => { event.preventDefault(); submit(); }}>
+        <label htmlFor="chat-composer" className={styles.srOnly}>Napisz wiadomość do {peerTo ?? peerLabel}</label>
         <textarea
           id="chat-composer" ref={composer} className={styles.textarea} rows={1} value={draft}
           placeholder="Napisz wiadomość…" aria-invalid={overLimit || undefined} aria-describedby="chat-composer-hint"
           onChange={(event) => onDraftChange(event.target.value)}
           // A press waits for its click, so the page does not move under the pointer.
           onFocus={(event) => { if (!event.currentTarget.matches(":active")) revealComposer(); }}
-          onClick={revealComposer}
+          onMouseDown={onFieldPress}
+          onClick={onFieldClick}
+          // After the menu is built for the clicked place, not under it.
+          onContextMenu={() => requestAnimationFrame(revealComposer)}
           onKeyDown={(event) => { if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) { event.preventDefault(); submit(); } }}
         />
         <p id="chat-composer-hint" className={styles.hint}>

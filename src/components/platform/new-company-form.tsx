@@ -70,7 +70,9 @@ export function NewCompanyForm({ adminBaseDomain, publicBaseDomain }: Props) {
     saving,
     contextLabel: "formularzu nowej firmy",
     save: async () => {
-      if (!(await submitRef.current(false))) throw new Error("not saved");
+      if (await submitRef.current(false)) return;
+      focusAfterRender(() => document.getElementById(formId)?.querySelector<HTMLElement>("[aria-invalid='true']") ?? summary.current);
+      throw new Error("not saved");
     },
   });
   // The form is clean once the company is saved; only then may the page move on without the leave warning.

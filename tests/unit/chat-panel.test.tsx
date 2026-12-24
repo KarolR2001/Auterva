@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent } from "@testing-library/react";
 
 import { ChatPanel } from "../../src/components/chat/chat-panel";
-import { loadDraft, loadPending, saveDraft } from "../../src/components/chat/draft-store";
+import { loadDraft, loadPending, saveDraft, savePending } from "../../src/components/chat/draft-store";
 import { navigation } from "../../src/components/panel/unsaved-changes-guard";
 import { PanelShell } from "../../src/components/panel/panel-shell";
 
@@ -277,6 +277,52 @@ describe("czat firmy (#52)", () => {
     await waitFor(() => expect(screen.getByText("Niepewny wynik wysyłki")).toBeInTheDocument());
     const key = loadPending("konto-a", "conv-1")!.clientMessageId;
     act(() => FakeSocket.instances[0].emit({ type: "message", conversationId: "conv-1", cursor: "c2", message: { ...m("n1", true, "abc"), clientMessageId: key } }));
+    expect(screen.queryByText("Niepewny wynik wysyłki")).toBeNull();
+    expect(loadPending("konto-a", "conv-1")).toBeNull();
+  });
+
+  it("po potwierdzeniu przez WebSocket późna odpowiedź HTTP nie rusza następnej, taka sama treść to osobna wiadomość (#526)", async () => {
+    const user = userEvent.setup();
+    const posts: { key: string; answer: (response: Response | null) => void }[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation((_input, init) => init?.method === "POST"
+      ? new Promise<Response>((resolve, reject) => { posts.push({ key: JSON.parse(String(init.body)).clientMessageId,
+        answer: (response) => { if (response) resolve(response); else reject(new TypeError("lost")); } }); })
+      : Promise.resolve(Response.json(history([]))));
+    renderChat();
+    await waitFor(() => expect(FakeSocket.instances).toHaveLength(1));
+    const write = async () => {
+      await user.type(screen.getByRole("textbox", { name: /Napisz wiadomość/ }), "to samo");
+      await user.click(screen.getByRole("button", { name: "Wyślij" }));
+    };
+    const arrives = (id: string, key: string) => act(() => FakeSocket.instances[0].emit({ type: "message", conversationId: "conv-1", cursor: id,
+      message: { ...m(id, true, "to samo"), clientMessageId: key } }));
+    await write();
+    arrives("n1", posts[0].key);
+    await write();
+    await act(async () => { posts[0].answer(null); });
+    expect(screen.queryByText("Niepewny wynik wysyłki")).toBeNull();
+    expect(screen.getByText("Wysyłanie…")).toBeInTheDocument(); // the second one still waits for its own answer
+    expect(loadPending("konto-a", "conv-1")?.clientMessageId).toBe(posts[1].key);
+    await act(async () => { posts[1].answer(null); });
+    expect(screen.getByText("Niepewny wynik wysyłki")).toBeInTheDocument();
+    expect(screen.getAllByText("to samo")).toHaveLength(2);
+
+    // The same with a good answer: the first one, late, must not remove the third, which nobody has confirmed.
+    arrives("n2", posts[1].key);
+    await write();
+    arrives("n3", posts[2].key);
+    await write();
+    await act(async () => { posts[2].answer(Response.json({ message: { ...m("n3", true, "to samo"), clientMessageId: posts[2].key }, conversationId: "conv-1" }, { status: 201 })); });
+    expect(screen.getByText("Wysyłanie…")).toBeInTheDocument();
+    expect(loadPending("konto-a", "conv-1")?.clientMessageId).toBe(posts[3].key);
+  });
+
+  it("niepewna wiadomość, którą zwraca już historia po przeładowaniu, ma jeden dymek (#526)", async () => {
+    savePending("konto-a", "conv-1", { clientMessageId: "c-n1", body: "dotarła", status: "uncertain", message: "" });
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json(history([m("n1", true, "dotarła")])));
+    renderChat();
+    await waitFor(() => expect(screen.getByText(/Wysłano/)).toBeInTheDocument());
+    expect(screen.getAllByText("dotarła")).toHaveLength(1);
     expect(screen.queryByText("Niepewny wynik wysyłki")).toBeNull();
     expect(loadPending("konto-a", "conv-1")).toBeNull();
   });

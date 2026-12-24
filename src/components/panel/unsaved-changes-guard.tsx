@@ -10,6 +10,7 @@ export const navigation = {
 export type GuardEntry = {
   dirty: boolean;
   saving?: boolean;
+  /** Must reject when anything was not saved or not confirmed: the shell leaves the page as soon as it resolves (#529). */
   save?: () => void | Promise<void>;
   contextLabel?: string;
   /** The unsent entry stays stored on this device, so leaving does not discard it (e.g. a chat message). */

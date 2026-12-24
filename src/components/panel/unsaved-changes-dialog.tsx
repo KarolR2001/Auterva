@@ -97,6 +97,11 @@ export function UnsavedChangesDialog({
               event.preventDefault();
               return;
             }
+            // After a failed save the form has already moved the focus to its message or field.
+            if (document.activeElement && document.activeElement !== document.body) {
+              event.preventDefault();
+              return;
+            }
             const candidates = [previousFocus.current, returnFocusRef?.current ?? null];
             const target = candidates.find(
               (element) => element?.isConnected && element !== document.body,

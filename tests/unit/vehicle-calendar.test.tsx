@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { CalendarBlock } from "../../src/components/admin/calendar-api";
+import { createGuardRegistry, UnsavedChangesGuardContext } from "../../src/components/panel/unsaved-changes-guard";
 import { VehicleCalendar } from "../../src/components/admin/vehicle-calendar";
 import {
   changedFields, countDays, createFields, dayLabel, dayView, emptyValues, createCandidates, warsawDate, settleDelete, settleEdit, startsInPast, surroundingRange, validateValues,
@@ -456,6 +457,29 @@ describe("#39 kalendarz pojazdu", () => {
     (dialog.querySelector("form") as HTMLFormElement).requestSubmit();
     await waitFor(() => expect(reads()).toBeGreaterThan(before));
     expect(server.calls.filter((call) => call.method === "POST")).toHaveLength(1);
+  });
+
+  it("dla powłoki zapisem jest tylko wynik potwierdzony przez serwer, także po utraconej odpowiedzi (#529)", async () => {
+    const existing = block();
+    const server: Server = { blocks: [existing], calls: [] };
+    server.fail = ({ method }) => { if (method === "PATCH") throw new TypeError("network"); return null; };
+    install(server);
+    const registry = createGuardRegistry();
+    const user = userEvent.setup();
+    render(<UnsavedChangesGuardContext.Provider value={registry}><VehicleCalendar vehicleId={VEHICLE} today={TODAY} title="Kalendarz" /></UnsavedChangesGuardContext.Provider>);
+    await user.click((await screen.findAllByRole("button", { name: /^Edytuj blokadę/ }))[0]!);
+    const reference = within(screen.getByRole("dialog")).getByLabelText(/Numer odniesienia/);
+    await user.clear(reference);
+    await user.type(reference, "NR-529");
+    const save = () => act(() => expect(registry.save()).rejects.toThrow("BLOCK_SAVE_FAILED"));
+    await save(); // the answer is lost
+    server.fail = ({ method }) => (method === "GET" ? reply(500, { code: "INTERNAL" }) : null);
+    await save(); // the state cannot be read
+    expect(reference).toHaveValue("NR-529");
+    server.fail = undefined;
+    server.blocks = [{ ...existing, version: existing.version + 1, reference: "NR-529" }];
+    await act(() => expect(registry.save()).resolves.toBeUndefined()); // it was stored after all
+    expect(server.calls.filter((call) => call.method === "PATCH")).toHaveLength(1);
   });
 
   it("Tab zaraz po PageDown: po wczytaniu miesiąca fokus nie wraca do siatki", async () => {
