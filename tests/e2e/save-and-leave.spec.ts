@@ -170,6 +170,73 @@ for (const area of ["admin", "platform"] as const) {
   });
 }
 
+/** The server stores the first creation, but its answer never reaches the form. */
+async function loseFirstCreation(page: Page) {
+  let lost = false;
+  await page.route("**/vehicles/", async (route) => {
+    if (route.request().method() !== "POST" || lost) return route.continue();
+    lost = true;
+    const sent = route.request();
+    const target = new URL(sent.url());
+    // Straight to the ingress: route.fetch would ask the forward proxy for a tunnel, which it does not offer.
+    const headers = { ...(await sent.allHeaders()), host: target.host };
+    const status = await new Promise<number | undefined>((resolve, reject) => {
+      httpRequest({ hostname: "127.0.0.1", port, method: "POST", path: target.pathname, headers }, (reply) => { reply.resume().on("end", () => resolve(reply.statusCode)); })
+        .on("error", reject).end(sent.postData() ?? "");
+    });
+    expect(status).toBe(201);
+    await route.abort("failed");
+  });
+}
+
+// #537: without a name nothing in the list identifies the draft, so the server recognises the repeated creation.
+for (const area of ["admin", "platform"] as const) for (const leaving of [false, true]) {
+  test(`new vehicle without a name, ${area} panel, ${leaving ? "Zapisz i wyjdź" : "Zapisz szkic"}: a lost answer and another save give one draft`, async ({ browser }) => {
+    test.setTimeout(90_000);
+    const page = await open(browser, area, `${fleet(area)}/pojazdy/nowy/`);
+    const url = page.url();
+    const brand = page.getByLabel("Marka");
+    const unknown = page.getByText("Nie wiemy, czy zmiana została zapisana.", { exact: true });
+    const save = () => leaving ? saveAndLeave(page, page.getByRole("link", { name: "Wróć do listy pojazdów" })) : page.getByRole("button", { name: "Zapisz szkic" }).click();
+    const drafts = async (value: string) => (await db.vehicle.findMany({ where: { organizationId: org, brand: value }, select: { id: true } })).map((row) => row.id);
+    const expectSaved = async (id: string) => {
+      await expect(page).toHaveURL(leaving ? new RegExp(`${fleet(area)}/pojazdy/?$`) : new RegExp(`${fleet(area)}/pojazdy/${id}/`));
+    };
+
+    const first = `Ta sama ${randomUUID()}`;
+    await loseFirstCreation(page);
+    await brand.fill(first);
+    await save();
+    await expect(unknown).toBeVisible();
+    expect(page.url()).toBe(url);
+    const [id] = await drafts(first);
+    // The check of the list shows the draft without a name; the user may open it or save again.
+    await page.getByRole("button", { name: "Sprawdź listę pojazdów" }).click();
+    await expect.soft(page.locator(`#vf-messages a[href="${fleet(area)}/pojazdy/${id}/"]`)).toHaveText("Pojazd bez nazwy");
+    await save();
+    await expect(page).not.toHaveURL(url);
+    expect(await drafts(first)).toEqual([id]);
+    await expectSaved(id);
+
+    // Entries changed after the lost answer reach the same draft. A new form is a new draft, also without a name.
+    const [second, changed] = [`Przed zmianą ${randomUUID()}`, `Po zmianie ${randomUUID()}`];
+    await page.unrouteAll({ behavior: "wait" });
+    await page.goto(url, { waitUntil: "networkidle" });
+    await loseFirstCreation(page);
+    await brand.fill(second);
+    await save();
+    await expect(unknown).toBeVisible();
+    const [other] = await drafts(second);
+    expect(other).not.toBe(id);
+    await brand.fill(changed);
+    await save();
+    await expectSaved(other);
+    expect(await drafts(second)).toEqual([]);
+    expect(await drafts(changed)).toEqual([other]);
+    await page.context().close();
+  });
+}
+
 test("vehicle photos on a phone: a failed save opens the collapsed section with its message", async ({ browser }) => {
   const id = await addVehicle();
   const image = await db.vehicleImage.create({ data: { organizationId: org, vehicleId: id, storageKey: `e2e/${id}`, mime: "image/avif", width: 1200, height: 800,
