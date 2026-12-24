@@ -215,6 +215,9 @@ export function VehicleForm({ context = companyContext, vehicleId, title }: { co
       return true;
     }
     applySaved(result, values);
+    // On a phone the confirmation is far above the button (#530). After the address window the heading over it has the focus (#516).
+    // When leaving, the question keeps the focus: it stays open if the sign-out fails.
+    if (!confirmSlug && !leaving) focusIds.current = ["vf-messages"];
     setNotice({ tone: "success", title: "Zapisano zmiany.", text: `Wersja ${result.version}, ${formatDate(result.updatedAt)}.` });
     return true;
   });

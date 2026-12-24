@@ -194,7 +194,10 @@ for (const [width, safari] of (webkit ? [false] : [false, true]).flatMap((mode) 
     const unlock = page.getByRole("button", { name: "Odblokuj stronę publiczną" });
     // The read after the operation fails, so the operations of the card stay disabled (#487).
     await page.route((url) => url.pathname === `/api/platform/companies/${org}/`, (route) => route.abort());
+    // #530: the steps are numbered, the effects have bullets.
+    await expect.soft(page.getByRole("list").filter({ hasText: "Administrator loguje się od nowa" }).last()).toHaveCSS("list-style-type", "decimal");
     await press(unlock);
+    await expect.soft(page.getByRole("dialog").getByRole("list")).toHaveCSS("list-style-type", "disc");
     await press(page.getByRole("dialog").getByRole("button", { name: "Odblokuj stronę" }));
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(unlock).toBeDisabled();
@@ -267,6 +270,30 @@ for (const [width, safari] of (webkit ? [false] : [false, true]).flatMap((mode) 
       await page.context().close();
     });
   }
+
+  // #530: the button stays at the bottom of the screen, the confirmation is at the top of a long form.
+  test(`vehicle form at ${size}: a save from the end of the form shows its confirmation`, async ({ browser }) => {
+    const id = await addVehicle();
+    const page = await open(browser, width, "admin", `/admin/pojazdy/${id}/`, safari);
+    // On a phone the sections are collapsed; with all of them open the form is at its longest.
+    const collapsed = page.locator("[id^='section-'][aria-expanded='false']");
+    for (let left = await collapsed.count(); left > 0; left -= 1) {
+      await collapsed.first().press("Enter");
+      await expect(collapsed).toHaveCount(left - 1);
+    }
+    const position = page.getByLabel("Pozycja na liście");
+    for (const how of ["press", "keyboard only"]) {
+      await position.fill(how === "press" ? "7" : "8");
+      await position.scrollIntoViewIfNeeded();
+      const save = button("Zapisz zmiany")(page);
+      await expect(page.getByText("Zapisano zmiany.", { exact: true }), how).not.toBeInViewport();
+      if (how === "press") await press(save);
+      else await save.press("Enter");
+      await expectUncovered(page.getByText("Zapisano zmiany.", { exact: true }), how);
+      await expect.soft(page.locator("#vf-messages"), how).toBeFocused();
+    }
+    await page.context().close();
+  });
 
   // #525: a failed operation shows what happened: its message at the top of the form, or the wrong field, above the fixed bar.
   for (const area of ["admin", "platform"] as const) {

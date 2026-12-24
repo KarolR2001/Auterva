@@ -757,6 +757,23 @@
       "testPaths": ["tests/e2e/chat-low-screen.spec.ts", "tests/e2e/chat-gap-alert.spec.ts"]
     },
     {
+      "issue": 530,
+      "scope": "Formularz pojazdu: po udanym zapisie fokus trafia na potwierdzenie „Zapisano zmiany.” u góry formularza, więc widać je na telefonie nad dolnym paskiem; po oknie zmiany adresu fokus dostaje nazwa pojazdu bez zmian (#516). Kalendarz zewnętrzny: opcja zakresu i wiersz pojazdu mają jeden obrys, cały i tylko podczas obsługi klawiaturą. Karta firmy: skutki operacji mają punktory, a kolejne kroki numery; poprawiony tekst domeny gotowej do aktywacji.",
+      "referenceScreenIds": ["ADM-07", "ADM-22", "PLT-04"],
+      "codePaths": [
+        "src/components/admin/vehicle-form.tsx",
+        "src/components/calendar-feed/feed-scope.module.css",
+        "src/components/calendar-feed/feed-scope.tsx",
+        "src/components/platform/company-domain.tsx",
+        "src/components/platform/platform.module.css"
+      ],
+      "testPaths": [
+        "tests/e2e/dialog-focus-return.spec.ts",
+        "tests/e2e/focus-ring.spec.ts",
+        "tests/unit/company-domain.test.tsx"
+      ]
+    },
+    {
       "issue": 526,
       "scope": "Czat firmy (TEN-11) i rozmowa w skrzynce superadmina (PLT-09), bez zmiany wyglądu: dwuklik na częściowo zasłoniętym polu zaznacza kliknięte słowo; pole z fokusem widać w całości także po kliknięciu prawym przyciskiem, po puszczeniu przycisku poza polem i po każdej dopisanej linii; wiadomość potwierdzona przez WebSocket albo historię ma jeden dymek, także gdy odpowiedź HTTP zginęła (rozpoznanie po clientMessageId, nigdy po treści). W czacie firmy pusta rozmowa i etykieta pola mówią „do Autervy”.",
       "referenceScreenIds": ["TEN-11", "PLT-09"],
