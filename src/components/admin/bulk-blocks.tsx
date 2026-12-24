@@ -9,6 +9,7 @@ import { UnsavedChangesDialog } from "../panel/unsaved-changes-dialog";
 import { useUnsavedChanges } from "../panel/unsaved-changes-guard";
 import { Alert } from "../ui/alert";
 import { Button } from "../ui/button";
+import { useFocusAfterRender } from "../ui/focus-in-view";
 import { FormField } from "../ui/form-field";
 import { Select } from "../ui/select";
 import { Textarea } from "../ui/textarea";
@@ -72,6 +73,7 @@ export function BulkBlocks({ context, mode, source, today, calendarHref, onClose
   const [afterUnknown, setAfterUnknown] = useState(false);
   const heading = useRef<HTMLHeadingElement | null>(null);
   const banner = useRef<HTMLDivElement | null>(null);
+  const focusAfterRender = useFocusAfterRender();
 
   useEffect(() => { heading.current?.focus(); }, []);
   useEffect(() => {
@@ -132,7 +134,7 @@ export function BulkBlocks({ context, mode, source, today, calendarHref, onClose
     for (const item of shown) if (!next.includes(item.id) && next.length < MAX_BULK_VEHICLES) next.push(item.id);
     change("vehicleIds", next);
   }
-  const focusBanner = () => requestAnimationFrame(() => banner.current?.focus());
+  const focusBanner = () => focusAfterRender(() => banner.current);
 
   const pastPeriod = bulkStartsInPast(mode, draft, source, today);
   function request(dryRun: boolean): BulkCreateBody | BulkCopyBody | null {

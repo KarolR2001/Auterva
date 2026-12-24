@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useUnsavedChanges } from "../panel/unsaved-changes-guard";
 import { Alert } from "../ui/alert";
 import { Button } from "../ui/button";
+import { useFocusAfterRender } from "../ui/focus-in-view";
 import { FormField } from "../ui/form-field";
 import { TextInput } from "../ui/text-input";
 import { newIdempotencyKey } from "@/modules/organizations/new-company-form";
@@ -84,6 +85,7 @@ export function CompanyDomain({ organizationId, archived, onChanged, reloadKey =
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
   const status = useRef<HTMLDivElement>(null);
+  const focusAfterRender = useFocusAfterRender();
   useUnsavedChanges({ dirty: false, saving: busy !== null && busy !== "load" });
 
   // Every read gets a number and every write its own stamp. A read is applied only if no newer read started and no write began or
@@ -160,7 +162,7 @@ export function CompanyDomain({ organizationId, archived, onChanged, reloadKey =
     writeSeq.current += 1;
     setBusy(null);
     onChanged?.();
-    requestAnimationFrame(() => (invalidInput ? document.getElementById(hostId) : status.current)?.focus());
+    focusAfterRender(() => (invalidInput ? document.getElementById(hostId) : status.current));
   }
 
   function add(event: React.FormEvent) {

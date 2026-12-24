@@ -8,6 +8,7 @@ import type { AuthArea } from "../auth/auth-destination";
 import { postAuth } from "../auth/auth-flow";
 import { Alert } from "../ui/alert";
 import { Button } from "../ui/button";
+import { useFocusAfterRender } from "../ui/focus-in-view";
 import { FormField } from "../ui/form-field";
 import { PageHeader } from "../ui/page-header";
 import { TextInput } from "../ui/text-input";
@@ -38,6 +39,7 @@ export function SessionsView({ area }: { area: AuthArea }) {
   const confirmation = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const noticeRegion = useRef<HTMLDivElement>(null);
+  const focusAfterRender = useFocusAfterRender();
 
   const toLogin = useCallback(() => {
     window.location.replace(`${login}?returnTo=${encodeURIComponent(account)}&session=expired`);
@@ -86,7 +88,7 @@ export function SessionsView({ area }: { area: AuthArea }) {
 
   /** The opener and the confirmation vanish after a finished action: keep the keyboard user in the notice. */
   function focusNotice() {
-    requestAnimationFrame(() => noticeRegion.current?.focus());
+    focusAfterRender(() => noticeRegion.current);
   }
 
   /** 401 also answers a revoked or archived session: ask the session before blaming the code. */
