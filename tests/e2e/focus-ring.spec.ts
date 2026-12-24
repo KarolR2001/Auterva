@@ -419,6 +419,13 @@ test("rows of the bulk block show one ring, and only for the keyboard; checkboxe
     const featured = page.getByRole("checkbox", { name: "Wyróżnij na stronie głównej firmy" });
     await keyFocus(featured);
     await expectVisibleRing(featured);
+    await visit(page, "admin", `/admin/pojazdy/${car}/kalendarz/`);
+    await page.getByRole("button", { name: "Dodaj okres niedostępności" }).filter({ visible: true }).first().press("Enter");
+    // The confirmation shows for a period that has already begun.
+    for (const id of ["#bc-from", "#bc-to"]) await page.locator(id).fill(day(-1));
+    const past = page.locator("#bc-ack");
+    await keyFocus(past);
+    await expectVisibleRing(past);
     await page.context().close();
   }
 });
