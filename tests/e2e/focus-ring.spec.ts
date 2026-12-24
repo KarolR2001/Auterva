@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { createServer, request as httpRequest, type Server } from "node:http";
-import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Locator, type Page, type Route } from "@playwright/test";
 import sharp from "sharp";
 import { createPrismaClient } from "../../src/lib/prisma";
 import { availabilityToday, sqlDate } from "../../src/modules/availability/dates";
@@ -14,7 +14,7 @@ import { ensureControlledSuperadminMfa, resetPlatformApiBudget, verifiedFixtureS
 test.use({ browserName: process.env.E2E_BROWSER === "webkit" ? "webkit" : "chromium", actionTimeout: 15_000 });
 
 const db = createPrismaClient(process.env.DATABASE_URL ?? "");
-const [org, car, cat, admin, ...images] = Array.from({ length: 6 }, () => randomUUID());
+const [org, newOrg, car, cat, admin, ...images] = Array.from({ length: 7 }, () => randomUUID());
 const tag = org.slice(0, 8);
 const host = (area: string) => `ring-${area}-${tag}.example.test`;
 const day = (offset: number) => new Date(sqlDate(availabilityToday()).getTime() + offset * 86_400_000).toISOString().slice(0, 10);
@@ -35,6 +35,8 @@ test.beforeAll(async ({}, info) => {
   await new Promise<void>((resolve) => proxy.listen(0, "127.0.0.1", resolve));
   await db.organization.create({ data: { id: org, slug: `ring-${org}`, name: `Firma Obrysu ${tag}`, firstAdminRegisteredAt: new Date() } });
   await db.serviceAccess.create({ data: { organizationId: org, paidThrough: sqlDate(day(30)) } });
+  // Without an administrator, so its card offers the invitation.
+  await db.organization.create({ data: { id: newOrg, slug: `ring-${newOrg}`, name: `Firma Nowa ${tag}` } });
   await db.siteSettings.create({ data: { organizationId: org, publicName: "Firma Obrysu", phone: "+48 600 000 222", whatsapp: "+48 600 000 333", email: "ring@example.test",
     contactChannel: "WHATSAPP", addressLine: "ul. Testowa 1", postalCode: "00-001", city: "Warszawa", privacyText: "Polityka.", termsText: "Regulamin." } });
   await db.hostMapping.createMany({ data: [
@@ -51,8 +53,8 @@ test.beforeAll(async ({}, info) => {
   const conversation = await db.conversation.create({ data: { organizationId: org, lastSeq: 1, activityAt: new Date() } });
   await db.chatMessage.create({ data: { organizationId: org, conversationId: conversation.id, senderId: admin, seq: 1, clientMessageId: randomUUID(), body: "Pytanie", createdAt: new Date() } });
   await ensureControlledSuperadminMfa(db, FIXTURE.users[2]);
-  // The third one gives the list of sessions something to end.
-  sessions.push(await verifiedFixtureSession(db, FIXTURE.users[2]), await verifiedFixtureSession(db, admin), await verifiedFixtureSession(db, admin));
+  // The last two give the lists of sessions something to end.
+  for (const user of [FIXTURE.users[2], admin, admin, FIXTURE.users[2]]) sessions.push(await verifiedFixtureSession(db, user));
 });
 /** The pages opened here one after another would use up the reads of a minute; the panel then hides behind "Nie udało się sprawdzić dostępu". */
 const resetBudgets = () => Promise.all([resetPlatformApiBudget(db, FIXTURE.users[2]), resetPlatformApiBudget(db, admin, org)]);
@@ -242,6 +244,28 @@ const bulkTitle = (page: Page) => page.getByRole("heading", { name: "Blokada zbi
 /** The focused box around a message. */
 const messageBox = (page: Page, text: string) => page.locator("[tabindex='-1']:not(main)").filter({ hasText: text });
 
+/** Answers the request after a delay; "lost" breaks the connection. */
+const answer = (delay: number, reply: "lost" | Parameters<Route["fulfill"]>[0]) => async (route: Route) => {
+  if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
+  await (reply === "lost" ? route.abort() : route.fulfill(reply));
+};
+const endSession = (delay: number) => async (page: Page) => {
+  await page.route("**/mfa/reauth/", answer(delay, { json: { proof: "a".repeat(64) } }));
+  await page.route("**/sessions/end/", answer(delay, { json: { status: true, ended: 1 } }));
+  await page.getByRole("button", { name: /Zakończ sesję:/ }).first().press("Enter");
+  // #523: the view gives the focus to this field in the next frame. Without the wait the frame could fall between the focus
+  // of the button and Enter below, and the key went to the field.
+  await expect(page.locator("#end-code")).toBeFocused();
+  await page.locator("#end-code").fill("123456");
+  await page.getByRole("button", { name: "Zakończ tę sesję" }).press("Enter");
+  return messageBox(page, "Zakończono 1 sesję.");
+};
+const invite = (delay: number, reply: Parameters<typeof answer>[1], message: string) => async (page: Page) => {
+  await page.route("**/invitations/", answer(delay, reply));
+  await page.getByRole("button", { name: "Wyślij zaproszenie" }).press("Enter");
+  return messageBox(page, message);
+};
+
 const places: Place[] = [
   { name: "active settings tab, company", widths: [320, 390, 768], area: "admin", path: "/admin/ustawienia/", focus: activeTab },
   { name: "active settings tab, superadmin", widths: [320, 390, 768], area: "platform", path: `/firmy/${org}/ustawienia/`, focus: activeTab },
@@ -329,17 +353,7 @@ const places: Place[] = [
     await expect(message).toBeFocused();
     return message;
   } },
-  { name: "message of the sessions", widths: [390, 1440], area: "admin", path: "/admin/konto/sesje/", focus: async (page) => {
-    await page.route("**/mfa/reauth/", (route) => route.fulfill({ json: { proof: "a".repeat(64) } }));
-    await page.route("**/sessions/end/", (route) => route.fulfill({ json: { status: true, ended: 1 } }));
-    await page.getByRole("button", { name: /Zakończ sesję:/ }).first().press("Enter");
-    // #523: the view gives the focus to this field in the next frame. Without the wait the frame could fall between the focus
-    // of the button and Enter below, and the key went to the field.
-    await expect(page.locator("#end-code")).toBeFocused();
-    await page.locator("#end-code").fill("123456");
-    await page.getByRole("button", { name: "Zakończ tę sesję" }).press("Enter");
-    return messageBox(page, "Zakończono 1 sesję.");
-  } },
+  { name: "message of the sessions", widths: [390, 1440], area: "admin", path: "/admin/konto/sesje/", focus: endSession(0) },
   { name: "message of the external calendar", widths: [390, 1440], area: "admin", path: "/admin/ustawienia/kalendarz-zewnetrzny/", focus: async (page) => {
     await page.route("**/api/admin/calendar-feeds/", (route) => (route.request().method() === "POST" ? route.fulfill({ status: 409, json: { code: "FEED_LIMIT_REACHED" } }) : route.fallback()));
     await page.getByRole("button", { name: "Utwórz pierwszy adres" }).press("Enter");
@@ -358,6 +372,41 @@ const places: Place[] = [
     await db.calendarFeedToken.deleteMany({ where: { organizationId: org } });
     return page.getByRole("heading", { name: "Adres kalendarza", exact: true });
   } },
+  // #517: an answer that takes a moment. The next frame then often came before the message, and Safari left it above the screen.
+  ...[30, 300].flatMap((delay): Place[] => [
+    { name: `message of the sessions after ${delay} ms, company`, widths: [320, 390, 1440], area: "admin", path: "/admin/konto/sesje/", focus: endSession(delay) },
+    { name: `message of the sessions after ${delay} ms, superadmin`, widths: [320, 390, 1440], area: "platform", path: "/konto/sesje/", focus: endSession(delay) },
+    { name: `issued invitation after ${delay} ms`, widths: [320, 390, 1440], area: "platform", path: `/firmy/${newOrg}/`,
+      focus: invite(delay, { status: 201, json: {} }, "Zaproszenie wydane i zapisane w kolejce.") },
+    { name: `refused invitation after ${delay} ms`, widths: [320, 390, 1440], area: "platform", path: `/firmy/${newOrg}/`,
+      focus: invite(delay, { status: 429, json: {} }, "Nie wykonano operacji.") },
+    { name: `invitation without an answer after ${delay} ms`, widths: [320, 390, 1440], area: "platform", path: `/firmy/${newOrg}/`,
+      focus: invite(delay, "lost", "Nie wiemy, czy zaproszenie zostało wydane.") },
+    { name: `preview of the bulk block after ${delay} ms`, widths: [390, 1440], area: "admin", path: "/admin/kalendarz/", focus: async (page) => {
+      await page.route("**/blocks/bulk/", answer(delay, { json: { dryRun: true, onConflict: "ABORT", wouldSave: [{ vehicleId: car }], rejected: [] } }));
+      await page.getByRole("button", { name: "Blokada zbiorcza" }).press("Enter");
+      await page.getByRole("checkbox", { name: /Alfa Atlas/ }).press("Space");
+      await page.locator("#bulk-from").fill(day(5));
+      await page.locator("#bulk-to").fill(day(6));
+      await page.getByRole("button", { name: "Sprawdź konflikty" }).press("Enter");
+      return messageBox(page, "Podgląd konfliktów");
+    } },
+    // The fields are off until the render after the answer, so a frame before it lost the focus in every engine.
+    { name: `refused domain after ${delay} ms`, widths: [390, 1440], area: "platform", path: `/firmy/${newOrg}/`, focus: async (page) => {
+      await page.route("**/domains/", (route) => (route.request().method() === "PUT" ? answer(delay, { status: 400, json: { code: "INVALID_HOSTNAME" } })(route) : route.fallback()));
+      await page.getByLabel(/Nazwa domeny/).fill("auta.example.test");
+      await page.getByRole("button", { name: "Dodaj domenę" }).press("Enter");
+      return page.getByLabel(/Nazwa domeny/);
+    } },
+    { name: `refused name of the new company after ${delay} ms`, widths: [390, 1440], area: "platform", path: "/firmy/nowa/", focus: async (page) => {
+      await page.route("**/api/platform/companies/", answer(delay, { status: 400, json: { fieldErrors: { name: "INVALID_CHARACTERS" } } }));
+      await page.getByLabel(/Nazwa firmy/).fill("Firma z błędem");
+      await page.getByLabel(/^E-mail administratora/).fill("ring-new@example.test");
+      await page.getByLabel(/^Okres próbny/).press("Space");
+      await page.getByRole("button", { name: "Zapisz firmę" }).last().press("Enter");
+      return page.getByLabel(/Nazwa firmy/);
+    } },
+  ]),
 ];
 for (const place of places) {
   test(`ring in full view: ${place.name} (#503)`, async ({ browser }) => {

@@ -658,11 +658,16 @@
     },
     {
       "issue": 517,
-      "scope": "Element, który dostaje fokus po operacji w panelu, jest na ekranie razem z całym obrysem, także w Safari na telefonie: lista błędów i konflikt ustawień, komunikat sesji, karty firmy i kalendarza zewnętrznego, nagłówek po obróceniu adresu kalendarza. Lista błędów ustawień dostaje fokus także wtedy, gdy błędy wskaże dopiero serwer.",
-      "referenceScreenIds": ["ADM-12", "ADM-16", "ADM-22", "PLT-03"],
+      "scope": "Element, który dostaje fokus po operacji w panelu, jest na ekranie razem z całym obrysem, także w Safari na telefonie: lista błędów i konflikt ustawień, komunikat sesji, karty firmy (zaproszenie i domena), formularza nowej firmy i kalendarza zewnętrznego, podgląd i wynik blokady zbiorczej, nagłówek po obróceniu adresu kalendarza. Lista błędów ustawień dostaje fokus także wtedy, gdy błędy wskaże dopiero serwer; tak samo pole domeny i pole formularza nowej firmy. Bez zależności od czasu odpowiedzi serwera.",
+      "referenceScreenIds": ["ADM-10", "ADM-12", "ADM-16", "ADM-22", "PLT-03", "PLT-04", "PLT-10"],
       "codePaths": [
         "src/app/globals.css",
+        "src/components/account/sessions-view.tsx",
+        "src/components/admin/bulk-blocks.tsx",
         "src/components/calendar-feed/calendar-feeds.tsx",
+        "src/components/platform/company-card.tsx",
+        "src/components/platform/company-domain.tsx",
+        "src/components/platform/new-company-form.tsx",
         "src/components/settings/settings-form.tsx",
         "src/components/ui/focus-in-view.ts"
       ],

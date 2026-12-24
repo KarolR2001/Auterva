@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useUnsavedChanges } from "../panel/unsaved-changes-guard";
 import { Alert } from "../ui/alert";
 import { Button } from "../ui/button";
+import { useFocusAfterRender } from "../ui/focus-in-view";
 import { CompanyDiagnostics } from "./company-diagnostics";
 import { CompanyDomain } from "./company-domain";
 import { ArchiveSection, CompanyStatus, PeriodSection, PurgePanel, companyHosts, type OpsSection, type SectionOps } from "./company-ops";
@@ -43,6 +44,7 @@ export function CompanyCard({ initial, justSaved }: { initial: CompanyCardDto; j
   const uncertainAttempt = useRef(false);
   const invitationBefore = useRef<string | null>(null);
   const status = useRef<HTMLDivElement>(null);
+  const focusAfterRender = useFocusAfterRender();
   // Diagnostics and the domain section each hold their own copy of the domain state: a change in one re-reads the other.
   const [domainSync, setDomainSync] = useState({ checked: 0, changed: 0 });
   // One operation at a time across the period and archive sections, up to the end of the read that follows it (#487):
@@ -177,7 +179,7 @@ export function CompanyCard({ initial, justSaved }: { initial: CompanyCardDto; j
       await refresh(true);
     } else await fail(response);
     setBusy(null);
-    requestAnimationFrame(() => status.current?.focus());
+    focusAfterRender(() => status.current);
   }
 
   async function revoke() {
@@ -195,7 +197,7 @@ export function CompanyCard({ initial, justSaved }: { initial: CompanyCardDto; j
       await refresh(true);
     } else await fail(response, "revoke");
     setBusy(null);
-    requestAnimationFrame(() => status.current?.focus());
+    focusAfterRender(() => status.current);
   }
 
   const purge = purgeState(company);
