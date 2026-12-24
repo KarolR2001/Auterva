@@ -258,6 +258,8 @@
 .textarea:focus-visible {
   outline: var(--border-width-active) solid var(--focus-ring);
   outline-offset: var(--focus-offset);
+  /* #515: the field scrolled into view on focus brings its whole ring along. */
+  scroll-margin-block: calc(var(--focus-offset) + var(--border-width-active));
 }
 
 .hint {

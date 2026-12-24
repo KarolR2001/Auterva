@@ -728,6 +728,20 @@
       "testPaths": ["tests/e2e/chat-low-screen.spec.ts", "tests/e2e/chat-gap-alert.spec.ts"]
     },
     {
+      "issue": 519,
+      "scope": "Czat firmy (TEN-11) i rozmowa w skrzynce superadmina (PLT-09): wysłanie wiadomości przewija historię do końca od razu, także ze starszych wiadomości, więc własna wiadomość jest widoczna niezależnie od kolejności ramki WebSocket i odpowiedzi HTTP. Cudza wiadomość nadal nie przewija historii komuś, kto czyta starsze.",
+      "referenceScreenIds": ["TEN-11", "PLT-09"],
+      "codePaths": ["src/components/chat/chat-panel.tsx"],
+      "testPaths": ["tests/e2e/chat-send-focus.spec.ts"]
+    },
+    {
+      "issue": 515,
+      "scope": "Czat firmy (TEN-11) i rozmowa w skrzynce superadmina (PLT-09) na niskim ekranie, bez zmiany wyglądu: pole wiadomości po kliknięciu, dotknięciu i wejściu klawiszem Tab jest od razu widoczne w całości, razem z obrysem fokusu. Tam, gdzie pole już widać, strona się nie przewija.",
+      "referenceScreenIds": ["TEN-11", "PLT-09"],
+      "codePaths": ["src/components/chat/chat-panel.tsx", "src/components/chat/chat.module.css"],
+      "testPaths": ["tests/e2e/chat-send-focus.spec.ts"]
+    },
+    {
       "issue": 506,
       "scope": "Czat firmy (TEN-11) i rozmowa w skrzynce superadmina (PLT-09), bez zmiany wyglądu: gdy historia zmienia rozmiar (obrót telefonu, inne okno, rosnące pole, komunikat błędu luki), najnowsza wiadomość zostaje widoczna, a przy czytaniu starszych pierwsza widoczna wiadomość zostaje na miejscu. Przewija się tylko historia.",
       "referenceScreenIds": ["TEN-11", "PLT-09"],
