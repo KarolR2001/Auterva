@@ -9,6 +9,7 @@ import { useUnsavedChanges } from "../panel/unsaved-changes-guard";
 import { Alert } from "../ui/alert";
 import { Button } from "../ui/button";
 import { Dialog } from "../ui/dialog";
+import { useFocusAfterRender } from "../ui/focus-in-view";
 import { FormField } from "../ui/form-field";
 import { Select } from "../ui/select";
 import { Textarea } from "../ui/textarea";
@@ -100,6 +101,7 @@ export function VehicleCalendar({ context = companyContext, vehicleId, today: in
   const [parked, setParked] = useState<{ editor: Editor; values: BlockValues; baseline: BlockValues } | null>(null);
   const [discardAsk, setDiscardAsk] = useState(false);
   const restoreFocus = useRef(false);
+  const focusAfterRender = useFocusAfterRender();
 
   const archived = vehicle?.status === "ARCHIVED";
   const read = cal.status === "ready" ? cal.read : null;
@@ -268,23 +270,24 @@ export function VehicleCalendar({ context = companyContext, vehicleId, today: in
     void loadCurrentOf(pending);
   }
 
-  async function submit() {
-    if (busyRef.current || resolving || readFailed || panel !== "form") return;
+  /** True only when the server has the entries. */
+  async function submit(): Promise<boolean> {
+    if (busyRef.current || resolving || readFailed || panel !== "form") return false;
     // After a lost response Enter and every other route to submit read the state first; a blind retry could save twice.
-    if (uncertain) { void checkUncertain(); return; }
-    if (candidates) return;
-    if (archived) { setFailure(saveErrorText("BLOCK_VEHICLE_ARCHIVED")); return; }
+    if (uncertain) return checkUncertain();
+    if (candidates) return false;
+    if (archived) { setFailure(saveErrorText("BLOCK_VEHICLE_ARCHIVED")); return false; }
     const checked = validateValues(values);
     const needsAck = startsInPast(values, today) && (editor.mode === "create" || values.from !== baseline.from || values.to !== baseline.to);
     const next: Partial<Record<FieldKey | "ack", string>> = { ...checked.errors };
     if (!Object.keys(next).length && needsAck && !pastAck) next.ack = "Potwierdź zapis okresu z przeszłości.";
-    if (Object.keys(next).length) { setErrors(next); requestAnimationFrame(() => focusFirstError(next)); return; }
+    if (Object.keys(next).length) { setErrors(next); requestAnimationFrame(() => focusFirstError(next)); return false; }
     const pending: Pending = { action: editor.mode === "create" ? "create" : "edit", editor, values, knownIds: [...allBlocks.keys()] };
-    if (editor.mode === "edit" && !Object.keys(changedFields(baseline, values)).length) { closeDialog(); return; }
-    await run(pending);
+    if (editor.mode === "edit" && !Object.keys(changedFields(baseline, values)).length) { closeDialog(); return true; }
+    return run(pending);
   }
 
-  async function run(pending: Pending) {
+  async function run(pending: Pending): Promise<boolean> {
     busyRef.current = true; setBusy(true);
     setErrors({}); setOverlap(null); setFailure(null); setUncertain(null); setVersionConflict(null);
     try {
@@ -293,7 +296,7 @@ export function VehicleCalendar({ context = companyContext, vehicleId, today: in
         const result = await deleteBlock(context, vehicleId, block.id, block.version);
         if (result.ok) finish({ tone: "success", title: "Blokada została usunięta.", text: `${typeLabel(block.type)}, ${rangeText(block.from, block.to)}. Termin znów jest wolny, jeśli nic innego go nie zajmuje.` });
         else applyFailure(result, pending);
-        return;
+        return result.ok;
       }
       const result = pending.action === "create"
         ? await createBlock(context, vehicleId, createFields(pending.values))
@@ -305,25 +308,26 @@ export function VehicleCalendar({ context = companyContext, vehicleId, today: in
         const target = clampMonth(monthOf(result.data.from), today);
         if (pending.action === "create" && target !== monthRef.current) void loadMonth(target);
       } else applyFailure(result, pending);
+      return result.ok;
     } finally { busyRef.current = false; setBusy(false); }
   }
 
   /** After a lost response: reads the state and says what happened instead of repeating the request blindly. */
-  async function checkUncertain() {
-    if (!uncertain || busyRef.current) return;
+  async function checkUncertain(): Promise<boolean> {
+    if (!uncertain || busyRef.current) return false;
     busyRef.current = true; setBusy(true);
     try {
       const block = uncertain.editor.mode === "edit" ? uncertain.editor.block : null;
       const range = surroundingRange(block ?? uncertain.values, block ? uncertain.values : undefined);
       const result = await readCalendar(context, vehicleId, range.from, range.to);
-      if (!result.ok || !Array.isArray(result.data.blocks)) { setFailure("Nadal nie możemy odczytać stanu z serwera. Twoje wpisy zostały zachowane. Spróbuj ponownie za chwilę."); return; }
+      if (!result.ok || !Array.isArray(result.data.blocks)) { setFailure("Nadal nie możemy odczytać stanu z serwera. Twoje wpisy zostały zachowane. Spróbuj ponownie za chwilę."); return false; }
       const blocks = result.data.blocks;
       if (uncertain.action === "create") {
         const found = createCandidates(blocks, uncertain.values, new Set(uncertain.knownIds ?? []));
         setUncertain(null);
         if (found.length) { setCandidates({ blocks: found, values: uncertain.values }); refreshAll(); }
         else setFailure("Zmiana nie została zapisana. Twoje wpisy zostały zachowane, możesz zapisać ponownie.");
-        return;
+        return false;
       }
       const outcome: Outcome = uncertain.action === "delete" ? settleDelete(blocks, block!.id) : settleEdit(blocks, block!.id, block!.version, uncertain.values);
       if (outcome === "saved") {
@@ -331,6 +335,7 @@ export function VehicleCalendar({ context = companyContext, vehicleId, today: in
       } else if (outcome === "changed-elsewhere") {
         setUncertain(null); setVersionConflict({ current: block ? blocks.find((entry) => entry.id === block.id) ?? null : null }); refreshAll();
       } else { setUncertain(null); setFailure("Zmiana nie została zapisana. Twoje wpisy zostały zachowane, możesz zapisać ponownie."); }
+      return outcome === "saved" && uncertain.action === "edit"; // a confirmed removal did not save the entries
     } finally { busyRef.current = false; setBusy(false); }
   }
 
@@ -373,7 +378,12 @@ export function VehicleCalendar({ context = companyContext, vehicleId, today: in
     if (first) document.getElementById(`bc-${first}`)?.focus();
   }
 
-  useUnsavedChanges({ dirty, saving: busy, save: () => submit(), contextLabel: vehicle?.name?.trim() || "Blokada pojazdu" });
+  useUnsavedChanges({ dirty, saving: busy, contextLabel: vehicle?.name?.trim() || "Blokada pojazdu",
+    save: async () => {
+      if (await submit()) return;
+      focusAfterRender(() => document.querySelector<HTMLElement>("#bc-form [aria-invalid='true']") ?? document.getElementById("bc-messages"));
+      throw new Error("BLOCK_SAVE_FAILED");
+    } });
 
   // --- calendar grid ----------------------------------------------------------------------------------------------
 
@@ -619,6 +629,7 @@ export function VehicleCalendar({ context = companyContext, vehicleId, today: in
             {archived && <Alert tone="info" title="Pojazd jest zarchiwizowany.">Zmiana i dodanie blokady są niedostępne. Możesz ją tylko usunąć.</Alert>}
             {parked && <Alert tone="info" title="Masz niezapisany wpis, który kolidował z tą blokadą.">
               <button type="button" className={styles.linkButton} onClick={backToParked}>Wróć do niezapisanego wpisu</button></Alert>}
+            <div id="bc-messages" tabIndex={-1} className={styles.messages}>
             {overlap && (
               <Alert tone="warning" title="Termin nakłada się na istniejącą blokadę.">
                 Istniejący wpis: {typeLabel(overlap.type)}, {rangeText(overlap.from, overlap.to)}. Nic nie zostało zapisane, a Twoje wpisy zostały zachowane. Zmień daty albo przejdź do istniejącego wpisu.
@@ -666,6 +677,7 @@ export function VehicleCalendar({ context = companyContext, vehicleId, today: in
                 ))}</ul>
               </Alert>
             )}
+            </div>
             <div className={styles.dates}>
               <FormField id="bc-from" label="Od" required error={errors.from} hint="Format RRRR-MM-DD albo wybór z kalendarza.">
                 <TextInput type="date" value={values.from} disabled={archived || busy || locked} onChange={(event) => set("from", event.target.value)} />
