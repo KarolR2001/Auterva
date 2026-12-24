@@ -223,7 +223,7 @@ Katalog aliasu `1e066793-8858-8051-8008-cf32e1096c33` pokazuje realną listę ka
 `DS-DAT-020 FilterBar` ma dwa układy:
 
 - oferta firmy, komponent `CatalogToolbar`: do 767 px „Termin” na całą szerokość, a pod nim „Filtry” i „Sortuj”; od 768 px jeden wiersz w ramce, bez wyszukiwania;
-- panel, kompozycja kontrolek: 320–768 px compact z pełnoszerokim przyciskiem, ResultCount i opcjonalnym railem chipów; od 1024 px full z SearchInput, przyciskiem filtrów, SortControl i wierszem wyniku/chipów albo Skeleton w loading;
+- panel, kompozycja kontrolek: do 1023 px compact z pełnoszerokim przyciskiem, ResultCount i opcjonalnym railem chipów; od 1024 px full z SearchInput, przyciskiem filtrów, SortControl i wierszem wyniku/chipów albo Skeleton w loading;
 - query, dirty/applied, scroll i wrap pozostają odpowiedzialnością rodzica.
 
 `DS-DAT-022 LegalContent` zachowuje jedną semantyczną kolumnę Flex:
