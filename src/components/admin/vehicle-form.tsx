@@ -8,6 +8,7 @@ import { useUnsavedChanges } from "../panel/unsaved-changes-guard";
 import { Alert } from "../ui/alert";
 import { Button } from "../ui/button";
 import { Dialog } from "../ui/dialog";
+import { focusInView } from "../ui/focus-in-view";
 import {
   createDraft, errorMessage, listCategories, listWholeFleet, readVehicle, routes, setVehicleStatus, statusLabels, updateVehicle, companyContext,
   type FieldErrorMap, type PanelContext, type VehicleCategory, type VehicleDetail, type VehicleMutation, type VehicleStatus,
@@ -69,6 +70,8 @@ export function VehicleForm({ context = companyContext, vehicleId, title }: { co
   const working = useRef(false);
   /** Gets the focus after a confirmed operation (#516): its button is gone or disabled, and the result shows below the heading. */
   const heading = useRef<HTMLHeadingElement>(null);
+  /** Ids of the elements to try for the focus after a failed operation (#525). */
+  const focusIds = useRef<string[]>([]);
   const router = useRouter();
 
   const status: VehicleStatus = vehicle?.status ?? "DRAFT";
@@ -111,12 +114,15 @@ export function VehicleForm({ context = companyContext, vehicleId, title }: { co
     setOpen((current) => new Set([...current, ...fields.map(sectionOf)]));
     const first = fields[0];
     if (!first) return;
-    requestAnimationFrame(() => {
-      const id = first.startsWith("feature-") ? `vf-${first}` : first === "category" ? "vf-categoryId" : `vf-${first}`;
-      const element = document.getElementById(id) ?? document.getElementById(`section-${sectionOf(first)}-toggle`);
-      element?.focus();
-    });
+    focusIds.current = [first === "category" ? "vf-categoryId" : `vf-${first}`, `section-${sectionOf(first)}-toggle`];
   }
+  // The fields are disabled during an operation, and an open window keeps the focus: wait for the first, never for the second.
+  useEffect(() => {
+    if (busy || !focusIds.current.length) return;
+    const target = focusIds.current.map((id) => document.getElementById(id)).find(Boolean);
+    focusIds.current = [];
+    if (!dialog) focusInView(target);
+  });
 
   const applySaved = (result: VehicleMutation, next: FormValues) => {
     setVehicle((current) => current ? { ...current, status: result.status, version: result.version, slug: result.slug,
@@ -127,6 +133,8 @@ export function VehicleForm({ context = companyContext, vehicleId, title }: { co
   };
 
   function fromFailure(result: { status: number; code: string; fieldErrors?: FieldErrorMap }, action: Action) {
+    // The messages are at the top of the form, on a phone far above the buttons; a wrong field takes over below.
+    focusIds.current = ["vf-messages"];
     if (result.status === 0 || result.status >= 500) { setUncertain(action); setNotice(null); return; }
     setUncertain(null);
     if (result.code === "FLEET_VERSION_CONFLICT") { setConflict(true); return; }
@@ -191,7 +199,7 @@ export function VehicleForm({ context = companyContext, vehicleId, title }: { co
           setNotice({ tone: "success", title: "Zmiany były już zapisane.", text: "Poprzednia odpowiedź zginęła, ale serwer ma Twoje dane." });
           return;
         }
-        setUncertain(null); setConflict(true); return;
+        setUncertain(null); setConflict(true); focusIds.current = ["vf-messages"]; return;
       }
     }
     const result = await save(confirmSlug);
@@ -328,7 +336,7 @@ export function VehicleForm({ context = companyContext, vehicleId, title }: { co
         <a className={styles.link} href={`${context.hrefBase}/pojazdy/`}>Wróć do listy pojazdów</a>
       </header>
 
-      <div className={styles.stack} aria-live="polite">
+      <div id="vf-messages" tabIndex={-1} className={styles.stack} aria-live="polite">
         {archived && <Alert tone="info" title="Pojazd jest zarchiwizowany.">Nie przyjmuje już zmian. Dane i historia zostały zachowane.</Alert>}
         {notice && <Alert tone={notice.tone} title={notice.title} onDismiss={() => setNotice(null)}>{notice.text}</Alert>}
         {summaryFields.length > 0 && (
@@ -466,7 +474,7 @@ export function VehicleForm({ context = companyContext, vehicleId, title }: { co
                     </div>
                   )}
                   {section.id === "photos" && <>
-                    {errors.images && <p className={styles.error} id="vf-images"><CircleAlert aria-hidden="true" size={16} />{errors.images}</p>}
+                    {errors.images && <p className={styles.error} id="vf-images" tabIndex={-1}><CircleAlert aria-hidden="true" size={16} />{errors.images}</p>}
                     {vehicleId && vehicle
                       ? <VehiclePhotos context={context} vehicleId={vehicleId} published={status === "PUBLISHED"} readOnly={archived}
                         images={vehicle.images} vehicleName={vehicle.name} onImages={onImages} />

@@ -669,6 +669,17 @@
       "testPaths": ["tests/e2e/focus-ring.spec.ts"]
     },
     {
+      "issue": 525,
+      "scope": "Formularz pojazdu w obu panelach, bez zmiany wyglądu: po nieudanej operacji fokus trafia na komunikaty u góry formularza, a gdy serwer wskaże pole, na to pole, także przy opóźnionej odpowiedzi. Komunikat i pole są widoczne nad dolnym paskiem. Po udanej operacji i po „Anuluj” bez zmian (#516).",
+      "referenceScreenIds": ["ADM-07"],
+      "codePaths": [
+        "src/components/admin/vehicle-form.tsx",
+        "src/components/ui/dialog.tsx",
+        "src/components/ui/focus-in-view.ts"
+      ],
+      "testPaths": ["tests/e2e/dialog-focus-return.spec.ts"]
+    },
+    {
       "issue": 503,
       "scope": "Fokus klawiatury widoczny w całości i o kontraście co najmniej 3:1 tam, gdzie był przycięty, wyłączony albo zlewał się z tłem: aktywna zakładka ustawień poniżej 1024 px, link „Przejdź do treści” na ciemnym pasku panelu od 768 px, lista rozmów i tytuł rozmowy w skrzynce, zmiana miesiąca na stronie pojazdu na telefonie, dolne menu telefonu, tytuły kalendarzy i blokady zbiorczej, komunikaty karty i formularza firmy, sesji, ustawień i kalendarza zewnętrznego, treść strony Autervy. Wybór okresu przy dodawaniu firmy ma jeden obrys. Natywne pole daty ma obrys także w WebKicie, a ikona kalendarza w Chromium nie ma niebieskiego obrysu. Po użyciu myszy bez zmian.",
       "referenceScreenIds": ["ADM-04", "ADM-09", "ADM-10", "ADM-11", "ADM-16", "PLT-03", "PLT-04", "PLT-09", "PUB-03", "MKT-01"],

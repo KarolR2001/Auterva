@@ -106,6 +106,16 @@ const showPhotos = async (page: Page) => {
   const toggle = page.locator("#section-photos-toggle");
   if (await toggle.getAttribute("aria-expanded") === "false") await toggle.press("Enter");
 };
+const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+/** The whole element is on the screen, with nothing fixed or sticky over it. Never scrolls to it. */
+async function expectUncovered(target: Locator, label: string) {
+  await expect.soft(target, label).toBeInViewport({ ratio: 1 });
+  await expect.soft.poll(() => target.evaluate((element) => {
+    const { left, right, top, bottom } = element.getBoundingClientRect();
+    // In the middle: the corners of a field are round.
+    return [top + 2, (top + bottom) / 2, bottom - 2].every((y) => element.contains(document.elementFromPoint((left + right) / 2, y)));
+  }), label).toBe(true);
+}
 const vehicle = `/admin/pojazdy/${car}/`;
 const screens: { area: "admin" | "platform"; path: string; views: View[] }[] = [
   { area: "admin", path: "/admin/pojazdy/", views: [
@@ -253,6 +263,65 @@ for (const [width, safari] of (webkit ? [false] : [false, true]).flatMap((mode) 
           const { left, top, height } = element.getBoundingClientRect();
           return element.contains(document.elementFromPoint(left + 4, top + height / 2));
         }), confirm).toBe(true);
+      }
+      await page.context().close();
+    });
+  }
+
+  // #525: a failed operation shows what happened: its message at the top of the form, or the wrong field, above the fixed bar.
+  for (const area of ["admin", "platform"] as const) {
+    test(`vehicle form in the ${area} panel at ${size}: a failed operation shows its message or the wrong field`, async ({ browser }) => {
+      test.setTimeout(120_000);
+      const id = await addVehicle();
+      const page = await open(browser, width, area, area === "admin" ? `/admin/pojazdy/${id}/` : `/firmy/${org}/pojazdy/${id}/`, safari);
+      const operate = async (opener: string, confirm: string) => {
+        await press(button(opener)(page));
+        await press(page.getByRole("dialog").getByRole("button", { name: confirm, exact: true }));
+        await expect(page.getByRole("dialog"), confirm).toHaveCount(0);
+      };
+      const messages = page.locator("#vf-messages");
+      for (const [name, status, message] of [["connection lost", 0, "Nie wiemy, czy zmiana została zapisana."], ["error 500", 500, "Nie wiemy, czy zmiana została zapisana."],
+        ["conflict", 409, "Pojazd został zmieniony przez kogoś innego."]] as const) {
+        for (const [action, opener] of [["unpublish", "Ukryj"], ["archive", "Archiwizuj"]]) {
+          const label = `${name}, ${action}`;
+          await page.reload({ waitUntil: "networkidle" });
+          await page.route(`**/${action}/`, async (route) => {
+            await delay(250);
+            await (status ? route.fulfill({ status, json: { code: status === 409 ? "FLEET_VERSION_CONFLICT" : "INTERNAL" } }) : route.abort());
+          });
+          await operate(opener, opener);
+          await expectUncovered(page.getByText(message, { exact: true }), label);
+          await expect.soft(messages, label).toBeFocused();
+          await page.unrouteAll({ behavior: "wait" });
+        }
+      }
+
+      // The address belongs to another vehicle: the real answer of the server, at once and late.
+      await page.reload({ waitUntil: "networkidle" });
+      const slug = page.getByLabel("Nazwa w adresie");
+      for (const wait of [0, 250]) {
+        const label = `address in use, ${wait} ms`;
+        await page.route(`**/vehicles/${id}/`, async (route) => { await delay(wait); await route.continue(); });
+        await slug.fill(`beta-${hidden}`);
+        await operate("Zapisz zmiany", "Zmień adres i zapisz");
+        await expectUncovered(page.locator("#vf-slug-error"), label);
+        await expect.soft(slug, label).toBeFocused();
+        await expectUncovered(slug, label);
+        await page.unrouteAll({ behavior: "wait" });
+      }
+
+      // The form checks the requirements itself, so the refusal of the server is made up here.
+      await db.vehicle.update({ where: { id }, data: { status: "UNPUBLISHED" } });
+      for (const [field, target] of [["description", "#vf-description"], ["images", "#vf-images"]]) {
+        await page.reload({ waitUntil: "networkidle" });
+        await page.route("**/publish/", async (route) => {
+          await delay(250);
+          await route.fulfill({ status: 422, json: { code: "PUBLISHING_REQUIREMENTS_NOT_MET", fieldErrors: { [field]: "Uzupełnij to pole." } } });
+        });
+        await operate("Opublikuj ponownie", "Opublikuj");
+        await expectUncovered(field === "images" ? page.locator(target) : page.locator(`${target}-error`), field);
+        await expect.soft(page.locator(target), field).toBeFocused();
+        await page.unrouteAll({ behavior: "wait" });
       }
       await page.context().close();
     });
