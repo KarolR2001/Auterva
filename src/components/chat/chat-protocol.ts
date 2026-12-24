@@ -90,3 +90,11 @@ export function classifySend(status: number | null, code: string | null, retryAf
 export const TYPING_THROTTLE_MS = 1000;
 export const TYPING_EXPIRY_MS = 3000;
 export const READ_DWELL_MS = 500;
+
+/** The word at the caret, as a double click selects it: also when the caret stands right behind its last letter. */
+export function wordAt(text: string, caret: number): [start: number, end: number] {
+  const segments = new Intl.Segmenter("pl", { granularity: "word" }).segment(text);
+  const at = segments.containing(caret);
+  const word = at?.isWordLike ? at : segments.containing(caret - 1) ?? at;
+  return word ? [word.index, word.index + word.segment.length] : [caret, caret];
+}
