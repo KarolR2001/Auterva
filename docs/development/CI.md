@@ -19,6 +19,10 @@ Nowy plik `tests/e2e/*.spec.ts` nie wymaga edycji `playwright.config.ts`: projek
 
 Przy porażce `Integration` i `Build and E2E` zapisują artefakty na 7 dni: raport Playwright, `test-results`, logi fixture PostgreSQL/S3/Mailpit.
 
+### Workflow `.github/workflows/raspberry-pi.yml`
+
+Check `Raspberry Pi stack (ARM64)` działa tylko dla PR zmieniających zestaw `ops/raspberry-pi` albo kod, od którego on zależy, oraz ręcznie. Na `ubuntu-24.04-arm` buduje obrazy i uruchamia `ops/raspberry-pi/smoke/run.sh`: pusta baza, bootstrap, MFA, firma, zaproszenie, zdjęcie, oferta, czat przez proxy, odmowy, restart, kopia i odtworzenie. Nie obejmuje Cloudflare, prawdziwej poczty ani wydajności Raspberry Pi. Nie dodawaj go do wymaganych checks: nie pojawia się w każdym PR (#543).
+
 ### Jak CI odtwarza środowisko lokalne
 
 - Fixture startuje tym samym `scripts/local-fixture.sh` (PostgreSQL w `.local/fixture-9`, SeaweedFS 4.49, Mailpit 1.32.0, porty od `LOCAL_PORT_BASE`, domyślnie 15450). Skrypt dostał wariant Linux x86_64 z przypiętymi sumami SHA-256 (zgodnymi z digestami wydań GitHub). PostgreSQL 18 (ADR-0002) instaluje z PGDG composite action `.github/actions/fixture`.

@@ -22,6 +22,8 @@ services:
         bind: {create_host_path: false}
     networks:
       tunnel:
+        # Stały, aby bramka nigdy nie dostała adresu konektora.
+        ipv4_address: 172.30.56.2
       # Stałe adresy muszą być równe AUTERVA_PROXY_IP w compose.env środowisk (prepare-environment.sh).
       prod:
         ipv4_address: 172.30.57.10

@@ -59,13 +59,13 @@ dc up -d --wait
 smoke company
 
 say "Obejście wejścia: obcy kontener w sieci tunelu i w sieci aplikacji dostaje 403"
-status() { # sieć, adres URL
-  docker run --rm --network "$1" "auterva:$tag" node -e 'require("node:http").get(process.argv[1], { headers: {
+status() { # sieć, adres kontenera (inny niż zaufany), adres URL
+  docker run --rm --network "$1" --ip "$2" "auterva:$tag" node -e 'require("node:http").get(process.argv[1], { headers: {
     Host: "app-test.example.test", "X-Forwarded-Proto": "https", "CF-Connecting-IP": "192.0.2.1",
-    "X-Auterva-Client-Address": "192.0.2.1" } }, (r) => { console.log(r.statusCode); r.resume(); })' "$2"
+    "X-Auterva-Client-Address": "192.0.2.1" } }, (r) => { console.log(r.statusCode); r.resume(); })' "$3"
 }
-[[ $(status auterva-edge_tunnel http://gateway:8080/login/) == 403 ]]
-[[ $(status auterva-ingress-test http://web-test:3000/login/) == 403 ]]
+seen="$(status auterva-edge_tunnel 172.30.56.9 http://gateway:8080/login/) $(status auterva-ingress-test 172.30.58.99 http://web-test:3000/login/)"
+[[ "$seen" == "403 403" ]] || { echo "Oczekiwano 403 403, jest: $seen" >&2; exit 1; }
 ports=$(docker ps --filter name=auterva --format '{{.Ports}}' | grep -- '->' || true)
 [[ -z "$ports" ]] || { echo "Opublikowane porty: $ports" >&2; exit 1; }
 echo "PASS odmowy 403 i brak opublikowanych portów"
