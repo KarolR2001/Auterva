@@ -14,11 +14,9 @@
   font-size: var(--font-size-14);
   line-height: var(--line-height-20);
 }
-.notice:focus {
-  outline: none;
-}
 .notice:empty {
-  display: none;
+  /* #503: takes no grid row, but stays focusable: the focus may come before the message is drawn. */
+  position: absolute;
 }
 .card {
   display: grid;

@@ -1209,7 +1209,7 @@ Poniższy indeks obejmuje rzeczywiste boardy nazwane `FLOW-MVP-*` na stronach 14
 | `DS-MED-002 / VehicleGallery / Variant Set` | `dc32726c-e29a-8032-8008-b6eb96d42090` |
 | `DS-MED-003 / GalleryThumbnail / Variant Set` | `dc32726c-e29a-8032-8008-b6e61ac0d43b` |
 | `DS-MED-004 / Lightbox / Variant Set` | `dc32726c-e29a-8032-8008-b6e6f3721f80` |
-| `DS-MED-005 / ImageAdminTile / Variant Set` | `92bfc32e-2dd6-801a-8008-bed26ae93547` |
+| `DS-MED-005 / ImageAdminTile / Variant Set` | `6bb2acb0-1993-8024-8009-2445e8203f92` |
 | `DS-MED-006 / ReorderableGallery / Variant Set` | `92bfc32e-2dd6-801a-8008-bed6ae0162d6` |
 | `DS-NAV-001 / SkipLink` | `9425204d-c5c4-807f-8008-b586ace6306e` |
 | `DS-NAV-002 / BrandLogo` | `9425204d-c5c4-807f-8008-b5889a547e58` |

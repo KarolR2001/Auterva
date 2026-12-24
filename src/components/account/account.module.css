@@ -309,9 +309,6 @@
   /* Stays in the accessibility tree as a live region but takes no grid row or gap. */
   position: absolute;
 }
-.noticeRegion:focus {
-  outline: none;
-}
 .currentCard {
   display: grid;
   gap: var(--space-5);

@@ -70,6 +70,10 @@
 .nav .navLink:focus-visible {
   outline-offset: calc(-1 * var(--border-width-active));
 }
+/* #503: the active tab is as dark as the ring, so its ring goes outside; the padding of the track holds it whole. */
+.nav .navLink[aria-current="page"]:focus-visible {
+  outline-offset: var(--focus-offset);
+}
 @media (min-width: 768px) {
   .page {
     gap: var(--space-10);
@@ -143,9 +147,6 @@
   border: var(--border-width-active) solid var(--border-critical);
   border-radius: var(--radius-md);
   background: var(--status-error-surface);
-}
-.summary:focus {
-  outline: none;
 }
 .summary h2 {
   margin: 0 0 var(--space-2);

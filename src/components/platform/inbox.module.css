@@ -40,8 +40,10 @@
   gap: var(--space-2);
   flex: 1;
   min-height: 0;
-  margin: 0;
-  padding: 0;
+  /* #503: room for the focus ring inside the scrolling box; the negative margin keeps the rows in place. */
+  margin: calc(-1 * var(--space-1));
+  padding: var(--space-1);
+  scroll-padding-block: var(--space-1);
   overflow-y: auto;
   list-style: none;
 }
@@ -204,10 +206,6 @@
   text-overflow: ellipsis;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-}
-
-.convTitle:focus {
-  outline: none;
 }
 
 .convHeader a {

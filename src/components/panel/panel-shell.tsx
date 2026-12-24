@@ -457,7 +457,7 @@ function AvailablePanelShell({
       }}
     >
       <div className={styles.shell} data-area={area} hidden={connectionError}>
-        <SkipLink target="content" />
+        <SkipLink target="content" className={styles.shellSkipLink} />
         <nav className={styles.shellDesktopNav} aria-label="Nawigacja panelu">
           <div className={styles.shellBrandBlock}>
             <a

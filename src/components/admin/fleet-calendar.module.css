@@ -5,7 +5,6 @@
 .head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-8); }
 .headText { display: grid; gap: var(--space-1); min-width: 0; }
 .title { margin: 0; font-size: var(--font-size-32); line-height: var(--line-height-40); font-weight: var(--font-weight-semibold); overflow-wrap: anywhere; }
-.title:focus { outline: none; }
 .sub { margin: 0; font-size: var(--font-size-14); line-height: var(--line-height-20); color: var(--text-secondary); }
 .headActions { display: flex; flex-wrap: wrap; gap: var(--space-4); }
 .headActions > * { min-width: 152px; }
