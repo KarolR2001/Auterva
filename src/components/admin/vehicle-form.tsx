@@ -4,6 +4,7 @@ import { Archive, ChevronDown, ChevronUp, CircleAlert, CircleCheck, Circle, EyeO
 import { useRouter } from "next/navigation";
 import { cloneElement, useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 
+import { newClientUuid } from "@/lib/client-uuid";
 import { useUnsavedChanges } from "../panel/unsaved-changes-guard";
 import { Alert } from "../ui/alert";
 import { Button } from "../ui/button";
@@ -65,7 +66,12 @@ export function VehicleForm({ context = companyContext, vehicleId, title }: { co
   const [dialogError, setDialogError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [createdId, setCreatedId] = useState<string | null>(null);
+  /** Time of the first attempt: a draft from it stays among the candidates after later attempts. */
   const sentAt = useRef(0);
+  /** One form creates one draft (#537): the server recognises every further attempt by this key. */
+  const createKey = useRef<string | null>(null);
+  /** Version of that draft after the last save of this form; a higher one means that someone else changed it. */
+  const draftVersion = useRef(0);
   const [candidates, setCandidates] = useState<{ id: string; name: string | null; slug: string | null; updatedAt: string }[] | null>(null);
   const working = useRef(false);
   /** Gets the focus after a confirmed operation (#516): its button is gone or disabled, and the result shows below the heading. */
@@ -160,15 +166,43 @@ export function VehicleForm({ context = companyContext, vehicleId, title }: { co
     setNotice({ tone: "error", title: errorMessage(result.code), text: "Twoje wpisy zostały zachowane." });
   }
 
+  /** An earlier attempt of this form has created the draft, with other entries: save the current ones there. */
+  async function saveToCreated(id: string): Promise<VehicleMutation | null> {
+    const stored = await readVehicle(context, id);
+    if (!stored.ok) { fromFailure(stored, "create"); return null; }
+    const theirs = toValues(stored.data);
+    // An empty address keeps the one the server made from the name.
+    const payload = changedPayload(theirs, values.slug.trim() ? values : { ...values, slug: theirs.slug });
+    if (stored.data.status === "DRAFT") {
+      if (!Object.keys(payload).length) { draftVersion.current = stored.data.version; return stored.data; }
+      if (stored.data.version === draftVersion.current) {
+        const result = await updateVehicle(context, id, stored.data.version, payload);
+        if (result.ok) { draftVersion.current = result.data.version; return result.data; }
+        if (result.code !== "FLEET_VERSION_CONFLICT") { fromFailure(result, "create"); return null; }
+      }
+    }
+    // Someone else has changed it: the user looks at the draft and decides.
+    setUncertain(null); setCandidates([stored.data]); focusIds.current = ["vf-messages"];
+    return null;
+  }
+
   /** Saves the draft or the changes. Returns the new version (or the current one when nothing changed), null on failure. */
   async function save(confirmSlug = false): Promise<VehicleMutation | "unchanged" | null> {
     const found = validateValues(values);
     if (Object.keys(found).length) { setErrors(found); setSummary(Object.keys(found)); reveal(found); return null; }
     setSummary(null);
     if (!vehicleId) {
-      sentAt.current = Date.now(); setCandidates(null);
-      const result = await createDraft(context, createPayload(values));
-      if (!result.ok) { fromFailure(result, "create"); return null; }
+      sentAt.current ||= Date.now(); setCandidates(null);
+      createKey.current ??= newClientUuid();
+      const result = await createDraft(context, createPayload(values), createKey.current);
+      if (!result.ok) {
+        if (result.code === "FLEET_DRAFT_EXISTS" && result.vehicleId) {
+          const saved = await saveToCreated(result.vehicleId);
+          if (saved) setUncertain(null);
+          return saved;
+        }
+        fromFailure(result, "create"); return null;
+      }
       setUncertain(null);
       return result.data;
     }

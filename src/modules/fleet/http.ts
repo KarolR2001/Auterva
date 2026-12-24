@@ -7,7 +7,7 @@ import { takeAuthenticatedApiLimit } from "@/modules/tenancy/api-rate-limit";
 import { parseHostAuthority } from "@/modules/tenancy/host-registry";
 import { readJsonObject } from "@/modules/tenancy/json-body";
 import { requireRequestContext, resolveRequestArea } from "@/modules/tenancy/request-context";
-import { createVehicle, editVehicle, PublishingRequirementsError, reorderVehicles,
+import { createVehicle, DraftExistsError, editVehicle, PublishingRequirementsError, reorderVehicles,
   setVehicleStatus, type VehicleFields } from "./mutations";
 import { resolveImageAlt } from "@/modules/media/vehicle-images";
 import { listCompanyVehicles, type VehicleListFilters } from "./read";
@@ -65,6 +65,7 @@ function failure(error: unknown, requestId: string) {
   if (error instanceof PublishingRequirementsError) return response({ code: error.message,
     message: "Uzupełnij dane wymagane do publikacji pojazdu.", fieldErrors: error.fieldErrors }, 409, requestId);
   if (error instanceof InvalidCharactersError) return response({ code: "INVALID_INPUT", fieldErrors: error.fieldErrors }, 400, requestId);
+  if (error instanceof DraftExistsError) return response({ code: error.message, vehicleId: error.vehicleId }, 409, requestId);
   const code = error instanceof Error ? error.message : "";
   if (code === "FLEET_INVALID_INPUT" || code === "FLEET_INVALID_FILTER" || code === "FLEET_INVALID_ACTIVITY") {
     return response({ code: "INVALID_INPUT" }, 400, requestId);
@@ -165,11 +166,11 @@ export async function addVehicle(request: Request, area: Area, targetOrganizatio
     const access = await actor(request, area, targetOrganizationId, true, requestId);
     if (access.error) return access.error;
     const parsed = await body(request);
-    if (!parsed || !only(parsed, ["fields"]) || !parsed.fields || typeof parsed.fields !== "object"
-      || Array.isArray(parsed.fields)) return response({ code: "INVALID_INPUT" }, 400, requestId);
+    if (!parsed || !only(parsed, ["fields", "idempotencyKey"]) || !parsed.fields || typeof parsed.fields !== "object"
+      || Array.isArray(parsed.fields) || (parsed.idempotencyKey !== undefined && typeof parsed.idempotencyKey !== "string")) return response({ code: "INVALID_INPUT" }, 400, requestId);
     const result = await createVehicle(prisma, { actorId: access.context!.actorId,
       sessionId: access.context!.sessionId, organizationId: access.organizationId!,
-      requestId, fields: parsed.fields as VehicleFields });
+      requestId, fields: parsed.fields as VehicleFields, idempotencyKey: parsed.idempotencyKey as string | undefined });
     return response(result, 201, requestId);
   } catch (error) { return failure(error, requestId); }
 }

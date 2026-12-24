@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { appendAudit } from "@/modules/audit/append";
@@ -37,6 +37,15 @@ export class PublishingRequirementsError extends Error {
   constructor(fieldErrors: ReturnType<typeof validateVehiclePublication>) {
     super("PUBLISHING_REQUIREMENTS_NOT_MET");
     this.fieldErrors = fieldErrors;
+  }
+}
+
+/** #537: this form has already created a draft, and it is not the draft just sent. The caller reads it and decides. */
+export class DraftExistsError extends Error {
+  readonly vehicleId: string;
+  constructor(vehicleId: string) {
+    super("FLEET_DRAFT_EXISTS");
+    this.vehicleId = vehicleId;
   }
 }
 
@@ -79,6 +88,7 @@ export async function authorizedCompany(tx: Prisma.TransactionClient, input: Ope
   if (actor.role === "ADMIN_FIRMY" && actor.organizationId !== input.organizationId) throw new Error("FLEET_NOT_FOUND");
   // D-23: a superadmin writes into an archived company too; the administrator is denied under the lock.
   if (!(await lockCompanyForWrite(tx, actor, input.organizationId, "UPDATE"))) throw new Error("FLEET_NOT_FOUND");
+  return actor;
 }
 
 export async function lockVehicle(tx: Prisma.TransactionClient, organizationId: string, vehicleId: string) {
@@ -143,17 +153,33 @@ function slugFromName(name: string | null | undefined): string | null {
     .replace(/^-+|-+$/g, "").slice(0, 120).replace(/-+$/g, "") || null;
 }
 
-/** Draft creation and audit are one transaction. A pending image never counts as a cover. */
-export async function createVehicle(db: PrismaClient, input: Operation & { fields: VehicleFields }) {
+/**
+ * Draft creation and audit are one transaction. A pending image never counts as a cover.
+ * One `idempotencyKey` creates one draft (#537). The receipt has no expiry: a form may stay open for days. Repeating the
+ * same fields returns the untouched draft; anything else is `DraftExistsError`, so a late request never overwrites entries.
+ */
+export async function createVehicle(db: PrismaClient, input: Operation & { fields: VehicleFields; idempotencyKey?: string }) {
   checkOperation(input);
+  if (input.idempotencyKey !== undefined && !uuid.safeParse(input.idempotencyKey).success) throw new Error("FLEET_INVALID_INPUT");
   const { features, ...fields } = checkedFields(input.fields);
   if (!Object.hasOwn(fields, "slug")) fields.slug = slugFromName(typeof fields.name === "string" ? fields.name : null);
   const from = fields.availableFrom as Date | null | undefined;
   const to = fields.availableTo as Date | null | undefined;
   if (to && (!from || from > to)) throw new Error("FLEET_INVALID_ACTIVITY");
+  const inputHash = createHash("sha256").update(JSON.stringify({ fields, features })).digest("hex");
   try {
     return await db.$transaction(async (tx) => {
-      await authorizedCompany(tx, input);
+      const actor = await authorizedCompany(tx, input);
+      // The Organization lock above serialises two requests with one key.
+      const receipt = input.idempotencyKey === undefined ? null : { organizationId: input.organizationId, actorId: input.actorId,
+        area: actor.role === "SUPERADMIN_AUTERVA" ? "PLATFORM" : "COMPANY_ADMIN", operation: "CREATE_VEHICLE", idempotencyKey: input.idempotencyKey };
+      const earlier = receipt && await tx.operationReceipt.findFirst({ where: receipt });
+      if (earlier) {
+        const { vehicleId } = earlier.result as { vehicleId: string };
+        const existing = await tx.vehicle.findUniqueOrThrow({ where: { organizationId_id: { organizationId: input.organizationId, id: vehicleId } } });
+        if (earlier.inputHash !== inputHash || existing.version !== 0) throw new DraftExistsError(vehicleId);
+        return projection(existing);
+      }
       await validateCategory(tx, typeof fields.categoryId === "string" ? fields.categoryId : null);
       await releaseRedirectsOf(tx, input.organizationId, typeof fields.slug === "string" ? fields.slug : null);
       const vehicle = await tx.vehicle.create({ data: { ...fields as Prisma.VehicleUncheckedCreateInput,
@@ -164,6 +190,7 @@ export async function createVehicle(db: PrismaClient, input: Operation & { field
       await appendAudit(tx, { actorId: input.actorId, sessionId: input.sessionId,
         organizationId: input.organizationId, action: "VEHICLE_CREATED", entityId: vehicle.id,
         eventKey: randomUUID(), requestId: input.requestId });
+      if (receipt) await tx.operationReceipt.create({ data: { ...receipt, inputHash, result: { vehicleId: vehicle.id } } });
       return projection(vehicle);
     });
   } catch (error) { normalizeError(error); }
