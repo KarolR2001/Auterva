@@ -1,6 +1,7 @@
 .container { width: 100%; max-width: 1240px; margin: 0 auto; padding: 0 var(--space-5); box-sizing: border-box; }
 .main { display: block; }
-.main:focus-visible { outline: none; }
+/* Target of the skip link: inside, because outside the ring would leave the screen. */
+.main:focus-visible { outline-offset: calc(-1 * var(--border-width-active)); }
 
 /* Header */
 .header { background: var(--surface-canvas); }

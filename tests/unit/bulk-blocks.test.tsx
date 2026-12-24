@@ -429,7 +429,7 @@ describe("#378 ochrona niezapisanych zmian: blokada zbiorcza i kopia w powłoce 
       await user.type(screen.getByLabelText(/^Od/), "2027-03-15");
       await user.click(screen.getByRole("button", { name: "Zapisz blokadę" }));
       await screen.findByText(/Zapisano 1 z 1/);
-      expect(registry.state()).toBe("free");
+      await waitFor(() => expect(registry.state()).toBe("free"));
     }
   });
 
@@ -446,7 +446,7 @@ describe("#378 ochrona niezapisanych zmian: blokada zbiorcza i kopia w powłoce 
     await waitFor(() => expect(registry.state()).toBe("busy"));
     release(reply(409, { code: "BULK_CONFLICTS", saved: [], rejected: [{ vehicleId: A, code: "BLOCK_OUTSIDE_ACTIVITY" }] }));
     expect(await screen.findByText("Nic nie zapisano")).toBeInTheDocument();
-    expect(registry.state()).toBe("free");
+    await waitFor(() => expect(registry.state()).toBe("free"));
   });
 
   it("kopia z wybranym pojazdem jest „dirty”", async () => {

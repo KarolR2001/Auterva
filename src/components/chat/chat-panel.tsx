@@ -86,6 +86,10 @@ export function ChatPanel({ accountId, organizationId, conversationId: initialCo
   const list = useRef<HTMLDivElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
   const atBottom = useRef(true);
+  // For a reader of older messages: the first visible one, its distance from the top of the history and its height.
+  const reading = useRef<{ message: HTMLElement; top: number; height: number } | null>(null);
+  // Size of the history that `atBottom` and `reading` were measured in.
+  const listSize = useRef<{ width: number; height: number } | null>(null);
   const prependHeight = useRef<number | null>(null);
   const socket = useRef<WebSocket | null>(null);
   // Resume point: the list holds every message up to it, so a reconnect with `after` can never skip one.
@@ -344,6 +348,27 @@ export function ChatPanel({ accountId, organizationId, conversationId: initialCo
     } else if (atBottom.current) element.scrollTop = element.scrollHeight;
   }, [messages, pending, phase]);
 
+  // The history changes its size (#506): a turned phone, another window size, a growing field or the gap notice. The newest
+  // message stays in view, and a reader of older ones keeps the first visible message in place. Only the history scrolls.
+  useLayoutEffect(() => {
+    const element = list.current;
+    if (!element || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      listSize.current = { width: element.clientWidth, height: element.clientHeight };
+      const seen = reading.current;
+      if (atBottom.current) element.scrollTop = element.scrollHeight;
+      else if (seen?.message.isConnected) {
+        const box = seen.message.getBoundingClientRect();
+        // A message cut off at the top keeps the same share of itself visible, also when its text wraps differently now.
+        const top = seen.top < 0 ? (seen.top / seen.height) * box.height : seen.top;
+        // Rounded here: WebKit cuts off the fraction, which would add up with every turn.
+        element.scrollTop = Math.round(element.scrollTop + box.top - element.getBoundingClientRect().top - top);
+      }
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
   // The field grows with its text (also after a draft is read back or sent) and the list keeps its newest message in view.
   useLayoutEffect(() => {
     const field = composer.current;
@@ -357,8 +382,19 @@ export function ChatPanel({ accountId, organizationId, conversationId: initialCo
   function onScroll() {
     const element = list.current;
     if (!element) return;
+    // Already resized, but not yet put back in place by the observer above: this position says nothing about the reader.
+    const size = listSize.current;
+    if (size && (size.width !== element.clientWidth || size.height !== element.clientHeight)) return;
     atBottom.current = element.scrollHeight - element.scrollTop - element.clientHeight < 48;
-    if (atBottom.current) setNewBelow(0);
+    reading.current = null;
+    if (atBottom.current) { setNewBelow(0); return; }
+    const edge = element.getBoundingClientRect().top;
+    for (const message of element.querySelectorAll<HTMLElement>("[data-message-id]")) {
+      const box = message.getBoundingClientRect();
+      if (box.bottom <= edge) continue;
+      reading.current = { message, top: box.top - edge, height: box.height };
+      break;
+    }
   }
   function showNew() {
     const element = list.current;
