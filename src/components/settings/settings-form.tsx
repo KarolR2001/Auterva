@@ -340,7 +340,7 @@ export function SettingsForm({ snapshot, section }: { snapshot: SettingsSnapshot
         </p>
       </div>
       {notice && (
-        <div ref={noticeRef} tabIndex={-1} role={notice.tone === "error" ? "alert" : "status"}>
+        <div ref={noticeRef} tabIndex={errorEntries.length ? undefined : -1} role={notice.tone === "error" ? "alert" : "status"}>
           <Alert tone={notice.tone} title={notice.title}>{notice.text}</Alert>
         </div>
       )}
