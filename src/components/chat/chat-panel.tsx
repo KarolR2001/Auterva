@@ -440,6 +440,9 @@ export function ChatPanel({ accountId, organizationId, conversationId: initialCo
     };
   }, [lastPeerId, connection]);
 
+  // #515: a field partly under the edge of the screen or the bottom navigation comes into view whole as soon as it is entered.
+  function revealComposer() { composer.current?.scrollIntoView?.({ block: "nearest" }); }
+
   function onDraftChange(value: string) {
     setDraft(value);
     const now = Date.now();
@@ -452,6 +455,9 @@ export function ChatPanel({ accountId, organizationId, conversationId: initialCo
 
   const send = useCallback(async (text: string, clientMessageId: string) => {
     const keyAtSend = keyRef.current;
+    // Whoever sends goes to the newest message, also from older ones. Set before the request: the WebSocket frame may bring
+    // the message before the HTTP answer (#519).
+    atBottom.current = true;
     // Stored before the request: if the tab dies mid-flight the text and its key survive, as an uncertain result.
     savePending(accountId, keyAtSend, { clientMessageId, body: text, status: "uncertain", message: classifySend(null, null, null).message });
     setPending({ clientMessageId, body: text, status: "sending", failure: null });
@@ -476,7 +482,6 @@ export function ChatPanel({ accountId, organizationId, conversationId: initialCo
       }
       setPending(null);
       setAnnouncement("Wiadomość wysłana.");
-      atBottom.current = true;
       return;
     }
     const code = response ? ((await response.json().catch(() => null)) as { code?: string } | null)?.code ?? null : null;
@@ -619,6 +624,9 @@ export function ChatPanel({ accountId, organizationId, conversationId: initialCo
           id="chat-composer" ref={composer} className={styles.textarea} rows={1} value={draft}
           placeholder="Napisz wiadomość…" aria-invalid={overLimit || undefined} aria-describedby="chat-composer-hint"
           onChange={(event) => onDraftChange(event.target.value)}
+          // A press waits for its click, so the page does not move under the pointer.
+          onFocus={(event) => { if (!event.currentTarget.matches(":active")) revealComposer(); }}
+          onClick={revealComposer}
           onKeyDown={(event) => { if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) { event.preventDefault(); submit(); } }}
         />
         <p id="chat-composer-hint" className={styles.hint}>
