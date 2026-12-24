@@ -170,6 +170,27 @@ for (const area of ["admin", "platform"] as const) {
   });
 }
 
+test("vehicle photos on a phone: a failed save opens the collapsed section with its message", async ({ browser }) => {
+  const id = await addVehicle();
+  const image = await db.vehicleImage.create({ data: { organizationId: org, vehicleId: id, storageKey: `e2e/${id}`, mime: "image/avif", width: 1200, height: 800,
+    bytes: 10, status: "READY", position: 0, isCover: true, variants: { large: `e2e/${id}-l`, thumb: `e2e/${id}-t` } } });
+  const page = await open(browser, "admin", `/admin/pojazdy/${id}/`);
+  const url = page.url();
+  const toggle = page.locator("#section-photos-toggle");
+  await toggle.click();
+  const alt = page.getByLabel(/^Opis alternatywny/);
+  await alt.fill("Nowy opis");
+  await toggle.click();
+  await expect(alt).toBeHidden();
+  await page.route(`**/${image.id}/`, onWrite(failWith(500)));
+  await saveAndLeave(page, page.getByRole("link", { name: "Wróć do listy pojazdów" }));
+  const message = page.getByText(/^Wynik operacji jest nieznany/);
+  await expectStayed(page, url, message, page.locator("#section-photos [aria-live='polite']").filter({ has: message }), "photo description, error 500");
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(alt).toHaveValue("Nowy opis");
+  await page.context().close();
+});
+
 test("vehicle form: signing out follows a confirmed save only, also for a new vehicle", async ({ browser }) => {
   const id = await addVehicle();
   const page = await open(browser, "admin", `/admin/pojazdy/${id}/`);

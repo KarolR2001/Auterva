@@ -487,7 +487,8 @@ export function VehicleForm({ context = companyContext, vehicleId, title }: { co
                     {errors.images && <p className={styles.error} id="vf-images" tabIndex={-1}><CircleAlert aria-hidden="true" size={16} />{errors.images}</p>}
                     {vehicleId && vehicle
                       ? <VehiclePhotos context={context} vehicleId={vehicleId} published={status === "PUBLISHED"} readOnly={archived}
-                        images={vehicle.images} vehicleName={vehicle.name} onImages={onImages} />
+                        images={vehicle.images} vehicleName={vehicle.name} onImages={onImages}
+                        onReveal={() => setOpen((current) => new Set([...current, "photos"]))} />
                       : <p className={styles.hint} id="vf-images">Zdjęcia dodasz po zapisaniu szkicu. Do publikacji potrzebne jest co najmniej jedno gotowe zdjęcie oznaczone jako główne.</p>}
                   </>}
                   {section.id === "availability" && <>

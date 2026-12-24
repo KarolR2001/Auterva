@@ -48,6 +48,8 @@ type Props = {
   /** Saved vehicle name: with the ordinal it is the default alt shown as the placeholder. */
   vehicleName?: string | null;
   onImages: (images: VehicleImage[]) => void;
+  /** Opens the section of the form with these photos: on a phone it may be collapsed over the message (#529). */
+  onReveal?: () => void;
 };
 
 /**
@@ -55,7 +57,7 @@ type Props = {
  * buttons (no drag-only), alt text and confirmed deletion. Every shown state comes from the server; the same component
  * serves the company admin and the superadmin through `context`.
  */
-export function VehiclePhotos({ context, vehicleId, published, readOnly, images, vehicleName, onImages }: Props) {
+export function VehiclePhotos({ context, vehicleId, published, readOnly, images, vehicleName, onImages, onReveal }: Props) {
   const ready = useMemo(() => images.filter((image) => image.status === "READY"), [images]);
   const [queue, setQueueState] = useState<QueueItem[]>([]);
   const queueRef = useRef<QueueItem[]>([]);
@@ -257,17 +259,18 @@ export function VehiclePhotos({ context, vehicleId, published, readOnly, images,
     setDialogError(imageErrorMessage(result.code));
   }
 
+  const showMessage = () => { onReveal?.(); focusAfterRender(() => document.getElementById(statusId)); };
   // The shell guard asks for a save before leaving; active uploads cannot be saved, so they stop the leaving instead.
   const saveAll = async () => {
     if (queueRef.current.some((item) => item.state !== "failed")) {
       setNotice({ tone: "warning", title: "Wysyłanie zdjęć trwa", text: "Poczekaj na koniec wysyłania albo usuń pliki z kolejki, zanim opuścisz formularz." });
-      focusAfterRender(() => document.getElementById(statusId));
+      showMessage();
       throw new Error("PHOTO_UPLOAD_ACTIVE");
     }
     for (const id of dirtyIds) {
       const image = imagesRef.current.find((entry) => entry.id === id);
       if (image && !(await saveAlt(image))) {
-        focusAfterRender(() => document.getElementById(statusId));
+        showMessage();
         throw new Error("PHOTO_SAVE_FAILED");
       }
     }
