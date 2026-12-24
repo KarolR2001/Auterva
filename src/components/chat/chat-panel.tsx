@@ -455,16 +455,16 @@ export function ChatPanel({ accountId, organizationId, conversationId: initialCo
   // #515: a field partly under the edge of the screen or the bottom navigation comes into view whole as soon as it is entered.
   function revealComposer() { composer.current?.scrollIntoView?.({ block: "nearest" }); }
   // A press ends with a click, except when it is released outside the field, drags the selected text (no mouseup then,
-  // only dragend) or opens the context menu (#526).
+  // only dragend) or opens the context menu (#526). A disabled button swallows mouseup but not pointerup; after a touch
+  // pointerup comes before this press, so mouseup has to end it.
   function onFieldPress() {
     const press = new AbortController();
     const onRelease = (event: Event) => {
       press.abort();
-      const clicked = event.type === "mouseup" && event.target === composer.current;
+      const clicked = event.type !== "dragend" && event.target === composer.current;
       if (!clicked && document.activeElement === composer.current) revealComposer();
     };
-    window.addEventListener("mouseup", onRelease, { signal: press.signal });
-    window.addEventListener("dragend", onRelease, { signal: press.signal });
+    for (const type of ["pointerup", "mouseup", "dragend"]) window.addEventListener(type, onRelease, { signal: press.signal });
   }
   function onFieldClick(event: MouseEvent<HTMLTextAreaElement>) {
     const top = event.currentTarget.getBoundingClientRect().top;

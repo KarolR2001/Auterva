@@ -277,6 +277,36 @@ for (const superadmin of [false, true]) {
     });
   });
 
+  test(`${who}: puszczenie na nieaktywnym „Wyślij” odsłania całe pole`, async ({ page, context, baseURL }) => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await withChat({ page, context, baseURL }, superadmin, LONG_NAME, async ({ composer, send }) => {
+      const releaseOnSend = async (what: string) => {
+        await expect(send).toBeDisabled();
+        const press = await uncover(page, composer, 35);
+        const { page: before } = await room(page, composer);
+        const button = await send.boundingBox();
+        if (!button) throw new Error("Missing button");
+        const y = press.y + 27;
+        await page.mouse.move(press.x + press.width - 6, y);
+        await page.mouse.down();
+        await page.mouse.move(button.x + button.width / 2, y, { steps: 3 });
+        expect.soft((await room(page, composer)).page, `${what}: strona stoi do puszczenia przycisku`).toBe(before);
+        expect(await send.evaluate((element, point) => element.contains(document.elementFromPoint(point.x, point.y)), { x: button.x + button.width / 2, y }), `${what}: mysz nad „Wyślij”`).toBe(true);
+        await page.mouse.up();
+        await frames(page);
+        await whole(page, composer, what);
+      };
+      await releaseOnSend("puste pole");
+
+      await page.route(/\/messages\/$/, (route) => route.abort());
+      await composer.fill("bez odpowiedzi");
+      await send.click();
+      await expect(page.getByText("Niepewny wynik wysyłki")).toHaveCount(1);
+      await composer.fill("następny szkic");
+      await releaseOnSend("szkic przy niepewnej wiadomości");
+    });
+  });
+
   for (const { width, height } of [{ width: 844, height: 390 }, { width: 320, height: 568 }, { width: 720, height: 450 }]) {
     test(`${who} ${width}x${height}: rosnące pole zostaje w całości na ekranie, a strona nie skacze przy każdym znaku`, async ({ page, context, baseURL }) => {
       await page.setViewportSize({ width, height });
