@@ -287,7 +287,7 @@ export function FleetCalendar({ context = companyContext, today: initialToday, t
               );
             })}
           </ul>
-          <p className={styles.hint}>Wybierz blokadę, aby zobaczyć szczegóły. <span className={styles.wideHint}>Szare dni to okres poza aktywnością pojazdu. </span>Dziś: {longDate(today)}.</p>
+          <p className={styles.hint}>Wybierz blokadę, aby zobaczyć szczegóły. <span className={styles.wideHint}>Szare dni z kropkowaną linią to okres poza aktywnością pojazdu. </span>Dziś: {longDate(today)}.</p>
           {pages > 1 && (
             <nav className={styles.pager} aria-label="Strony floty">
               <Button variant="secondary" disabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))}>Poprzednia strona</Button>
