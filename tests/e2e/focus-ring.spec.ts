@@ -372,9 +372,13 @@ test("period of a new company: one ring on the card, and a date field in the pan
     await expect(field).toBeFocused();
     await expectVisibleRing(field);
     if (test.info().project.use.browserName === "webkit" || process.env.E2E_BROWSER === "webkit") { await page.context().close(); continue; }
-    for (let part = 0; part < 3; part += 1) await page.keyboard.press("Tab");
-    await expect(field).toBeFocused();
-    const { data } = await sharp(await field.screenshot()).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    // While the icon has the focus, the field is the active element but does not match :focus.
+    const onIcon = () => field.evaluate((element) => document.activeElement === element && !element.matches(":focus"));
+    for (let part = 0; part < 4 && !(await onIcon()); part += 1) await page.keyboard.press("Tab");
+    expect(await onIcon(), "the calendar icon has the focus").toBe(true);
+    // Only the end of the field with the icon: the text may have coloured edges (subpixel smoothing on Linux).
+    const { x, y, width: wide, height } = (await field.boundingBox())!;
+    const { data } = await sharp(await page.screenshot({ clip: { x: x + wide - 48, y, width: 48, height } })).removeAlpha().raw().toBuffer({ resolveWithObject: true });
     let coloured = 0;
     for (let at = 0; at < data.length; at += 3) if (Math.max(data[at], data[at + 1], data[at + 2]) - Math.min(data[at], data[at + 1], data[at + 2]) > 24) coloured += 1;
     expect(coloured, "pixels outside the grey palette").toBe(0);
