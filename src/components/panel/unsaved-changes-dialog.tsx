@@ -12,6 +12,7 @@ import {
 } from "react";
 
 import { Button } from "../ui/button";
+import { currentOpener } from "../ui/dialog";
 import styles from "./panel.module.css";
 
 type UnsavedChangesDialogProps = {
@@ -87,11 +88,8 @@ export function UnsavedChangesDialog({
             event.preventDefault();
             setError(null);
             // <body> is not an opener: it means the opener (a closed menu) is already gone.
-            const active = document.activeElement;
-            previousFocus.current =
-              active instanceof HTMLElement && active !== document.body
-                ? active
-                : null;
+            const opener = currentOpener();
+            previousFocus.current = opener === document.body ? null : opener;
             actions.current?.querySelector("button")?.focus();
           }}
           onCloseAutoFocus={(event) => {

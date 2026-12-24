@@ -629,6 +629,20 @@
       "testPaths": ["tests/e2e/dialog-focus-return.spec.ts", "tests/unit/ui-foundations.test.tsx"]
     },
     {
+      "issue": 510,
+      "scope": "Okno „Niezapisane zmiany” obu paneli, bez zmiany wyglądu: w Safari po kliknięciu linku w treści strony i pozostaniu na niej (Escape, „Zostań”) fokus wraca na ten link. Naciśnięty link pamięta mechanizm wspólnego komponentu Dialog z #497.",
+      "referenceScreenIds": ["OVR-13", "ADM-07"],
+      "codePaths": ["src/components/panel/unsaved-changes-dialog.tsx", "src/components/ui/dialog.tsx"],
+      "testPaths": ["tests/e2e/dialog-focus-return.spec.ts", "tests/unit/unsaved-changes-dialog.test.tsx"]
+    },
+    {
+      "issue": 516,
+      "scope": "Formularz pojazdu w obu panelach, bez zmiany wyglądu: po potwierdzeniu „Ukryj”, „Archiwizuj”, „Opublikuj” / „Opublikuj ponownie” i „Zmień adres i zapisz” fokus trafia na nagłówek z nazwą pojazdu, pod którym jest komunikat o wyniku. Przycisk otwierający okno wtedy znika albo jest wyłączony.",
+      "referenceScreenIds": ["ADM-07"],
+      "codePaths": ["src/components/admin/vehicle-form.tsx"],
+      "testPaths": ["tests/e2e/dialog-focus-return.spec.ts"]
+    },
+    {
       "issue": 503,
       "scope": "Fokus klawiatury widoczny w całości i o kontraście co najmniej 3:1 tam, gdzie był przycięty, wyłączony albo zlewał się z tłem: aktywna zakładka ustawień poniżej 1024 px, link „Przejdź do treści” na ciemnym pasku panelu od 768 px, lista rozmów i tytuł rozmowy w skrzynce, zmiana miesiąca na stronie pojazdu na telefonie, dolne menu telefonu, tytuły kalendarzy i blokady zbiorczej, komunikaty karty i formularza firmy, sesji, ustawień i kalendarza zewnętrznego, treść strony Autervy. Wybór okresu przy dodawaniu firmy ma jeden obrys. Natywne pole daty ma obrys także w WebKicie, a ikona kalendarza w Chromium nie ma niebieskiego obrysu. Po użyciu myszy bez zmian.",
       "referenceScreenIds": ["ADM-04", "ADM-09", "ADM-10", "ADM-11", "ADM-16", "PLT-03", "PLT-04", "PLT-09", "PUB-03", "MKT-01"],

@@ -60,6 +60,16 @@ test.afterAll(async () => {
   await new Promise((resolve) => proxy.close(resolve));
 });
 
+/** A published vehicle of its own, for the tests that change its status. */
+async function addVehicle(): Promise<string> {
+  const id = randomUUID();
+  await db.vehicle.create({ data: { id, organizationId: org, categoryId: cat, slug: `gama-${id}`, name: "Gama Gala", status: "PUBLISHED",
+    availableFrom: day(0), shortDescription: "Krótki opis.", description: "Opis pojazdu.", seats: 5 } });
+  await db.vehicleImage.create({ data: { organizationId: org, vehicleId: id, storageKey: `e2e/${id}`, mime: "image/avif",
+    width: 1200, height: 800, bytes: 10, status: "READY", position: 0, isCover: true, variants: { large: `e2e/${id}-l`, thumb: `e2e/${id}-t` } } });
+  return id;
+}
+
 async function open(browser: Browser, width: number, area: "admin" | "platform", path: string, safari: boolean): Promise<Page> {
   const { port: proxyPort } = proxy.address() as { port: number };
   const context = await browser.newContext({ viewport: { width, height: width < 768 ? 844 : 1024 }, hasTouch: width < 768, reducedMotion: "reduce", proxy: { server: `http://127.0.0.1:${proxyPort}` } });
@@ -190,4 +200,61 @@ for (const [width, safari] of (webkit ? [false] : [false, true]).flatMap((mode) 
     await expect(heading).toBeFocused();
     await page.context().close();
   });
+
+  // #510: this window does not use the shared Dialog, but remembers its opener in the same way.
+  test(`unsaved changes at ${size}: staying on the page returns the focus to the opener`, async ({ browser }) => {
+    const page = await open(browser, width, "admin", vehicle, safari);
+    await page.getByLabel("Nazwa w adresie").fill(`inny-${tag}`);
+    const dialog = page.getByRole("alertdialog", { name: "Niezapisane zmiany" });
+    const link = (name: string) => page.getByRole("link", { name, exact: true }).filter({ visible: true }).first();
+    const menu = button("Menu użytkownika")(page);
+    // The last one is opened from a menu that closes, so the button of the menu gets the focus.
+    for (const [name, opener, item] of [
+      ["content link", link("Wróć do listy pojazdów")], ["navigation", link("Pojazdy")], ["sign-out", menu, button("Wyloguj")(page)],
+    ] as [string, Locator, Locator?][]) {
+      for (const how of ["Escape", "button", "keyboard only"]) {
+        const label = `${name}, ${how}`;
+        for (const step of item ? [opener, item] : [opener]) {
+          if (how === "keyboard only") await step.press("Enter");
+          else await press(step);
+        }
+        await expect(dialog.getByRole("button", { name: "Zostań" }), label).toBeFocused();
+        if (how === "button") await press(dialog.getByRole("button", { name: "Zostań" }));
+        else await page.keyboard.press("Escape");
+        await expect(dialog, label).toHaveCount(0);
+        await expect.soft(opener, label).toBeFocused();
+      }
+    }
+    await page.context().close();
+  });
+
+  // #516: a confirmed operation removes or disables its opener.
+  for (const how of ["press", "keyboard only"]) {
+    test(`vehicle form at ${size}, ${how}: a confirmed operation moves the focus to the name of the vehicle`, async ({ browser }) => {
+      const id = await addVehicle();
+      const page = await open(browser, width, "admin", `/admin/pojazdy/${id}/`, safari);
+      const heading = page.getByRole("heading", { name: "Gama Gala", exact: true });
+      const activate = (target: Locator) => (how === "press" ? press(target) : target.press("Enter"));
+      await page.getByLabel("Nazwa w adresie").fill(`gala-${id}`);
+      for (const [opener, confirm, result] of [
+        ["Zapisz zmiany", "Zmień adres i zapisz", "Zapisano zmiany."],
+        ["Ukryj", "Ukryj", "Pojazd został ukryty."],
+        ["Opublikuj ponownie", "Opublikuj", "Pojazd został opublikowany."],
+        ["Archiwizuj", "Archiwizuj", "Pojazd został zarchiwizowany."],
+      ]) {
+        await activate(button(opener)(page));
+        await activate(page.getByRole("dialog").getByRole("button", { name: confirm, exact: true }));
+        await expect(page.getByText(result, { exact: true }), confirm).toBeVisible();
+        await expect(page.getByRole("dialog"), confirm).toHaveCount(0);
+        await expect.soft(heading, confirm).toBeFocused();
+        await expect.soft(heading, confirm).toBeInViewport({ ratio: 1 });
+        // Nothing fixed or sticky lies over the heading.
+        expect.soft(await heading.evaluate((element) => {
+          const { left, top, height } = element.getBoundingClientRect();
+          return element.contains(document.elementFromPoint(left + 4, top + height / 2));
+        }), confirm).toBe(true);
+      }
+      await page.context().close();
+    });
+  }
 }
