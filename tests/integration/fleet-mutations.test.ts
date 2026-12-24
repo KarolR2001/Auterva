@@ -6,7 +6,7 @@ import { ensureControlledSuperadminMfa, verifiedFixtureSession } from "../fixtur
 import { createVehicle, editVehicle, setVehicleStatus, reorderVehicles } from "../../src/modules/fleet/mutations";
 import { GET as adminList, POST as adminCreate } from "../../src/app/api/admin/vehicles/route";
 import { GET as adminDetail, PATCH as adminEdit } from "../../src/app/api/admin/vehicles/[id]/route";
-import { GET as platformList } from "../../src/app/api/platform/companies/[organizationId]/vehicles/route";
+import { GET as platformList, POST as platformCreate } from "../../src/app/api/platform/companies/[organizationId]/vehicles/route";
 import { PATCH as platformEdit } from "../../src/app/api/platform/companies/[organizationId]/vehicles/[id]/route";
 import { POST as adminStatus } from "../../src/app/api/admin/vehicles/[id]/[action]/route";
 import { getPublicAvailability } from "../../src/modules/availability/read";
@@ -63,6 +63,7 @@ afterAll(async () => {
   await db.vehicleFeature.deleteMany({ where: { organizationId: { in: organizations } } });
   await db.slugRedirect.deleteMany({ where: { organizationId: { in: organizations } } });
   await db.auditLog.deleteMany({ where: { organizationId: { in: organizations } } });
+  await db.operationReceipt.deleteMany({ where: { organizationId: { in: organizations } } });
   await db.vehicle.deleteMany({ where: { organizationId: { in: organizations } } });
   await db.serviceAccess.deleteMany({ where: { organizationId: { in: organizations } } });
   await db.hostMapping.deleteMany({ where: { hostname: { in: [...adminHosts, publicHost, platformHost] } } });
@@ -77,6 +78,55 @@ const actor = (company = 0) => ({ actorId: users[company], sessionId: sessionIds
   organizationId: organizations[company], requestId: randomUUID() });
 const platformActor = (company = 0) => ({ actorId: platformId, sessionId: platformSessionId,
   organizationId: organizations[company], requestId: randomUUID() });
+
+test("one creation key gives one draft without a name, also in parallel; new keys give new drafts (#537)", async () => {
+  const marker = randomUUID();
+  const fields = { brand: marker };
+  const count = (organizationId = organizations[0]) => db.vehicle.count({ where: { organizationId, brand: marker } });
+  const idempotencyKey = randomUUID();
+  const second = createPrismaClient(process.env.DATABASE_URL ?? "");
+  try {
+    const both = await Promise.all([db, second].map((client) => createVehicle(client, { ...actor(), fields, idempotencyKey })));
+    expect(both[0].id).toBe(both[1].id);
+    expect(await count()).toBe(1);
+    expect(await db.auditLog.count({ where: { entityId: both[0].id, action: "VEHICLE_CREATED" } })).toBe(1);
+
+    // Other entries under this key write nothing and point at the draft; so does the same request after an edit of the draft.
+    await expect(createVehicle(db, { ...actor(), fields: { brand: "Inna" }, idempotencyKey }))
+      .rejects.toMatchObject({ message: "FLEET_DRAFT_EXISTS", vehicleId: both[0].id });
+    await editVehicle(db, { ...actor(), vehicleId: both[0].id, expectedVersion: 0, fields: { color: "czarny" } });
+    await expect(createVehicle(db, { ...actor(), fields, idempotencyKey })).rejects.toThrow("FLEET_DRAFT_EXISTS");
+    expect(await db.vehicle.findUniqueOrThrow({ where: { id: both[0].id } })).toMatchObject({ brand: marker, color: "czarny", version: 1 });
+
+    // The key belongs to the actor and the company. Without a key, or with a new one, a second draft is deliberate.
+    await createVehicle(db, { ...actor(1), fields, idempotencyKey });
+    expect(await count(organizations[1])).toBe(1);
+    await createVehicle(db, { ...platformActor(), fields, idempotencyKey });
+    await createVehicle(db, { ...actor(), fields, idempotencyKey: randomUUID() });
+    await createVehicle(db, { ...actor(), fields });
+    expect(await count()).toBe(4);
+    await expect(createVehicle(db, { ...actor(), fields, idempotencyKey: "nie-uuid" })).rejects.toThrow("FLEET_INVALID_INPUT");
+  } finally { await second.$disconnect(); }
+});
+
+test("HTTP creation with a key, both panels: the repeated request returns the same draft, other fields give 409 (#537)", async () => {
+  for (const [host, cookie, send] of [
+    [adminHosts[0], sessions[0].cookie, (request: Request) => adminCreate(request)],
+    [platformHost, sessions[2].cookie, (request: Request) => platformCreate(request, { params: Promise.resolve({ organizationId: organizations[0] }) })],
+  ] as const) {
+    const idempotencyKey = randomUUID();
+    const post = (body: object) => send(new Request(`http://${host}/api/vehicles`, { method: "POST",
+      headers: { host, cookie, origin: `http://${host}`, "content-type": "application/json" }, body: JSON.stringify(body) }));
+    const first = await post({ fields: { color: "biały" }, idempotencyKey });
+    expect(first.status).toBe(201);
+    const { id } = await first.json();
+    const again = await post({ fields: { color: "biały" }, idempotencyKey });
+    expect([again.status, (await again.json()).id]).toEqual([201, id]);
+    const other = await post({ fields: { color: "czarny" }, idempotencyKey });
+    expect([other.status, await other.json()]).toEqual([409, { code: "FLEET_DRAFT_EXISTS", vehicleId: id }]);
+    expect((await post({ fields: {}, idempotencyKey: 7 })).status).toBe(400);
+  }
+});
 
 test("incomplete draft saves; publication requires full D-02 and READY cover", async () => {
   await expect(createVehicle(db, { ...actor(), fields: { name: "Błędne daty",

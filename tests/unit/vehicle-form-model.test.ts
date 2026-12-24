@@ -110,8 +110,9 @@ describe("#35 vehicle form model", () => {
       item("new", "DRAFT", "2026-11-09T10:00:05.000Z"),
     ];
     expect(createCandidates(items, sent).map((row) => row.id)).toEqual(["new"]);
-    // An empty name and no slug match nothing at all.
-    expect(createCandidates(items, { ...sent, name: "  " })).toEqual([]);
+    // Without a name and a slug: the recent drafts without a name (#537).
+    const unnamed = [...items, { ...item("blank", "DRAFT", "2026-11-09T10:00:05.000Z"), name: null, slug: null }, { ...item("blank-old", "DRAFT", "2026-11-01T10:00:00.000Z"), name: null, slug: null }];
+    expect(createCandidates(unnamed, { ...sent, name: "  " }).map((row) => row.id)).toEqual(["blank"]);
     // A slug typed by the user identifies the vehicle, whatever its name is.
     expect(createCandidates(items, { name: "", slug: "BUS-9-new", at: sent.at }).map((row) => row.id)).toEqual(["new"]);
   });

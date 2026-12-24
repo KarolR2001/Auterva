@@ -684,6 +684,24 @@
       "testPaths": ["tests/e2e/dialog-focus-return.spec.ts"]
     },
     {
+      "issue": 537,
+      "scope": "Nowy pojazd w obu panelach, bez zmiany wyglądu: ponowny zapis po utraconej odpowiedzi nie tworzy drugiego szkicu, także bez nazwy, po „Zapisz szkic” i „Zapisz i wyjdź”. Wpisy zmienione przed ponowieniem trafiają do tego samego szkicu. „Sprawdź listę pojazdów” pokazuje też niedawne szkice bez nazwy. Szkicu zmienionego przez kogoś innego formularz nie nadpisuje, tylko pokazuje link. Nowo otwarty formularz to nowy szkic.",
+      "referenceScreenIds": ["ADM-07"],
+      "codePaths": [
+        "src/components/admin/fleet-api.ts",
+        "src/components/admin/vehicle-form-model.ts",
+        "src/components/admin/vehicle-form.tsx",
+        "src/modules/fleet/http.ts",
+        "src/modules/fleet/mutations.ts"
+      ],
+      "testPaths": [
+        "tests/e2e/save-and-leave.spec.ts",
+        "tests/integration/fleet-mutations.test.ts",
+        "tests/unit/vehicle-form-model.test.ts",
+        "tests/unit/vehicle-form-status.test.tsx"
+      ]
+    },
+    {
       "issue": 529,
       "scope": "„Zapisz i wyjdź” w obu panelach, bez zmiany wyglądu: wyjście i wylogowanie następują tylko po potwierdzonym zapisie. Po nieudanym, niepotwierdzonym lub zablokowanym zapisie okno się zamyka, wpisy zostają, a komunikat albo błędne pole dostaje fokus. Dotyczy formularza i zdjęć pojazdu, blokady w kalendarzu pojazdu, ustawień i materiałów firmy oraz nowej firmy. Trwające wysyłanie zdjęć zatrzymuje wyjście. Nowy pojazd po „Zapisz i wyjdź” prowadzi do wybranego miejsca.",
       "referenceScreenIds": ["OVR-13", "OVR-07", "ADM-07", "ADM-09", "ADM-12", "PLT-04"],

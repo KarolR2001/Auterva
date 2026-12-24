@@ -182,14 +182,14 @@ export type VehicleCategory = { id: string; name: string; requiresSeats: boolean
 /** Error result with the field errors the server returned (400 INVALID_INPUT, 409 PUBLISHING_REQUIREMENTS_NOT_MET). */
 export type FieldErrorMap = Record<string, string>;
 
-async function callWithFields<T>(url: string, init: RequestInit): Promise<ApiResult<T> & { fieldErrors?: FieldErrorMap }> {
+async function callWithFields<T>(url: string, init: RequestInit): Promise<ApiResult<T> & { fieldErrors?: FieldErrorMap; vehicleId?: string }> {
   try {
     const response = await fetch(url, { ...init, cache: "no-store", credentials: "same-origin" });
     const body = await response.json().catch(() => ({})) as Record<string, unknown>;
     if (response.ok) return { ok: true, data: body as T };
     const fieldErrors = body.fieldErrors && typeof body.fieldErrors === "object" ? body.fieldErrors as FieldErrorMap : undefined;
     return { ok: false, status: response.status, code: typeof body.code === "string" ? body.code : "UNKNOWN",
-      ...(fieldErrors ? { fieldErrors } : {}) };
+      ...(fieldErrors ? { fieldErrors } : {}), ...(typeof body.vehicleId === "string" ? { vehicleId: body.vehicleId } : {}) };
   } catch { return { ok: false, status: 0, code: "NETWORK" }; }
 }
 
@@ -200,8 +200,9 @@ export function listCategories(context: PanelContext, signal?: AbortSignal) {
   return call<{ items: VehicleCategory[] }>(`${context.apiBase}/vehicle-categories/`, { signal });
 }
 const json = { "Content-Type": "application/json" };
-export function createDraft(context: PanelContext, fields: VehicleFieldsPayload) {
-  return callWithFields<VehicleMutation>(`${context.apiBase}/vehicles/`, { method: "POST", headers: json, body: JSON.stringify({ fields }) });
+/** One key, one draft (#537): 409 `FLEET_DRAFT_EXISTS` with `vehicleId` says that this key already created another content. */
+export function createDraft(context: PanelContext, fields: VehicleFieldsPayload, idempotencyKey: string) {
+  return callWithFields<VehicleMutation>(`${context.apiBase}/vehicles/`, { method: "POST", headers: json, body: JSON.stringify({ fields, idempotencyKey }) });
 }
 export function updateVehicle(context: PanelContext, id: string, expectedVersion: number, fields: VehicleFieldsPayload, confirmSlugChange?: boolean) {
   return callWithFields<VehicleMutation>(`${context.apiBase}/vehicles/${id}/`, { method: "PATCH", headers: json,

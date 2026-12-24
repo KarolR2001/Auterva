@@ -165,6 +165,7 @@ test("vehicle form: draft without data, publication gaps, publish, slug change, 
     await session?.dispose();
     await db.vehicleImage.deleteMany({ where: { organizationId: org } });
     await db.auditLog.deleteMany({ where: { organizationId: org } });
+    await db.operationReceipt.deleteMany({ where: { organizationId: org } });
     await db.slugRedirect.deleteMany({ where: { organizationId: org } });
     await db.vehicleFeature.deleteMany({ where: { organizationId: org } });
     await db.vehicle.deleteMany({ where: { organizationId: org } });
