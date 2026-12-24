@@ -46,6 +46,23 @@ describe("formularz pojazdu: status, podpowiedź adresu i stan zmian", () => {
     expect(screen.getByText("Niezapisane zmiany")).toHaveAttribute("data-pending", "true");
   });
 
+  it("szkic z utraconej odpowiedzi zmieniony przez kogoś innego nie jest nadpisywany, użytkownik dostaje link (#537)", async () => {
+    await mount("DRAFT"); cleanup();
+    const read = vi.mocked(fetch);
+    const writes: string[] = [];
+    vi.stubGlobal("fetch", vi.fn((url: string, init?: RequestInit) => {
+      if (!init?.method) return read(url);
+      writes.push(init.method);
+      return Promise.resolve(new Response(JSON.stringify({ code: "FLEET_DRAFT_EXISTS", vehicleId: "v1" }), { status: 409 }));
+    }));
+    render(<UnsavedChangesGuardContext.Provider value={createGuardRegistry()}><VehicleForm title="Nowy pojazd" /></UnsavedChangesGuardContext.Provider>);
+    await userEvent.type(await screen.findByRole("textbox", { name: /Marka/ }), "Moja marka");
+    await userEvent.click(screen.getByRole("button", { name: "Zapisz szkic" }));
+    expect(await screen.findByRole("link", { name: "Bus Alfa" })).toHaveAttribute("href", "/admin/pojazdy/v1/");
+    expect(screen.getByRole("textbox", { name: /Marka/ })).toHaveValue("Moja marka");
+    expect(writes).toEqual(["POST"]);
+  });
+
   it("zapis w toku i potrzebne potwierdzenie adresu nie są dla powłoki udanym zapisem (#529)", async () => {
     const registry = createGuardRegistry();
     const user = userEvent.setup();
