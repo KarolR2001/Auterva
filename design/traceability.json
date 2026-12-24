@@ -622,6 +622,13 @@
       "testPaths": ["tests/e2e/focus-ring.spec.ts"]
     },
     {
+      "issue": 497,
+      "scope": "Okna obu paneli oparte na wspólnym komponencie Dialog, bez zmiany wyglądu: w Safari po otwarciu myszą lub dotykiem i zamknięciu klawiszem Escape, przyciskiem albo tłem fokus wraca na przycisk, który otworzył okno. Gdy ten przycisk jest wyłączony lub zniknął, karta firmy nadal ustawia fokus na nagłówku sekcji.",
+      "referenceScreenIds": ["ADM-05", "ADM-07", "ADM-09", "ADM-10", "ADM-22", "PLT-03", "OVR-06", "OVR-07", "OVR-09", "OVR-10", "OVR-11", "OVR-12"],
+      "codePaths": ["src/components/ui/dialog.tsx"],
+      "testPaths": ["tests/e2e/dialog-focus-return.spec.ts", "tests/unit/ui-foundations.test.tsx"]
+    },
+    {
       "issue": 503,
       "scope": "Fokus klawiatury widoczny w całości i o kontraście co najmniej 3:1 tam, gdzie był przycięty, wyłączony albo zlewał się z tłem: aktywna zakładka ustawień poniżej 1024 px, link „Przejdź do treści” na ciemnym pasku panelu od 768 px, lista rozmów i tytuł rozmowy w skrzynce, zmiana miesiąca na stronie pojazdu na telefonie, dolne menu telefonu, tytuły kalendarzy i blokady zbiorczej, komunikaty karty i formularza firmy, sesji, ustawień i kalendarza zewnętrznego, treść strony Autervy. Wybór okresu przy dodawaniu firmy ma jeden obrys. Natywne pole daty ma obrys także w WebKicie, a ikona kalendarza w Chromium nie ma niebieskiego obrysu. Po użyciu myszy bez zmian.",
       "referenceScreenIds": ["ADM-04", "ADM-09", "ADM-10", "ADM-11", "ADM-16", "PLT-03", "PLT-04", "PLT-09", "PUB-03", "MKT-01"],
@@ -9046,7 +9053,7 @@
           "1e066793-8858-8051-8008-cf334fe56bf2",
           "1e066793-8858-8051-8008-cf334fe56bf3"
         ],
-        "componentId": "92bfc32e-2dd6-801a-8008-bed26ae93547"
+        "componentId": "6bb2acb0-1993-8024-8009-2445e8203f92"
       },
       "assetIds": [
         "demo-v02-front-3q"
@@ -9124,7 +9131,7 @@
           "1e066793-8858-8051-8008-cf339c934f79",
           "1e066793-8858-8051-8008-cf339c934f7b"
         ],
-        "componentId": "92bfc32e-2dd6-801a-8008-bed26ae93547"
+        "componentId": "6bb2acb0-1993-8024-8009-2445e8203f92"
       },
       "assetIds": [
         "demo-v02-front-3q"

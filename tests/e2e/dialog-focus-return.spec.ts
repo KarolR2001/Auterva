@@ -1,0 +1,193 @@
+import { randomBytes, randomUUID } from "node:crypto";
+import { createServer, request as httpRequest, type Server } from "node:http";
+import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
+import { createPrismaClient } from "../../src/lib/prisma";
+import { availabilityToday, sqlDate } from "../../src/modules/availability/dates";
+import { FIXTURE } from "../../scripts/fixture-ids";
+import { ensureControlledSuperadminMfa, resetPlatformApiBudget, verifiedFixtureSession } from "../fixtures/verified-session";
+
+// #497: every window built on the shared Dialog gives the focus back to the control that opened it. Safari does not focus
+// a pressed button: the focus goes to the nearest focusable ancestor. CI runs Chromium, so there every test runs twice, as
+// it is and with presses that move the focus like in Safari. In WebKit nothing is simulated:
+//   E2E_BROWSER=webkit pnpm test:e2e dialog-focus-return --project=trusted-ingress
+const webkit = process.env.E2E_BROWSER === "webkit";
+test.use({ browserName: webkit ? "webkit" : "chromium", actionTimeout: 15_000 });
+
+const db = createPrismaClient(process.env.DATABASE_URL ?? "");
+const [org, car, hidden, cat, admin, ...images] = Array.from({ length: 7 }, () => randomUUID());
+const tag = org.slice(0, 8);
+const host = (area: string) => `dialog-${area}-${tag}.example.test`;
+const day = (offset: number) => sqlDate(new Date(sqlDate(availabilityToday()).getTime() + offset * 86_400_000).toISOString().slice(0, 10));
+const sessions: Awaited<ReturnType<typeof verifiedFixtureSession>>[] = [];
+let proxy: Server;
+let port = 0;
+
+// WebKit has no host-resolver option, so both engines reach the test hosts through a small forward proxy to the ingress.
+test.beforeAll(async ({}, info) => {
+  port = Number(new URL(info.project.use.baseURL ?? "").port);
+  proxy = createServer((incoming, outgoing) => {
+    const url = new URL(incoming.url ?? "/", "http://invalid.example.test");
+    if (!url.host.endsWith(`-${tag}.example.test:${port}`)) { outgoing.writeHead(502).end(); return; }
+    incoming.pipe(httpRequest({ hostname: "127.0.0.1", port, method: incoming.method, path: url.pathname + url.search, headers: { ...incoming.headers, host: url.host } },
+      (reply) => { outgoing.writeHead(reply.statusCode ?? 502, reply.headers); reply.pipe(outgoing); })
+      .on("error", () => outgoing.destroy()));
+  });
+  await new Promise<void>((resolve) => proxy.listen(0, "127.0.0.1", resolve));
+  await db.organization.create({ data: { id: org, slug: `dialog-${org}`, name: `Firma Okien ${tag}`, firstAdminRegisteredAt: new Date() } });
+  await db.serviceAccess.create({ data: { organizationId: org, paidThrough: day(30) } });
+  await db.hostMapping.createMany({ data: [
+    { hostname: host("admin"), organizationId: org, area: "COMPANY_ADMIN", status: "ACTIVE" },
+    { hostname: host("platform"), area: "PLATFORM", status: "ACTIVE" },
+  ] });
+  await db.vehicleCategory.create({ data: { id: cat, code: `dlg-${tag}`, name: "Sedan" } });
+  const vehicle = { organizationId: org, categoryId: cat, availableFrom: day(0), shortDescription: "Krótki opis.", description: "Opis pojazdu.", seats: 5 };
+  await db.vehicle.createMany({ data: [
+    { ...vehicle, id: car, slug: `atlas-${car}`, name: "Alfa Atlas", status: "PUBLISHED" },
+    { ...vehicle, id: hidden, slug: `beta-${hidden}`, name: "Beta Brisa", status: "UNPUBLISHED" },
+  ] });
+  await db.vehicleImage.createMany({ data: images.map((id, position) => ({ id, organizationId: org, vehicleId: position ? hidden : car, storageKey: `e2e/${id}`, mime: "image/avif",
+    width: 1200, height: 800, bytes: 10, status: "READY" as const, position: 0, isCover: true, variants: { large: `e2e/${id}-l`, thumb: `e2e/${id}-t` } })) });
+  await db.availabilityBlock.create({ data: { organizationId: org, vehicleId: car, from: day(0), to: day(1) } });
+  await db.user.create({ data: { id: admin, name: "Dialog admin", email: `dialog-${tag}@example.test`, emailVerified: true, twoFactorEnabled: true, role: "ADMIN_FIRMY", organizationId: org } });
+  await db.calendarFeedToken.create({ data: { organizationId: org, createdByUserId: admin, label: "Telefon", tokenHash: randomBytes(32).toString("hex"), expiresAt: day(300) } });
+  await ensureControlledSuperadminMfa(db, FIXTURE.users[2]);
+  sessions.push(await verifiedFixtureSession(db, FIXTURE.users[2]), await verifiedFixtureSession(db, admin));
+});
+test.beforeEach(() => resetPlatformApiBudget(db, FIXTURE.users[2]));
+test.afterAll(async () => {
+  for (const session of sessions) await session.dispose();
+  await db.$disconnect();
+  await new Promise((resolve) => proxy.close(resolve));
+});
+
+async function open(browser: Browser, width: number, area: "admin" | "platform", path: string, safari: boolean): Promise<Page> {
+  const { port: proxyPort } = proxy.address() as { port: number };
+  const context = await browser.newContext({ viewport: { width, height: width < 768 ? 844 : 1024 }, hasTouch: width < 768, reducedMotion: "reduce", proxy: { server: `http://127.0.0.1:${proxyPort}` } });
+  const [name, value] = sessions[area === "admin" ? 1 : 0].cookie.split(/=(.*)/s);
+  await context.addCookies([{ name, value, domain: host(area), path: "/" }]);
+  const page = await context.newPage();
+  if (safari) await page.addInitScript(() => window.addEventListener("mousedown", (event) => {
+    const control = (event.target as Element).closest("button, a");
+    if (!control) return;
+    event.preventDefault();
+    const ancestor = control.parentElement?.closest<HTMLElement>("[tabindex]");
+    if (ancestor) ancestor.focus({ preventScroll: true });
+    else (document.activeElement as HTMLElement | null)?.blur();
+  }, true));
+  await page.goto(`http://${host(area)}:${port}${path}`, { waitUntil: "networkidle" });
+  return page;
+}
+
+type View = {
+  dialog: string | RegExp;
+  close: string;
+  opener: (page: Page) => Locator;
+  /** Pressed after the opener, when the window opens from its menu. */
+  item?: (page: Page) => Locator;
+  /** Runs once, before the window is opened. */
+  before?: (page: Page) => Promise<void>;
+  only?: 390;
+  /** On a phone the window covers the whole screen, so there is no backdrop to press. */
+  tall?: true;
+};
+const button = (name: string | RegExp) => (page: Page) => page.getByRole("button", { name, exact: true }).filter({ visible: true }).first();
+/** On a phone the sections of the vehicle form are collapsed. */
+const showPhotos = async (page: Page) => {
+  const toggle = page.locator("#section-photos-toggle");
+  if (await toggle.getAttribute("aria-expanded") === "false") await toggle.press("Enter");
+};
+const vehicle = `/admin/pojazdy/${car}/`;
+const screens: { area: "admin" | "platform"; path: string; views: View[] }[] = [
+  { area: "admin", path: "/admin/pojazdy/", views: [
+    { dialog: "Filtry listy pojazdów", close: "Pokaż wyniki", opener: button(/^Filtry/), only: 390 },
+    { dialog: "Sortowanie listy pojazdów", close: "Pokaż wyniki", opener: button(/^Sortuj/), only: 390 },
+    { dialog: /^Ukryć/, close: "Anuluj", opener: button("Więcej akcji dla „Alfa Atlas”"), item: button("Ukryj Alfa Atlas") },
+    { dialog: /^Archiwizować/, close: "Anuluj", opener: button("Więcej akcji dla „Alfa Atlas”"), item: button("Archiwizuj Alfa Atlas") },
+  ] },
+  { area: "admin", path: vehicle, views: [
+    { dialog: "Nie można usunąć jedynego zdjęcia", close: "Rozumiem", opener: button(/^Usuń, /), before: showPhotos },
+    { dialog: /^Ukryć/, close: "Anuluj", opener: button("Ukryj") },
+    { dialog: /^Archiwizować/, close: "Anuluj", opener: button("Archiwizuj") },
+    { dialog: "Zmienić adres opublikowanego pojazdu?", close: "Anuluj", opener: button("Zapisz zmiany"), before: (page) => page.getByLabel("Nazwa w adresie").fill(`inny-${tag}`) },
+  ] },
+  { area: "admin", path: `/admin/pojazdy/${hidden}/`, views: [
+    { dialog: "Usunąć zdjęcie?", close: "Anuluj", opener: button(/^Usuń, /), before: showPhotos },
+    { dialog: /^Opublikować/, close: "Anuluj", opener: button("Opublikuj ponownie") },
+  ] },
+  { area: "admin", path: `${vehicle}kalendarz/`, views: [
+    { dialog: "Dodaj okres niedostępności", close: "Zamknij", opener: button("Dodaj okres niedostępności"), tall: true },
+    { dialog: "Edytuj blokadę", close: "Zamknij", opener: button(/^Edytuj blokadę/), tall: true },
+    { dialog: "Edytuj blokadę", close: "Zamknij", opener: (page) => page.locator("td[aria-current='date']").getByRole("button"), tall: true },
+    { dialog: "Usunąć blokadę?", close: "Anuluj", opener: button(/^Usuń blokadę/) },
+  ] },
+  { area: "admin", path: "/admin/kalendarz/", views: [{ dialog: "Szybka blokada", close: "Anuluj", opener: button("Szybka blokada") }] },
+  { area: "admin", path: "/admin/ustawienia/kalendarz-zewnetrzny/", views: [
+    { dialog: /^Obrócić adres/, close: "Anuluj", opener: button("Obróć adres Telefon") },
+    { dialog: /^Odwołać adres/, close: "Anuluj", opener: button("Odwołaj adres Telefon") },
+  ] },
+  { area: "platform", path: `/firmy/${org}/`, views: [{ dialog: /^Zarchiwizować/, close: "Anuluj", opener: button("Archiwizuj firmę") }] },
+];
+
+for (const [width, safari] of (webkit ? [false] : [false, true]).flatMap((mode) => [[390, mode], [1440, mode]] as [number, boolean][])) {
+  const size = `${width} px${safari ? ", presses as in Safari" : ""}`;
+  const press = (target: Locator) => (width < 768 ? target.tap() : target.click());
+  for (const screen of screens) {
+    const views = screen.views.filter((view) => !view.only || view.only === width);
+    test(`${screen.area} ${screen.path.replaceAll(car, "published").replaceAll(hidden, "hidden").replaceAll(org, "company")} at ${size}: windows return the focus to their opener`, async ({ browser }) => {
+      test.setTimeout(120_000);
+      const page = await open(browser, width, screen.area, screen.path, safari);
+      for (const view of views) {
+        await view.before?.(page);
+        const opener = view.opener(page);
+        const dialog = page.getByRole("dialog", { name: view.dialog });
+        for (const how of ["Escape", "button", "backdrop", "keyboard only"]) {
+          if (how === "backdrop" && view.tall && width < 768) continue;
+          const label = `${view.dialog}, ${how}`;
+          for (const step of view.item ? [opener, view.item(page)] : [opener]) {
+            if (how === "keyboard only") await step.press("Enter");
+            else await press(step);
+          }
+          await expect(dialog, label).toBeVisible();
+          await expect.poll(() => dialog.evaluate((element) => element.contains(document.activeElement)), label).toBe(true);
+          if (how === "button") await press(dialog.getByRole("button", { name: view.close, exact: true }));
+          else if (how === "backdrop") {
+            const backdrop = page.locator("[class*='dialogOverlay']");
+            if (width < 768) await backdrop.tap({ position: { x: 4, y: 4 } });
+            else await backdrop.click({ position: { x: 4, y: 4 } });
+          } else await page.keyboard.press("Escape");
+          await expect(dialog, label).toHaveCount(0);
+          await expect.soft(opener, label).toBeFocused();
+          // The browser decides about the ring: always after a key; after a press never in Safari, in Chromium it depends on the
+          // element that had the focus before.
+          if (how === "Escape" || how === "keyboard only") await expect.soft(opener, label).toHaveCSS("outline-style", "solid");
+          else if (webkit && how === "button") await expect.soft(opener, label).toHaveCSS("outline-style", "none");
+        }
+      }
+      await page.context().close();
+    });
+  }
+
+  test(`company card at ${size}: the focus goes to the section heading when the opener is disabled or gone`, async ({ browser }) => {
+    await db.organization.update({ where: { id: org }, data: { publicRequiresPaid: true, publicUnlockRequired: true } });
+    const page = await open(browser, width, "platform", `/firmy/${org}/`, safari);
+    const heading = page.getByRole("heading", { name: "Archiwum i publikacja" });
+    const unlock = page.getByRole("button", { name: "Odblokuj stronę publiczną" });
+    // The read after the operation fails, so the operations of the card stay disabled (#487).
+    await page.route((url) => url.pathname === `/api/platform/companies/${org}/`, (route) => route.abort());
+    await press(unlock);
+    await press(page.getByRole("dialog").getByRole("button", { name: "Odblokuj stronę" }));
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(unlock).toBeDisabled();
+    await expect(heading).toBeFocused();
+    await page.unrouteAll();
+    // The unlocked company has no such button any more.
+    await db.organization.update({ where: { id: org }, data: { publicUnlockRequired: true } });
+    await page.reload({ waitUntil: "networkidle" });
+    await press(unlock);
+    await press(page.getByRole("dialog").getByRole("button", { name: "Odblokuj stronę" }));
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(unlock).toHaveCount(0);
+    await expect(heading).toBeFocused();
+    await page.context().close();
+  });
+}
