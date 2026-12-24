@@ -43,6 +43,11 @@ if (typeof document !== "undefined") {
   document.addEventListener("focusin", () => { pressed = null; }, true);
 }
 
+/** The control that opens a window: the pressed one, or the one with the focus. Read it before the window takes the focus. */
+export function currentOpener(): HTMLElement | null {
+  return pressed ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+}
+
 export function Dialog({
   open,
   onOpenChange,
@@ -73,11 +78,7 @@ export function Dialog({
           aria-modal="true"
           aria-describedby={description ? descriptionId : undefined}
           onOpenAutoFocus={(event) => {
-            previousFocus.current =
-              pressed ??
-              (document.activeElement instanceof HTMLElement
-                ? document.activeElement
-                : null);
+            previousFocus.current = currentOpener();
             if (type === "destructive") {
               const cancelButton = actionsRef.current?.querySelector("button");
               if (cancelButton) {

@@ -439,7 +439,7 @@
      "id": "f625007f-d8bc-808b-8008-ccd6dc20c57c",
      "name": "FLOW-MVP-12 / M / 08 — Ta sama oferta po aktywacji domeny własnej",
      "role": "stan",
-     "screen": "PUB-01"
+     "screen": "PUB-01-02-empty-offer"
     },
     {
      "id": "f625007f-d8bc-808b-8008-ccd6dba274a0",
@@ -517,7 +517,7 @@
      "id": "4e2ad814-13be-80ec-8008-cca47c7243ba",
      "name": "FLOW-MVP-08 / M / 08 — Automatyczny powrót publicznej oferty",
      "role": "stan",
-     "screen": "PUB-01"
+     "screen": "PUB-02"
     },
     {
      "id": "4e2ad814-13be-80ec-8008-cca4a9902a0b",
@@ -1583,7 +1583,7 @@
      "id": "f625007f-d8bc-808b-8008-ccd67c87cb70",
      "name": "FLOW-MVP-12 / D / 08 — Ta sama oferta po aktywacji domeny własnej",
      "role": "stan",
-     "screen": "PUB-01"
+     "screen": "PUB-01-02-empty-offer"
     },
     {
      "id": "f625007f-d8bc-808b-8008-ccd67ba1926b",
@@ -1661,7 +1661,7 @@
      "id": "4e2ad814-13be-80ec-8008-cca374a8a438",
      "name": "FLOW-MVP-08 / D / 08 — Automatyczny powrót publicznej oferty",
      "role": "stan",
-     "screen": "PUB-01"
+     "screen": "PUB-02"
     },
     {
      "id": "4e2ad814-13be-80ec-8008-cca3f037f3a1",

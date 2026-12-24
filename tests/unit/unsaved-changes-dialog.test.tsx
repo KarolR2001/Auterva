@@ -64,6 +64,29 @@ describe("ochrona niezapisanych zmian", () => {
     expect(onSaveAndLeave).not.toHaveBeenCalled();
   });
 
+  it("oddaje fokus naciśniętemu linkowi, gdy przeglądarka nie dała mu fokusu (Safari, #510)", async () => {
+    const user = userEvent.setup();
+    function Example() {
+      const [open, setOpen] = useState(false);
+      return (
+        <main tabIndex={-1}>
+          {/* Safari gives the focus of a pressed link to the nearest focusable ancestor. */}
+          <a href="#lista" onMouseDown={(event) => { event.preventDefault(); event.currentTarget.closest("main")?.focus(); }}
+            onClick={(event) => { event.preventDefault(); setOpen(true); }}>Wróć do listy pojazdów</a>
+          <UnsavedChangesDialog open={open} onStay={() => setOpen(false)} onDiscard={vi.fn()} />
+        </main>
+      );
+    }
+    render(<Example />);
+    const link = screen.getByRole("link", { name: "Wróć do listy pojazdów" });
+    for (const stay of [() => user.keyboard("{Escape}"), () => user.click(screen.getByRole("button", { name: "Zostań" }))]) {
+      await user.click(link);
+      await waitFor(() => expect(screen.getByRole("button", { name: "Zostań" })).toHaveFocus());
+      await stay();
+      await waitFor(() => expect(link).toHaveFocus());
+    }
+  });
+
   it("Escape oznacza Zostań, ale kliknięcie poza dialogiem nie odrzuca zmian", async () => {
     const user = userEvent.setup();
     const onStay = vi.fn();

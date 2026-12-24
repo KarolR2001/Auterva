@@ -67,6 +67,8 @@ export function VehicleForm({ context = companyContext, vehicleId, title }: { co
   const sentAt = useRef(0);
   const [candidates, setCandidates] = useState<{ id: string; name: string | null; slug: string | null; updatedAt: string }[] | null>(null);
   const working = useRef(false);
+  /** Gets the focus after a confirmed operation (#516): its button is gone or disabled, and the result shows below the heading. */
+  const heading = useRef<HTMLHeadingElement>(null);
   const router = useRouter();
 
   const status: VehicleStatus = vehicle?.status ?? "DRAFT";
@@ -322,7 +324,7 @@ export function VehicleForm({ context = companyContext, vehicleId, title }: { co
     <section className={styles.page} aria-busy={busy}>
       <title>{title}</title>
       <header className={styles.head}>
-        <h2 className={styles.title}>{values.name.trim() || (vehicleId ? "Pojazd bez nazwy" : "Nowy pojazd")}</h2>
+        <h2 ref={heading} tabIndex={-1} className={styles.title}>{values.name.trim() || (vehicleId ? "Pojazd bez nazwy" : "Nowy pojazd")}</h2>
         <a className={styles.link} href={`${context.hrefBase}/pojazdy/`}>Wróć do listy pojazdów</a>
       </header>
 
@@ -535,7 +537,7 @@ export function VehicleForm({ context = companyContext, vehicleId, title }: { co
         <Dialog open onOpenChange={(next) => { if (!next && !working.current) setDialog(null); }} type="destructive" title="Zmienić adres opublikowanego pojazdu?"
           description="Stary adres zostanie przekierowany na nowy, więc istniejące linki dalej działają."
           primaryAction={{ label: busy ? "Zapisywanie…" : "Zmień adres i zapisz", onClick: () => { setDialog(null); void saveDraft(true); } }}
-          secondaryAction={{ label: "Anuluj", onClick: () => setDialog(null) }} />
+          secondaryAction={{ label: "Anuluj", onClick: () => setDialog(null) }} fallbackFocus={heading} />
       )}
       {(dialog === "publish" || dialog === "unpublish" || dialog === "archive") && (
         <Dialog open onOpenChange={(next) => { if (!next && !working.current) setDialog(null); }} type={dialog === "publish" ? "confirm" : "destructive"}
@@ -544,7 +546,7 @@ export function VehicleForm({ context = companyContext, vehicleId, title }: { co
             ? "Pojazd zniknie z publicznej oferty. Dane i historia zostaną zachowane, a ponowną publikację wykonasz w tym formularzu."
             : "Pojazd zniknie z oferty i nie przyjmie nowych blokad. Dane i historia zostaną zachowane."}
           primaryAction={{ label: busy ? "Zapisywanie…" : dialog === "publish" ? "Opublikuj" : dialog === "unpublish" ? "Ukryj" : "Archiwizuj", onClick: () => void confirmStatus(dialog) }}
-          secondaryAction={{ label: "Anuluj", onClick: () => { if (!working.current) setDialog(null); } }}>
+          secondaryAction={{ label: "Anuluj", onClick: () => { if (!working.current) setDialog(null); } }} fallbackFocus={heading}>
           {dialogError && <Alert tone="error" title={dialogError} />}
         </Dialog>
       )}
