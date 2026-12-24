@@ -466,13 +466,15 @@ test("period of a new company: one ring on the card, and a date field in the pan
   }
 });
 
+/** The tags of the elements with a ring: the field itself and everything around it. */
+const rings = (input: Locator) => input.evaluate((element) => {
+  const drawn: string[] = [];
+  for (let at: Element | null = element; at; at = at.parentElement) if (getComputedStyle(at).outlineStyle !== "none") drawn.push(at.tagName);
+  return drawn;
+});
+
 // #520: the ring belongs to the row, so the checkbox in it has none of its own.
 test("rows of the bulk block show one ring, and only for the keyboard; checkboxes without such a row keep theirs (#520)", async ({ browser }) => {
-  const rings = (input: Locator) => input.evaluate((element) => {
-    const drawn: string[] = [];
-    for (let at: Element | null = element; at; at = at.parentElement) if (getComputedStyle(at).outlineStyle !== "none") drawn.push(at.tagName);
-    return drawn;
-  });
   for (const width of [390, 1440]) {
     const page = await open(browser, width, "admin");
     await visit(page, "admin", "/admin/kalendarz/");
@@ -504,5 +506,40 @@ test("rows of the bulk block show one ring, and only for the keyboard; checkboxe
     await keyFocus(past);
     await expectVisibleRing(past);
     await page.context().close();
+  }
+});
+
+test("rows of the external calendar show one ring, whole, and only for the keyboard (#530)", async ({ browser }) => {
+  // More vehicles than the list shows at once.
+  const more = Array.from({ length: 12 }, (_, at) => ({ id: randomUUID(), at }));
+  await db.vehicle.createMany({ data: more.map(({ id, at }) => ({ id, organizationId: org, slug: `row-${id}`, name: `Wiersz ${String(at).padStart(2, "0")}`, categoryId: cat, status: "PUBLISHED" as const, availableFrom: sqlDate(day(0)) })) });
+  try {
+    for (const width of [390, 1440]) {
+      const page = await open(browser, width, "admin");
+      await visit(page, "admin", "/admin/ustawienia/kalendarz-zewnetrzny/");
+      await page.getByRole("button", { name: "Utwórz pierwszy adres" }).press("Enter");
+      const option = page.getByRole("radio", { name: /Wybrane pojazdy/ });
+      await keyFocus(option);
+      await option.press("Space");
+      expect.soft(await rings(option), `option at ${width} px, keyboard`).toEqual(["LABEL"]);
+      await expectVisibleRing(page.locator("label").filter({ has: option }));
+      const vehicles = page.getByRole("checkbox", { name: /Wiersz/ });
+      await expect(vehicles).toHaveCount(more.length);
+      for (const at of [0, more.length - 1]) {
+        await keyFocus(vehicles.nth(at));
+        expect.soft(await rings(vehicles.nth(at)), `vehicle ${at} at ${width} px, keyboard`).toEqual(["LI"]);
+        await expectVisibleRing(vehicles.nth(at).locator("xpath=ancestor::li"));
+      }
+      await page.getByText("Pojazdy opublikowane", { exact: true }).click();
+      for (const input of [option, vehicles.first()]) {
+        await input.click();
+        // Safari gives no focus to a pressed checkbox.
+        if (process.env.E2E_BROWSER !== "webkit") await expect(input).toBeFocused();
+        expect.soft(await rings(input), `${width} px, press`).toEqual([]);
+      }
+      await page.context().close();
+    }
+  } finally {
+    await db.vehicle.deleteMany({ where: { id: { in: more.map(({ id }) => id) } } });
   }
 });

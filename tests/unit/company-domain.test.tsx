@@ -82,6 +82,7 @@ describe("domena własna na karcie firmy (#25 / API #23)", () => {
     const api = mockApi(() => Response.json(view(domain("ACTIVE", { version: 4 }))), domain("READY"));
     shell();
     expect(await screen.findByText(/Gotowa do aktywacji/)).toBeInTheDocument();
+    expect(screen.getByText(/^Dowody są kompletne, ale domena nie jest aktywna\./)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Aktywuj domenę" }));
     await screen.findByText("Domena aktywna.");
     expect(api.calls[0]).toMatchObject({ method: "POST", path: "activate/", body: { expectedVersion: 3 } });
