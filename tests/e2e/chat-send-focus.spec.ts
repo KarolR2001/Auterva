@@ -307,6 +307,36 @@ for (const superadmin of [false, true]) {
     });
   });
 
+  test(`${who}: po dwukliku puszczonym na nieaktywnym „Wyślij” następne kliknięcie stawia kursor`, async ({ page, context, baseURL }) => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await withChat({ page, context, baseURL }, superadmin, LONG_NAME, async ({ composer, send }) => {
+      const selected = () => composer.evaluate((element: HTMLTextAreaElement) => element.value.slice(element.selectionStart, element.selectionEnd));
+      await page.route(/\/messages\/$/, (route) => route.abort());
+      await composer.fill("bez odpowiedzi");
+      await send.click();
+      await expect(page.getByText("Niepewny wynik wysyłki")).toHaveCount(1);
+      await composer.fill("następny szkic wiadomości");
+      await expect(send).toBeDisabled();
+
+      const box = await uncover(page, composer, 35);
+      await page.mouse.click(box.x + 30, box.y + 27);
+      await page.mouse.down({ clickCount: 2 });
+      const button = await send.boundingBox();
+      if (!button) throw new Error("Missing button");
+      await page.mouse.move(button.x + button.width / 2, button.y + button.height / 2, { steps: 3 });
+      await page.mouse.up({ clickCount: 2 });
+      await frames(page);
+      expect.soft(await selected(), "dwuklik").toBe("następny");
+
+      const field = await composer.boundingBox();
+      if (!field) throw new Error("Missing field");
+      await page.mouse.click(field.x + 120, field.y + 27);
+      await frames(page);
+      expect.soft((await room(page, composer)).focused, "następne kliknięcie: fokus").toBe(true);
+      expect.soft(await selected(), "następne kliknięcie: bez zaznaczenia").toBe("");
+    });
+  });
+
   for (const { width, height } of [{ width: 844, height: 390 }, { width: 320, height: 568 }, { width: 720, height: 450 }]) {
     test(`${who} ${width}x${height}: rosnące pole zostaje w całości na ekranie, a strona nie skacze przy każdym znaku`, async ({ page, context, baseURL }) => {
       await page.setViewportSize({ width, height });

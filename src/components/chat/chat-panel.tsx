@@ -454,17 +454,20 @@ export function ChatPanel({ accountId, organizationId, conversationId: initialCo
 
   // #515: a field partly under the edge of the screen or the bottom navigation comes into view whole as soon as it is entered.
   function revealComposer() { composer.current?.scrollIntoView?.({ block: "nearest" }); }
-  // A press ends with a click, except when it is released outside the field, drags the selected text (no mouseup then,
-  // only dragend) or opens the context menu (#526). A disabled button swallows mouseup but not pointerup; after a touch
-  // pointerup comes before this press, so mouseup has to end it.
-  function onFieldPress() {
+  // Calls back once when the current press ends. A disabled button swallows mouseup but not pointerup, a drag of selected
+  // text ends with dragend alone, and after a touch pointerup comes before the press, so mouseup has to end it.
+  function onRelease(run: (event: Event) => void) {
     const press = new AbortController();
-    const onRelease = (event: Event) => {
-      press.abort();
+    const end = (event: Event) => { press.abort(); run(event); };
+    for (const type of ["pointerup", "mouseup", "dragend"]) window.addEventListener(type, end, { signal: press.signal });
+  }
+  // A press ends with a click, except when it is released outside the field, drags the selected text or opens the
+  // context menu (#526).
+  function onFieldPress() {
+    onRelease((event) => {
       const clicked = event.type !== "dragend" && event.target === composer.current;
       if (!clicked && document.activeElement === composer.current) revealComposer();
-    };
-    for (const type of ["pointerup", "mouseup", "dragend"]) window.addEventListener(type, onRelease, { signal: press.signal });
+    });
   }
   function onFieldClick(event: MouseEvent<HTMLTextAreaElement>) {
     const top = event.currentTarget.getBoundingClientRect().top;
@@ -481,7 +484,7 @@ export function ChatPanel({ accountId, organizationId, conversationId: initialCo
     event.preventDefault();
     select();
     // Chromium drops the selection on release when the first click landed in an earlier one.
-    window.addEventListener("mouseup", () => window.setTimeout(select), { once: true });
+    onRelease(() => window.setTimeout(select));
   }
 
   function onDraftChange(value: string) {
