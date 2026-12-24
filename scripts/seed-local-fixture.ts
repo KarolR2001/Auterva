@@ -156,7 +156,8 @@ export async function seedLocalFixture(db: Client, env: Record<string, string | 
     ] as const) {
       await db.query('INSERT INTO "user" (id, name, email, "emailVerified", "organizationId", role, "updatedAt") VALUES ($1, $2, $3, true, $4, $5, now()) ON CONFLICT (id) DO NOTHING', [userId, name, email, orgId, role]);
     }
-    await db.query('INSERT INTO "ServiceAccess" ("organizationId", "paidThrough") VALUES ($1, $2) ON CONFLICT ("organizationId") DO NOTHING', [FIXTURE.organizations[0], "2026-11-30"]);
+    // A stays paid whatever the day, so its public site is visible; B's trial (exactly 336 h) is over on purpose: the expired site (#478).
+    await db.query('INSERT INTO "ServiceAccess" ("organizationId", "paidThrough") VALUES ($1, $2) ON CONFLICT ("organizationId") DO NOTHING', [FIXTURE.organizations[0], "2099-12-31"]);
     await db.query('INSERT INTO "ServiceAccess" ("organizationId", "trialGranted", "trialStartedAt", "trialEndsAt") VALUES ($1, true, $2, $3) ON CONFLICT ("organizationId") DO NOTHING', [FIXTURE.organizations[1], "2026-10-20T10:00:00Z", "2026-11-03T10:00:00Z"]);
     for (const [vehicleId, companyIndex, slug, name, categoryId, status, price, priceUnit, from, to] of vehicleRows) {
       const orgId = FIXTURE.organizations[companyIndex];
