@@ -528,6 +528,8 @@ test("rows of the external calendar show one ring, whole, and only for the keybo
       for (const at of [0, more.length - 1]) {
         await keyFocus(vehicles.nth(at));
         expect.soft(await rings(vehicles.nth(at)), `vehicle ${at} at ${width} px, keyboard`).toEqual(["LI"]);
+        // Only the page moves, never the list: Safari may leave the last pixels of the row below the window.
+        await vehicles.nth(at).evaluate((element) => element.closest("ul")!.scrollIntoView({ block: "center" }));
         await expectVisibleRing(vehicles.nth(at).locator("xpath=ancestor::li"));
       }
       await page.getByText("Pojazdy opublikowane", { exact: true }).click();
