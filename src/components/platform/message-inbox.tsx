@@ -4,6 +4,7 @@ import { Archive, ArrowLeft, CircleAlert, MessageCircle, PencilLine } from "luci
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { endSentence } from "@/lib/sentence";
 import { ChatPanel } from "../chat/chat-panel";
 import { reconnectDelay } from "../chat/chat-protocol";
 import { loadDraft } from "../chat/draft-store";
@@ -332,7 +333,7 @@ export function MessageInbox({ accountId, initialSelected }: Props) {
                 ownLabel="Auterva"
                 draftOwner="Auterva"
                 subtitle={`Odbiorca: ${selected.name}`}
-                emptyText={`Brak wiadomości. Napisz do firmy ${selected.name}.`}
+                emptyText={`Brak wiadomości. Napisz do firmy ${endSentence(selected.name)}`}
                 loginHref="/login?returnTo=%2Fwiadomosci%2F"
                 embedded
                 readOnly={archived}

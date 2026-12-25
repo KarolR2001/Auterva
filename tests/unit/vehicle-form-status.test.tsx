@@ -46,6 +46,38 @@ describe("formularz pojazdu: status, podpowiedź adresu i stan zmian", () => {
     expect(screen.getByText("Niezapisane zmiany")).toHaveAttribute("data-pending", "true");
   });
 
+  it("po zapisie cena ma zapis z oferty i formularz nie widzi zmian (#553)", async () => {
+    await mount("DRAFT");
+    const read = vi.mocked(fetch);
+    vi.stubGlobal("fetch", vi.fn((url: string, init?: RequestInit) => init?.method
+      ? json({ id: "v1", status: "DRAFT", version: 2, slug: "bus-alfa", sortOrder: 0, price: "450.5", updatedAt: "2026-11-09T11:00:00Z" }) : read(url)));
+    const user = userEvent.setup();
+    await user.click(document.getElementById("section-price-toggle")!);
+    const price = document.getElementById("vf-price")!;
+    await user.type(price, "450,5");
+    await user.click(screen.getAllByRole("button", { name: "Zapisz szkic" })[0]);
+    expect(await screen.findByText("Zapisano zmiany.")).toBeInTheDocument();
+    expect(price).toHaveValue("450,50");
+    expect(screen.queryByText("Niezapisane zmiany")).toBeNull();
+  });
+
+  it("błąd roku podaje nazwę pola raz, a licznik błędów jest oddzielony od nazwy sekcji (#553)", async () => {
+    await mount("DRAFT");
+    const user = userEvent.setup();
+    await user.type(screen.getByRole("textbox", { name: /^Rok/ }), "12");
+    await user.click(screen.getAllByRole("button", { name: "Zapisz szkic" })[0]);
+    expect((await screen.findByRole("button", { name: "Rok" })).parentElement).toHaveTextContent(/^Rok: Podaj liczbę całkowitą od 1886 do 2100\.$/);
+    expect(document.getElementById("section-basic-toggle")).toHaveTextContent(/^Dane podstawowe · 1 do poprawy$/);
+  });
+
+  it("nieudane wczytanie formularza nie mówi o niezapisanej zmianie (#553)", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new TypeError("offline"))));
+    render(<UnsavedChangesGuardContext.Provider value={createGuardRegistry()}><VehicleForm title="Edytuj pojazd" vehicleId="v1" /></UnsavedChangesGuardContext.Provider>);
+    expect(await screen.findByText("Nie udało się wczytać formularza.")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Brak połączenia z serwerem. Sprawdź internet i spróbuj ponownie.");
+    expect(screen.getByRole("alert")).not.toHaveTextContent("nie została zapisana");
+  });
+
   it("szkic z utraconej odpowiedzi zmieniony przez kogoś innego nie jest nadpisywany, użytkownik dostaje link (#537)", async () => {
     await mount("DRAFT"); cleanup();
     const read = vi.mocked(fetch);

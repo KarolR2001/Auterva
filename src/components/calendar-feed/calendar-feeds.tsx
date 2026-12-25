@@ -3,6 +3,7 @@
 import { Ban, Check, Circle, CircleCheck, Copy, Info, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
+import { endSentence } from "@/lib/sentence";
 import { useUnsavedChanges } from "../panel/unsaved-changes-guard";
 import { legacyCopy } from "../public/copy-button";
 import { Alert } from "../ui/alert";
@@ -277,7 +278,7 @@ export function CalendarFeeds({ context, companyName, now: fixedNow, nav, trail 
   const heading = view === "create" ? "Nowy adres kalendarza" : view === "issued" ? "Adres kalendarza" : "Kalendarz zewnętrzny";
   const lead = view === "create" ? "Adres pokażemy tylko raz, zaraz po utworzeniu."
     : view === "issued" ? "Skopiuj adres teraz. Nie pokażemy go ponownie."
-    : companyName ? `Adresy kalendarza firmy ${companyName}. Widok superadmina.`
+    : companyName ? `Adresy kalendarza firmy ${endSentence(companyName)} Widok superadmina.`
     : "Prywatny adres kalendarza (iCal) dla Twojej aplikacji. Pokazuje tylko „Niedostępny”.";
 
   const header = <PageHeader trail={trail} title={heading} description={lead} headingRef={headingRef} />;

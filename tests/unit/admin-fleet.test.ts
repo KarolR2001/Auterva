@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays, attentionText, blocksWithin, fleetQuality, nearestBlocks, nearestNote, rangeText, warsawToday } from "../../src/components/admin/dashboard";
-import { emptyQuery, errorMessage, isUncertain, queryFromSearch, readErrorMessage, rowActions, searchFromQuery, statusSummary } from "../../src/components/admin/fleet-api";
+import { emptyQuery, errorMessage, isUncertain, queryFromSearch, readErrorMessage, vehicleReadErrorMessage, rowActions, searchFromQuery, statusSummary } from "../../src/components/admin/fleet-api";
 import type { FleetItem } from "../../src/components/admin/fleet-api";
 import { changedText, filtersActive, rangeSummary, REORDER_LIMIT, reorderPayload } from "../../src/components/admin/vehicle-list";
 
@@ -60,6 +60,8 @@ describe("#34 fleet list", () => {
   it("never speaks of an unsaved change when a read fails", () => {
     for (const code of ["NETWORK", "UNKNOWN", "INTERNAL_ERROR", "FORBIDDEN", "RATE_LIMITED"]) expect(readErrorMessage(code)).not.toMatch(/nie została zapisana/i);
     expect(readErrorMessage("UNKNOWN")).toMatch(/pobrać danych/);
+    expect(vehicleReadErrorMessage("NETWORK")).toBe(readErrorMessage("NETWORK"));
+    expect(vehicleReadErrorMessage("NOT_FOUND")).toBe("Pojazd nie istnieje już w tej firmie.");
   });
 
   it("counts blocks that overlap the next 7 days", () => {

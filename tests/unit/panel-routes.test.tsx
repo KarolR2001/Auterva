@@ -240,7 +240,6 @@ describe("panelowe 404 (ADM-20)", () => {
     for (const area of [
       { area: "COMPANY_ADMIN", organizationId: "firma-alfa" },
       { area: "PLATFORM", organizationId: null },
-      { area: "MARKETING", organizationId: null },
     ]) {
       dependencies.resolveRequestArea.mockResolvedValue(area);
       dependencies.resolveHostMapping.mockResolvedValue(area);
@@ -249,6 +248,17 @@ describe("panelowe 404 (ADM-20)", () => {
       expect(html).toBe("<main><h1>Nie znaleziono strony</h1></main>");
     }
     expect(dependencies.findOrganization).not.toHaveBeenCalled();
+  });
+
+  it("zły adres na stronie Autervy pokazuje markę i link do strony głównej, bez pojazdów (#553)", async () => {
+    const area = { area: "MARKETING", organizationId: null };
+    dependencies.resolveRequestArea.mockResolvedValue(area);
+    dependencies.resolveHostMapping.mockResolvedValue(area);
+    const html = renderToStaticMarkup(await NotFound());
+    expect(html).toContain("Nie znaleziono tej strony");
+    expect(html).toContain('href="/" aria-label="Auterva — strona główna"');
+    expect(html).toContain("Wróć na stronę główną");
+    expect(html).not.toContain("/pojazdy/");
   });
 
   it("/firmy ma tę samą politykę co `/`: anonim idzie do /login, admin firmy dostaje 404, host spoza platformy 404", async () => {

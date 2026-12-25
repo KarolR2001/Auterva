@@ -152,7 +152,7 @@ test("range field rejects a past start and a reversed range before navigation", 
 
 test("PUB-01 renders featured vehicles with the featured card and hides the section when there are none", () => {
   const vehicle = (name: string, slug: string) => ({ name, slug, path: `/pojazdy/${slug}/`, category: null, seats: 5, transmission: "Manualna",
-    shortDescription: null, price: { kind: "none" }, cover: { urls: { thumb: "/t/", large: "/l/" }, alt: null, width: 600, height: 400 } });
+    shortDescription: null, price: null, cover: { urls: { thumb: "/t/", large: "/l/" }, alt: null, width: 600, height: 400 } });
   const base = { offerState: "HAS_VEHICLES", company: { name: "Firma A", heroText: "W drogę", shortDescription: null, logo: null, hero: null },
     contact: [], availabilityNotice: null, seo: { jsonLd: [] } };
   const withCars = { ...base, featured: [vehicle("Alfa", "alfa"), vehicle("Beta", "beta")] } as unknown as Parameters<typeof PublicHome>[0]["home"];
@@ -169,7 +169,7 @@ test("PUB-01 renders featured vehicles with the featured card and hides the sect
 
 test("SPEC 7.4: the card shows the short description, and the range notice instead of it once dates are applied", () => {
   const vehicle = { name: "Alfa Atlas", slug: "atlas", path: "/pojazdy/atlas/", category: null, seats: 4, transmission: "Manualna",
-    shortDescription: "Kamper dla czterech osób.", price: { kind: "none" }, cover: null } as unknown as Parameters<typeof VehicleCard>[0]["vehicle"];
+    shortDescription: "Kamper dla czterech osób.", price: null, cover: null } as unknown as Parameters<typeof VehicleCard>[0]["vehicle"];
   const { container, rerender } = render(<VehicleCard vehicle={vehicle} range={{ from: null, to: null }} />);
   expect(screen.getByText("Kamper dla czterech osób.")).toBeTruthy();
   expect(screen.getByText("4 miejsca · Manualna")).toBeTruthy();

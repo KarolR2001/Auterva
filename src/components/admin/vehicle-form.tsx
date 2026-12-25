@@ -11,11 +11,11 @@ import { Button } from "../ui/button";
 import { Dialog } from "../ui/dialog";
 import { focusInView, watchFocus } from "../ui/focus-in-view";
 import {
-  createDraft, errorMessage, listCategories, listWholeFleet, readVehicle, routes, setVehicleStatus, statusLabels, updateVehicle, companyContext,
+  createDraft, errorMessage, listCategories, listWholeFleet, readErrorMessage, readVehicle, routes, setVehicleStatus, statusLabels, updateVehicle, vehicleReadErrorMessage, companyContext,
   type FieldErrorMap, type PanelContext, type VehicleCategory, type VehicleDetail, type VehicleMutation, type VehicleStatus,
 } from "./fleet-api";
 import {
-  changedPayload, createPayload, emptyValues, isDirty, mergeAfterConflict, newFeatureKey, normalizeServerField, publicationErrors, sectionOf,
+  changedPayload, createPayload, emptyValues, isDirty, mergeAfterConflict, newFeatureKey, normalizeServerField, priceValue, publicationErrors, sectionOf,
   createCandidates, sections, serverFieldText, statusOutcome, toValues, validateValues, type FormValues, type SectionId,
 } from "./vehicle-form-model";
 import { VehiclePhotos } from "./vehicle-photos";
@@ -142,7 +142,7 @@ export function VehicleForm({ context = companyContext, vehicleId, title }: { co
   const applySaved = (result: VehicleMutation, next: FormValues) => {
     setVehicle((current) => current ? { ...current, status: result.status, version: result.version, slug: result.slug,
       sortOrder: result.sortOrder, price: result.price, updatedAt: result.updatedAt } : current);
-    const stored = { ...next, slug: result.slug ?? "", sortOrder: String(result.sortOrder) };
+    const stored = { ...next, slug: result.slug ?? "", sortOrder: String(result.sortOrder), price: priceValue(result.price) };
     setBaseline(stored);
     setValues((current) => (current === next ? stored : current));
   };
@@ -268,7 +268,7 @@ export function VehicleForm({ context = companyContext, vehicleId, title }: { co
   async function reloadKeepingEntries() {
     if (!vehicleId) return;
     const result = await readVehicle(context, vehicleId);
-    if (!result.ok) { setNotice({ tone: "error", title: errorMessage(result.code), text: "Twoje wpisy zostały zachowane." }); return; }
+    if (!result.ok) { setNotice({ tone: "error", title: vehicleReadErrorMessage(result.code), text: "Twoje wpisy zostały zachowane." }); return; }
     const theirs = toValues(result.data);
     setValues(mergeAfterConflict(baseline, values, theirs));
     setVehicle(result.data); setBaseline(theirs); setConflict(false); setUncertain(null);
@@ -280,7 +280,7 @@ export function VehicleForm({ context = companyContext, vehicleId, title }: { co
     if (!vehicleId) return;
     await run(action, async () => {
       const result = await readVehicle(context, vehicleId);
-      if (!result.ok) { setNotice({ tone: "error", title: errorMessage(result.code), text: "Stanu nie udało się odczytać. Twoje wpisy zostały zachowane." }); return; }
+      if (!result.ok) { setNotice({ tone: "error", title: vehicleReadErrorMessage(result.code), text: "Stanu nie udało się odczytać. Twoje wpisy zostały zachowane." }); return; }
       setVehicle(result.data);
       setUncertain(null);
       // Without unsaved edits the form shows what the server has; with edits, the entries stay untouched.
@@ -301,7 +301,7 @@ export function VehicleForm({ context = companyContext, vehicleId, title }: { co
     await run("create", async () => {
       focusIds.current = ["vf-messages"]; // the button goes away with its message
       const result = await listWholeFleet(context);
-      if (!result.ok) { setNotice({ tone: "error", title: errorMessage(result.code), text: "Listy nie udało się odczytać. Twoje wpisy zostały zachowane." }); return; }
+      if (!result.ok) { setNotice({ tone: "error", title: readErrorMessage(result.code), text: "Listy nie udało się odczytać. Twoje wpisy zostały zachowane." }); return; }
       const found = createCandidates(result.data, { name: values.name, slug: values.slug, at: sentAt.current });
       setUncertain(null);
       if (found.length) {
@@ -364,7 +364,7 @@ export function VehicleForm({ context = companyContext, vehicleId, title }: { co
       <section className={styles.page}><title>{title}</title>
         <Alert tone="error" title={load.code === "NOT_FOUND" ? "Pojazd nie istnieje w tej firmie." : "Nie udało się wczytać formularza."}
           action={load.code === "NOT_FOUND" ? undefined : { label: "Spróbuj ponownie", onClick: () => void fetchAll() }}>
-          {load.code === "NOT_FOUND" ? "Wróć do listy pojazdów." : errorMessage(load.code)}
+          {load.code === "NOT_FOUND" ? "Wróć do listy pojazdów." : readErrorMessage(load.code)}
         </Alert>
         <p><a className={styles.link} href={`${context.hrefBase}/pojazdy/`}>Wróć do listy pojazdów</a></p>
       </section>
@@ -459,7 +459,7 @@ export function VehicleForm({ context = companyContext, vehicleId, title }: { co
                 <h3 className={styles.sectionHead}>
                   <button type="button" id={`section-${section.id}-toggle`} className={styles.sectionToggle} aria-expanded={isOpen}
                     aria-controls={`section-${section.id}`} onClick={() => toggle(section.id)}>
-                    <span>{section.title}{count > 0 && <span className={styles.errorCount}> · <CircleAlert aria-hidden="true" size={16} />{count} do poprawy</span>}</span>
+                    <span>{section.title}{count > 0 && <> · <span className={styles.errorCount}><CircleAlert aria-hidden="true" size={16} />{count} do poprawy</span></>}</span>
                     {isOpen ? <ChevronUp aria-hidden="true" size={20} /> : <ChevronDown aria-hidden="true" size={20} />}
                   </button>
                 </h3>

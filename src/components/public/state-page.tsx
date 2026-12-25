@@ -41,11 +41,12 @@ export function EmptyOffer({ contactHref, level = 1, variant = "page" }: { conta
   );
 }
 
-/** PUB-07 (active company, unknown path). The text never says whether the vehicle exists in another state. */
-export function NotFoundBlock() {
+/** PUB-07 (unknown path). The text never says whether the vehicle exists in another state. `catalog={false}`: the Auterva site has no vehicles. */
+export function NotFoundBlock({ catalog = true }: { catalog?: boolean }) {
   return (
     <StateBlock hero code="404" title="Nie znaleziono tej strony" actionsLabel="Możesz wrócić do:"
-      actions={<><LinkButton href="/pojazdy/">Zobacz pojazdy</LinkButton><LinkButton href="/" variant="secondary">Wróć na stronę główną</LinkButton></>}>
+      actions={<>{catalog ? <LinkButton href="/pojazdy/">Zobacz pojazdy</LinkButton> : null}
+        <LinkButton href="/" variant={catalog ? "secondary" : "primary"}>Wróć na stronę główną</LinkButton></>}>
       Adres może być nieaktualny albo zawierać literówkę.
     </StateBlock>
   );
