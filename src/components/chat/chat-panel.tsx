@@ -285,8 +285,9 @@ export function ChatPanel({ accountId, organizationId, conversationId: initialCo
         unreadFromServer.current = frame.state.unread;
         reportUnread(frame.state.unread);
         setReadThrough(frame.state.peerMessageId);
-        if (frame.backlog === "refetch") {
+        if (frame.backlog === "refetch" || (!cursor.current && frame.cursor)) {
           // ready.cursor is the server head here, not the client's position: the own cursor stays until the gap is filled.
+          // Without an own cursor (the list was empty) the server replays nothing, so what it already holds is read too (#552).
           gapFill.current = { live: [], fetched: new Set(), failed: false };
           void catchUp();
         } else {
@@ -631,7 +632,7 @@ export function ChatPanel({ accountId, organizationId, conversationId: initialCo
             Wcześniejsze wiadomości
           </Button>
         )}
-        {phase === "ready" && messages.length === 0 && !pending && (
+        {phase === "ready" && messages.length === 0 && !pending && !gap && (
           <p className={styles.note}>{emptyText ?? `Brak wiadomości. Napisz do ${peerTo ?? peerLabel}, np. o rozliczeniu, domenie albo zmianie danych firmy.`}</p>
         )}
         {messages.map((message) => {

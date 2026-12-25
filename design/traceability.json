@@ -3124,10 +3124,10 @@
     },
     {
       "issue": 552,
-      "scope": "Powrót sieci nie przeładowuje strony w panelu firmy, panelu superadmina ani w ofercie: wyłączone domyślne reloadOnOnline z @serwist/next. Wpis w formularzu pojazdu (także po ekranie „Nie udało się sprawdzić dostępu”), w polu domeny i w oknie kontaktu zostaje. Czat i skrzynka superadmina, które dotąd odświeżało przeładowanie, po powrocie sieci zastępują połączenie nowym od własnego kursora; po utracie sesji (4401) nie łączą się ponownie. Bez zmian wyglądu.",
+      "scope": "Powrót sieci nie przeładowuje strony w panelu firmy, panelu superadmina ani w ofercie: wyłączone domyślne reloadOnOnline z @serwist/next. Wpis w formularzu pojazdu (także po ekranie „Nie udało się sprawdzić dostępu”), w polu domeny i w oknie kontaktu zostaje. Czat i skrzynka superadmina, które dotąd odświeżało przeładowanie, po powrocie sieci zastępują połączenie nowym od własnego kursora; po utracie sesji (4401) nie łączą się ponownie. Czat bez własnego kursora (pusta rozmowa) po ready z niepustym kursorem serwera czyta historię, więc pierwsza wiadomość wysłana w czasie przerwy jest widoczna raz i przed następnymi. Bez zmian wyglądu.",
       "relatedRequirementIds": ["FR-PWA-005", "C-F146", "C-N066"],
       "referenceScreenIds": ["ADM-18"],
-      "codePaths": ["next.config.mjs", "src/components/chat/chat-panel.tsx", "src/components/platform/message-inbox.tsx"],
+      "codePaths": ["next.config.mjs", "src/components/chat/chat-panel.tsx", "src/components/chat/chat-protocol.ts", "src/components/platform/message-inbox.tsx"],
       "testPaths": ["tests/e2e/network-return.spec.ts", "tests/e2e/chat-live.spec.ts", "tests/unit/chat-panel.test.tsx", "tests/unit/message-inbox.test.tsx"]
     },
     {
