@@ -197,8 +197,26 @@ describe("czat firmy (#52)", () => {
     expect(FakeSocket.instances[1].url).toContain("after=cur-2");
     act(() => FakeSocket.instances[1].close(4401));
     await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
+    act(() => { window.dispatchEvent(new Event("online")); }); // nor does the return of the network (#552)
     expect(FakeSocket.instances).toHaveLength(2);
     expect(screen.getByRole("link", { name: "Zaloguj się ponownie" })).toHaveAttribute("href", "/admin/login");
+  });
+
+  it("powrót sieci otwiera nowe połączenie od ostatniego kursora, także gdy stare zamilkło bez zamknięcia (#552)", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json(history([m("1", false)])));
+    const user = userEvent.setup();
+    renderChat();
+    await waitFor(() => expect(FakeSocket.instances).toHaveLength(1));
+    const silent = FakeSocket.instances[0];
+    act(() => silent.emit({ type: "message", conversationId: "conv-1", message: m("2", false), cursor: "cur-2" }));
+    await user.type(screen.getByRole("textbox", { name: /Napisz wiadomość/ }), "szkic");
+    act(() => { window.dispatchEvent(new Event("online")); });
+    expect(FakeSocket.instances).toHaveLength(2);
+    expect(FakeSocket.instances[1].url).toContain("after=cur-2");
+    expect(silent.readyState).toBe(3);
+    act(() => FakeSocket.instances[1].emit({ type: "message", conversationId: "conv-1", message: m("3", false), cursor: "cur-3" }));
+    expect(screen.getByText("3")).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: /Napisz wiadomość/ })).toHaveValue("szkic");
   });
 
   it("read dopiero po ok. 500 ms faktycznej widoczności najnowszej wiadomości drugiej strony", async () => {
@@ -597,6 +615,97 @@ describe("czat firmy (#52)", () => {
     act(() => socket.close(1006));
     await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
     expect(FakeSocket.instances[1].url).toContain("after=cur-4");
+  });
+
+  describe("rozmowa bez własnego kursora (#552)", () => {
+    // What the server holds; every HTTP read returns it, so a test decides when the other side writes.
+    const emptyChat = (stored: ReturnType<typeof m>[]) => {
+      const reads: string[] = [];
+      vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+        if (init?.method === "POST") {
+          const message = { ...m("własna", true), clientMessageId: JSON.parse(String(init.body)).clientMessageId as string };
+          stored.push(message);
+          return Response.json({ message, conversationId: "conv-1", deduplicated: false }, { status: 201 });
+        }
+        if (!String(input).includes("/messages/")) return new Response(null, { status: 404 });
+        reads.push(String(input).split("?")[1]);
+        return Response.json(history([...stored], { conversationId: stored.length ? "conv-1" : null, newerCursor: stored.length ? `cur-${stored.at(-1)!.id}` : null }));
+      });
+      return reads;
+    };
+    const ready = (cursor: string | null, unread = 0) => ({ type: "ready", protocol: 1, conversationId: cursor && "conv-1", cursor, backlog: "none", state: { ...state, unread } });
+
+    it("pierwsza wiadomość wysłana w czasie przerwy pojawia się raz po ready, a pusta rozmowa nie jest czytana ponownie", async () => {
+      const stored: ReturnType<typeof m>[] = [];
+      const reads = emptyChat(stored);
+      const user = userEvent.setup();
+      renderChat();
+      await waitFor(() => expect(FakeSocket.instances).toHaveLength(1));
+      act(() => FakeSocket.instances[0].emit(ready(null)));
+      expect(screen.getByText(/Brak wiadomości/)).toBeInTheDocument();
+      expect(screen.queryByText(/Wczytywanie/)).toBeNull();
+      expect(reads).toEqual(["limit=30"]); // nothing on the server: every later message comes live
+      await user.type(screen.getByRole("textbox", { name: /Napisz wiadomość/ }), "szkic");
+
+      stored.push(m("1", false));
+      act(() => { window.dispatchEvent(new Event("online")); });
+      expect(FakeSocket.instances[1].url).not.toContain("after=");
+      act(() => FakeSocket.instances[1].emit(ready("cur-1", 1)));
+      expect(screen.queryByText(/Brak wiadomości/)).toBeNull();
+      await waitFor(() => expect(order()).toEqual(["1"]));
+      act(() => FakeSocket.instances[1].emit({ type: "message", conversationId: "conv-1", message: m("2", false), cursor: "cur-2" }));
+      expect(order()).toEqual(["1", "2"]);
+      expect(reads).toEqual(["limit=30", "limit=30"]);
+      expect(screen.getByRole("textbox", { name: /Napisz wiadomość/ })).toHaveValue("szkic");
+
+      act(() => { window.dispatchEvent(new Event("online")); });
+      expect(FakeSocket.instances[2].url).toContain("after=cur-2");
+      act(() => FakeSocket.instances[2].emit(ready("cur-2")));
+      expect(reads).toHaveLength(2);
+    });
+
+    it("wiadomość sprzed pierwszego połączenia i własna wysłana w trakcie odczytu są po jednym razie", async () => {
+      const stored: ReturnType<typeof m>[] = [];
+      emptyChat(stored);
+      const user = userEvent.setup();
+      renderChat();
+      await waitFor(() => expect(FakeSocket.instances).toHaveLength(1));
+      stored.push(m("1", false));
+      let release = () => {};
+      const gate = new Promise<void>((resolve) => { release = resolve; });
+      const answer = vi.mocked(globalThis.fetch).getMockImplementation()!;
+      vi.mocked(globalThis.fetch).mockImplementation(async (input, init) => {
+        const response = await answer(input, init);
+        if (init?.method !== "POST" && String(input).includes("/messages/")) await gate;
+        return response;
+      });
+      act(() => FakeSocket.instances[0].emit(ready("cur-1", 1)));
+      await user.type(screen.getByRole("textbox", { name: /Napisz wiadomość/ }), "własna");
+      await user.click(screen.getByRole("button", { name: "Wyślij" }));
+      await waitFor(() => expect(stored).toHaveLength(2));
+      act(() => FakeSocket.instances[0].emit({ type: "message", conversationId: "conv-1", message: stored[1], cursor: "cur-own" }));
+      await act(async () => { release(); await gate; });
+      await waitFor(() => expect(order()).toEqual(["1", "własna"]));
+      act(() => { window.dispatchEvent(new Event("online")); });
+      expect(FakeSocket.instances[1].url).toContain("after=cur-own");
+    });
+
+    it("nieudany odczyt nie twierdzi, że wiadomości nie ma, nie pokazuje nowszej bez wcześniejszej i pozwala ponowić", async () => {
+      const stored: ReturnType<typeof m>[] = [];
+      emptyChat(stored);
+      const user = userEvent.setup();
+      renderChat();
+      await waitFor(() => expect(FakeSocket.instances).toHaveLength(1));
+      stored.push(m("1", false));
+      vi.mocked(globalThis.fetch).mockResolvedValueOnce(new Response(null, { status: 503 }));
+      act(() => FakeSocket.instances[0].emit(ready("cur-1", 1)));
+      await screen.findByTestId("chat-gap-alert");
+      expect(screen.queryByText(/Brak wiadomości/)).toBeNull();
+      act(() => FakeSocket.instances[0].emit({ type: "message", conversationId: "conv-1", message: m("2", false), cursor: "cur-2" }));
+      expect(order()).toEqual([]);
+      await user.click(screen.getByRole("button", { name: "Spróbuj ponownie" }));
+      await waitFor(() => expect(order()).toEqual(["1", "2"]));
+    });
   });
 
   it("ready z backlog replay nie dociąga przez HTTP i zachowuje kursor", async () => {

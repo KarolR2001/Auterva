@@ -9,7 +9,9 @@ import { ensureControlledSuperadminMfa, resetPlatformApiBudget, verifiedFixtureS
 
 // #426: the chat over a real WebSocket in a real browser. The trusted ingress forwards /ws and /ws/platform to the
 // realtime process; this spec runs that process on E2E_WS_PORT, where nothing listens during the other specs.
-test.use({ launchOptions: { args: ["--host-resolver-rules=MAP *.example.test 127.0.0.1"] } });
+// The empty conversation (#552) runs on *.localhost, so also in Safari: E2E_BROWSER=webkit pnpm test:e2e chat-live --project=trusted-ingress -g "pusta rozmowa"
+const webkit = process.env.E2E_BROWSER === "webkit";
+test.use({ browserName: webkit ? "webkit" : "chromium", launchOptions: webkit ? {} : { args: ["--host-resolver-rules=MAP *.example.test 127.0.0.1"] } });
 
 test("czat na żywo przez ingress: licznik skrzynki, wiadomości, pisanie, odczyt i wznowienie po przerwie procesu WS", async ({ page, browser, baseURL }) => {
   test.setTimeout(120_000);
@@ -89,6 +91,18 @@ test("czat na żywo przez ingress: licznik skrzynki, wiadomości, pisanie, odczy
     await expect(page.locator("article", { hasText: "Odpowiedź platformy" })).toBeVisible({ timeout: 15_000 });
     await expect(operator.locator("article", { hasText: "Odpowiedź platformy" }).getByText("Przeczytano")).toBeVisible({ timeout: 30_000 });
 
+    // The network returns (#552): without a reload the panel replaces its socket and gets the message of the outage once.
+    const sockets = opened.filter((url) => url.startsWith(`ws://${adminHost}`)).length;
+    await page.context().setOffline(true);
+    await expect.poll(() => page.evaluate(() => navigator.onLine)).toBe(false);
+    await composer(page).fill("Szkic sprzed przerwy");
+    await send(operator, "Wysłane bez sieci firmy");
+    await page.context().setOffline(false);
+    await expect.poll(() => opened.filter((url) => url.startsWith(`ws://${adminHost}`)).length).toBe(sockets + 1);
+    await online(page);
+    await expect(page.locator("article", { hasText: "Wysłane bez sieci firmy" })).toHaveCount(1);
+    await expect(composer(page)).toHaveValue("Szkic sprzed przerwy");
+
     // The realtime process goes away: both sides say so, sending still works over HTTP and nothing is lost.
     await realtime.close();
     realtime = null;
@@ -104,7 +118,7 @@ test("czat na żywo przez ingress: licznik skrzynki, wiadomości, pisanie, odczy
     await online(operator);
     await expect(operator.locator("article", { hasText: "Wysłane w czasie przerwy" })).toBeVisible({ timeout: 30_000 });
     await expect(page.locator("article", { hasText: "Wysłane w czasie przerwy" }).getByText("Przeczytano")).toBeVisible({ timeout: 30_000 });
-    expect(await db.chatMessage.count({ where: { organizationId: org } })).toBe(3);
+    expect(await db.chatMessage.count({ where: { organizationId: org } })).toBe(4);
     expect(await db.job.count({ where: { organizationId: org } })).toBe(0);
   } finally {
     await operatorContext.close();
@@ -119,3 +133,90 @@ test("czat na żywo przez ingress: licznik skrzynki, wiadomości, pisanie, odczy
     await db.$disconnect();
   }
 });
+
+for (const away of ["firma", "superadmin"] as const) {
+  test(`pusta rozmowa (#552): ${away} bez sieci dostaje po jej powrocie pierwszą wiadomość drugiej strony`, async ({ browser, baseURL }) => {
+    test.setTimeout(90_000);
+    if (!baseURL) throw new Error("Missing trusted ingress URL");
+    const wsPort = Number(process.env.E2E_WS_PORT);
+    const port = new URL(baseURL).port;
+    const db = createPrismaClient(process.env.DATABASE_URL ?? "");
+    const [org, adminId] = [randomUUID(), randomUUID()];
+    const tag = org.slice(0, 8);
+    const hosts = { firma: `chat-empty-${tag}.localhost`, superadmin: `chat-empty-platform-${tag}.localhost` };
+    const sessions: Awaited<ReturnType<typeof verifiedFixtureSession>>[] = [];
+    let realtime: Awaited<ReturnType<typeof startRealtimeServer>> | null = null;
+    const open = async (side: keyof typeof hosts) => {
+      const session = await verifiedFixtureSession(db, side === "firma" ? adminId : FIXTURE.users[2]);
+      sessions.push(session);
+      const [cookieName, value] = session.cookie.split(/=(.*)/s);
+      const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+      await context.addCookies([{ name: cookieName, value, domain: hosts[side], path: "/" }]);
+      const page = await context.newPage();
+      // A lost network does not close a socket by itself: while `silent`, the sockets open so far bring nothing more.
+      const sockets: { silent: boolean }[] = [];
+      await page.routeWebSocket(/\/ws\?/, (route) => {
+        const own = { silent: false };
+        sockets.push(own);
+        const server = route.connectToServer();
+        route.onMessage((frame) => { if (!own.silent) server.send(frame); });
+        server.onMessage((frame) => { if (!own.silent) route.send(frame); });
+      });
+      await page.goto(`http://${hosts[side]}:${port}${side === "firma" ? "/admin/czat/" : `/wiadomosci/?firma=${org}`}`);
+      await expect(page.getByRole("status").filter({ hasText: "Online" })).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByRole("log").getByText(/Brak wiadomości/)).toBeVisible();
+      return { page, sockets, composer: page.getByRole("textbox", { name: /Napisz wiadomość/ }), message: (text: string) => page.locator("article", { hasText: text }) };
+    };
+    try {
+      await db.organization.create({ data: { id: org, slug: `chat-empty-${tag}`, name: `Pusta ${tag}`, firstAdminRegisteredAt: new Date() } });
+      await db.user.create({ data: { id: adminId, name: `Admin ${tag}`, email: `chat-empty-${tag}@example.test`, role: "ADMIN_FIRMY",
+        organizationId: org, emailVerified: true, twoFactorEnabled: true } });
+      await db.hostMapping.createMany({ data: [
+        { hostname: hosts.firma, area: "COMPANY_ADMIN", organizationId: org, status: "ACTIVE" },
+        { hostname: hosts.superadmin, area: "PLATFORM", status: "ACTIVE" },
+      ] });
+      await ensureControlledSuperadminMfa(db, FIXTURE.users[2]);
+      await resetPlatformApiBudget(db, FIXTURE.users[2]);
+      realtime = await startRealtimeServer({ db, databaseUrl: process.env.DATABASE_URL ?? "", authority: createRealtimeAuthority(db, createAuth(db)),
+        config: { host: "127.0.0.1", port: wsPort, allowedHosts: new Set([`127.0.0.1:${wsPort}`]) } });
+
+      const reader = await open(away);
+      const sender = await open(away === "firma" ? "superadmin" : "firma");
+      const send = async (text: string) => {
+        await sender.composer.fill(text);
+        await sender.page.getByRole("button", { name: "Wyślij" }).click();
+        await expect(sender.message(text).getByText("Wysłano")).toBeVisible();
+      };
+      await reader.composer.fill("Szkic sprzed przerwy");
+      const before = reader.sockets.length;
+      for (const socket of reader.sockets) socket.silent = true;
+      await reader.page.context().setOffline(true);
+      await expect.poll(() => reader.page.evaluate(() => navigator.onLine)).toBe(false);
+      await send("Pierwsza w czasie przerwy");
+      await expect(reader.message("Pierwsza w czasie przerwy")).toHaveCount(0);
+
+      await reader.page.context().setOffline(false);
+      await expect.poll(() => reader.sockets.length).toBeGreaterThan(before);
+      await expect(reader.message("Pierwsza w czasie przerwy")).toHaveCount(1);
+      await expect(reader.page.getByText(/Brak wiadomości/)).toHaveCount(0);
+      await expect(reader.composer).toHaveValue("Szkic sprzed przerwy");
+      // Shown to the reader, so now it may be read; the next one arrives live, behind the first.
+      await expect(sender.message("Pierwsza w czasie przerwy").getByText("Przeczytano")).toBeVisible({ timeout: 30_000 });
+      await send("Druga po powrocie");
+      await expect(reader.page.getByRole("log").locator("article")).toHaveText([/Pierwsza w czasie przerwy/, /Druga po powrocie/]);
+      await expect(sender.message("Druga po powrocie").getByText("Przeczytano")).toBeVisible({ timeout: 30_000 });
+      if (away === "superadmin") await expect(reader.page.getByRole("button", { name: new RegExp(`Pusta ${tag}`) })).not.toContainText("Nowe:");
+    } finally {
+      for (const context of browser.contexts()) await context.close();
+      await realtime?.close().catch(() => undefined);
+      for (const session of sessions) await session.dispose();
+      await db.conversationReadCursor.deleteMany({ where: { organizationId: org } });
+      await db.chatMessage.deleteMany({ where: { organizationId: org } });
+      await db.conversation.deleteMany({ where: { organizationId: org } });
+      await db.user.deleteMany({ where: { id: adminId } });
+      await db.hostMapping.deleteMany({ where: { hostname: { in: Object.values(hosts) } } });
+      await db.organization.deleteMany({ where: { id: org } });
+      await db.$disconnect();
+    }
+  });
+}

@@ -8,6 +8,8 @@ const withSerwist = withSerwistInit({
   register: false,
   scope: "/admin/",
   cacheOnNavigation: false,
+  // #552: on by default; it reloads every page of the app when the network returns and drops unsaved entries (FR-PWA-005).
+  reloadOnOnline: false,
 });
 
 export default withSerwist({

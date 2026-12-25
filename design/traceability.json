@@ -3164,6 +3164,14 @@
       ]
     },
     {
+      "issue": 552,
+      "scope": "Powrót sieci nie przeładowuje strony w panelu firmy, panelu superadmina ani w ofercie: wyłączone domyślne reloadOnOnline z @serwist/next. Wpis w formularzu pojazdu (także po ekranie „Nie udało się sprawdzić dostępu”), w polu domeny i w oknie kontaktu zostaje. Czat i skrzynka superadmina, które dotąd odświeżało przeładowanie, po powrocie sieci zastępują połączenie nowym od własnego kursora; po utracie sesji (4401) nie łączą się ponownie. Czat bez własnego kursora (pusta rozmowa) po ready z niepustym kursorem serwera czyta historię, więc pierwsza wiadomość wysłana w czasie przerwy jest widoczna raz i przed następnymi. Bez zmian wyglądu.",
+      "relatedRequirementIds": ["FR-PWA-005", "C-F146", "C-N066"],
+      "referenceScreenIds": ["ADM-18"],
+      "codePaths": ["next.config.mjs", "src/components/chat/chat-panel.tsx", "src/components/chat/chat-protocol.ts", "src/components/platform/message-inbox.tsx"],
+      "testPaths": ["tests/e2e/network-return.spec.ts", "tests/e2e/chat-live.spec.ts", "tests/unit/chat-panel.test.tsx", "tests/unit/message-inbox.test.tsx"]
+    },
+    {
       "issue": 234,
       "scope": "Naruszenie CSP przez <style> wstrzykiwany przez blokadę przewijania Radix (menu panelu, OVR-13): nonce bieżącego dokumentu (odczyt z DOM, przyjęty raz, nie z propsa RSC) przekazany do runtime webpacka bez unsafe-inline; asercja e2e braku naruszeń przy otwartym menu na desktopie i mobile oraz po router.refresh().",
       "relatedRequirementIds": ["C-F018", "DS-N07"],
