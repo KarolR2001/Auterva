@@ -724,7 +724,7 @@
     {
       "issue": 553,
       "scope": "Ostatnia runda wyglądu i tekstów przed wdrożeniem testowym. Strona firmy: na telefonie logo bez łamanej nazwy (nazwa zostaje w nazwie linku), odstęp komunikatu od kart, „12 500 zł”; każdy nieznany adres strony Autervy pokazuje 404 z marką i powrotem, tak jak na stronie firmy. Panele: karta logowania superadmina, kontrolki w kolorze tokenu, kropka przy ikonie czatu, wyszukiwarka we flocie przy 1024 px w osobnym wierszu, odstępy pustych list, stały rozmiar ikon, karta usuniętej firmy, nagłówek karty firmy od 1024 px w dwóch kolumnach, nagłówki sekcji ustawień. Teksty: cena po zapisie „450,50”, „Brak szczegółów.”, „poproś Autervę”, bez podwójnej kropki, opis dni w kalendarzu floty, nieudany odczyt pojazdu i kalendarza bez mowy o niezapisanej zmianie.",
-      "referenceScreenIds": ["PUB-01", "PUB-03", "MKT-01", "ADM-01", "ADM-04", "ADM-05", "ADM-07", "ADM-10", "PLT-01-02", "PLT-03", "PLT-04"],
+      "referenceScreenIds": ["PUB-01", "PUB-03", "PUB-07", "MKT-01", "ADM-01", "ADM-04", "ADM-05", "ADM-07", "ADM-10", "PLT-01-02", "PLT-03", "PLT-04"],
       "codePaths": [
         "src/app/globals.css",
         "src/app/not-found.tsx",
