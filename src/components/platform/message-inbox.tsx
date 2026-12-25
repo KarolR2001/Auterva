@@ -167,13 +167,24 @@ export function MessageInbox({ accountId, initialSelected }: Props) {
       ws.onclose = (event) => {
         if (socket === ws) socket = null;
         if (closed) return;
-        if (event.code === 4401) { setConnection("session-lost"); return; }
+        if (event.code === 4401) { closed = true; setConnection("session-lost"); return; }
         schedule();
       };
     };
+    // A socket that outlived the outage may be dead without a close event, so the return of the network replaces it (#552).
+    const onOnline = () => {
+      if (closed) return;
+      const stale = socket;
+      if (stale) { stale.onmessage = null; stale.onclose = null; stale.close(1000); }
+      if (timer) window.clearTimeout(timer);
+      attempts = 0;
+      connect();
+    };
     connect();
+    window.addEventListener("online", onOnline);
     return () => {
       closed = true;
+      window.removeEventListener("online", onOnline);
       if (timer) window.clearTimeout(timer);
       socket?.close(1000);
     };

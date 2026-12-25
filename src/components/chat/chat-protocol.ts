@@ -36,10 +36,14 @@ export function parseFrame(raw: unknown): ServerFrame | null {
   } catch { return null; }
 }
 
-/** Appends messages the list does not hold yet (dedupe by id, as the contract demands); keeps order. */
+/** Appends messages the list does not hold yet (dedupe by id, also within `incoming`, as the contract demands); keeps order. */
 export function appendMessages(current: ChatMessage[], incoming: ChatMessage[]): ChatMessage[] {
   const known = new Set(current.map((message) => message.id));
-  const fresh = incoming.filter((message) => !known.has(message.id));
+  const fresh = incoming.filter((message) => {
+    if (known.has(message.id)) return false;
+    known.add(message.id);
+    return true;
+  });
   return fresh.length ? [...current, ...fresh] : current;
 }
 
