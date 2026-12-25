@@ -403,6 +403,14 @@
   font-weight: var(--font-weight-semibold);
   line-height: var(--line-height-30);
 }
+/* FLOW-MVP-09: the heading over the form of the superadmin's company settings. */
+.formTitle {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: var(--font-size-20);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-28);
+}
 .sectionDescription {
   margin: 0;
   color: var(--text-secondary);

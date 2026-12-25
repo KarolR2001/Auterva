@@ -233,7 +233,6 @@
   }
   .page[data-area="platform"] .card {
     margin-top: var(--space-10);
-    padding-top: 0;
     min-height: 720px;
   }
   .page[data-area="platform"] .brand {

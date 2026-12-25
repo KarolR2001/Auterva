@@ -14,9 +14,11 @@
 .toolbar { display: grid; gap: var(--space-3); grid-template-columns: 1fr; margin-bottom: var(--space-4); }
 /* Layout follows the width of the content area (the panel sidebar takes 240 px), not the viewport. */
 /* Desktop toolbar (mockup ADM-05 D): one row of compact pills, search takes the free width, nothing wraps until the container is narrow. */
-@container (min-width: 640px) { .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); margin-bottom: var(--space-8); padding: var(--space-5); border: var(--border-width-hairline) solid var(--border-default); border-radius: var(--radius-lg); } /* Zero flex-basis: the row breaks on the minimum widths only, so long option names never push "Dodaj pojazd" to a new row (1024-1920 px). */ .searchInput { flex: 2 1 0; min-width: 72px; } .toolbar .pill { flex: 1 1 0; min-width: 120px; max-width: 160px; text-overflow: ellipsis; } .toolbar .sortButton { flex: 0 0 auto; max-width: none; } .rowBreak ~ .pill { flex: 0 0 auto; max-width: 220px; } .addLink { flex: 0 0 auto; margin-left: auto; white-space: nowrap; } }
+@container (min-width: 640px) { .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); margin-bottom: var(--space-8); padding: var(--space-5); border: var(--border-width-hairline) solid var(--border-default); border-radius: var(--radius-lg); } /* Zero flex-basis: the row breaks on the minimum widths only, so long option names never push "Dodaj pojazd" to a new row (1024-1920 px). */ .searchInput { flex: 2 1 0; min-width: 200px; } .toolbar .pill { flex: 1 1 0; min-width: 120px; max-width: 160px; text-overflow: ellipsis; } .toolbar .sortButton { flex: 0 0 auto; max-width: none; } .rowBreak ~ .pill { flex: 0 0 auto; max-width: 220px; } .addLink { flex: 0 0 auto; margin-left: auto; white-space: nowrap; } }
 /* The 264 px "Dodaj pojazd" of the board only where the row has room for it; a flex basis also decides where the row breaks. */
-@container (min-width: 860px) { .addLink { flex: 0 1 264px; } }
+@container (min-width: 970px) { .addLink { flex: 0 1 264px; } }
+/* #553: at about 1024-1140 px the search does not fit beside the other controls and takes a row of its own. */
+@container (min-width: 640px) and (max-width: 829.98px) { .toolbar .searchInput { flex-basis: 100%; } }
 /* ADM-05 on a narrow desktop (about 1024-1200 px): the sort button shows the short visible label "Zmiana" (its accessible name stays the full "Ostatnia zmiana, sortowanie: ...") so the closed Publikacja and Kategoria fields keep at least 120 px and stay readable. */
 .sortShort { display: none; }
 @container (min-width: 640px) and (max-width: 899px) { .sortLong { display: none; } .sortShort { display: inline; } }
@@ -77,6 +79,7 @@ select.pill { appearance: none; padding-right: var(--space-10);
 .menuItem { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: var(--touch-target-mobile); padding: 0 var(--space-3); font: inherit; color: var(--text-primary);
   background: transparent; border: 0; border-radius: var(--radius-sm); cursor: pointer; text-align: left; }
 .empty { padding: var(--space-8) var(--space-4); text-align: center; border: var(--border-width-hairline) dashed var(--border-default); border-radius: var(--radius-lg); }
+.empty > :is(a, button) { margin-top: var(--space-4); }
 .softEmpty { display: flex; align-items: center; gap: var(--space-2); }
 .skeleton { display: grid; gap: var(--space-3); }
 .skeleton span { display: block; height: 88px; border-radius: var(--radius-lg); background: var(--surface-subtle); }

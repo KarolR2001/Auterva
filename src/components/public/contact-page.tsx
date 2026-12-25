@@ -1,5 +1,6 @@
 import { ArrowRight, CalendarDays, Phone, Star } from "lucide-react";
 
+import { endSentence } from "@/lib/sentence";
 import { LinkButton, PublicPage, type PublicBrand, type PublicContact } from "./public-chrome";
 import { CopyButton } from "./copy-button";
 import { StateBlock } from "./state-page";
@@ -34,7 +35,7 @@ export function ContactPage({ contact, brand, header, termsAvailable }: { contac
           <p className={styles.eyebrow}>Kontakt</p>
           <h1 className={styles.title}>Porozmawiajmy o właściwym samochodzie</h1>
           <p className={styles.lead}>
-            Skontaktuj się z {contact.name}. Podaj nazwę pojazdu oraz interesujący Cię termin — potwierdzimy aktualną dostępność.
+            Skontaktuj się z {endSentence(contact.name)} Podaj nazwę pojazdu oraz interesujący Cię termin — potwierdzimy aktualną dostępność.
           </p>
           <p className={styles.leadNote}>Kontakt nie rezerwuje terminu, a ta strona nie zapisuje Twoich danych.</p>
         </header>

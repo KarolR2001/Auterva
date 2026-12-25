@@ -1,5 +1,6 @@
 "use client";
 
+import { endSentence } from "@/lib/sentence";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -168,7 +169,7 @@ export function ActivationFlow({ token }: { token: string }) {
     return (
       <Frame title="Link jest nieaktualny">
         <Alert tone="warning" title="Ten link nie może aktywować konta.">
-          Jest błędny, wygasł, został użyty albo anulowany. Jeśli konto jest już aktywne, zaloguj się. W pozostałych przypadkach poproś Auterva o nowe zaproszenie.
+          Jest błędny, wygasł, został użyty albo anulowany. Jeśli konto jest już aktywne, zaloguj się. W pozostałych przypadkach poproś Autervę o nowe zaproszenie.
         </Alert>
         <LoginLink />
       </Frame>
@@ -191,7 +192,7 @@ export function ActivationFlow({ token }: { token: string }) {
     const site = siteMessage(phase.siteState);
     return (
       <Frame title="Konto jest aktywne" context="Aktywacja zakończona">
-        <p className={styles.intro}>{phase.name}. Zaloguj się hasłem ustawionym przy aktywacji. Po haśle skonfigurujesz MFA.</p>
+        <p className={styles.intro}>{endSentence(phase.name)} Zaloguj się hasłem ustawionym przy aktywacji. Po haśle skonfigurujesz MFA.</p>
         <div className={styles.notices}><Alert tone={phase.siteState === "READY" ? "success" : "info"} title={site.title}>{site.text}</Alert></div>
         <div className={styles.form}>
           <Link href="/admin/login" className={styles.loginLink}>Przejdź do logowania</Link>

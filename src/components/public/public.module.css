@@ -12,9 +12,11 @@
 /* Header */
 .header { background: var(--surface-default); border-bottom: var(--border-width-hairline) solid var(--border-subtle); }
 .headerInner { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-height: var(--header-public-mobile); }
-.brand { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--touch-target-mobile); font-size: var(--font-size-16);
+.brand { display: inline-flex; min-width: 0; align-items: center; gap: var(--space-2); min-height: var(--touch-target-mobile); font-size: var(--font-size-16);
   font-weight: var(--font-weight-medium); color: var(--text-primary); text-decoration: none; text-transform: uppercase; overflow-wrap: anywhere; }
-.brandLogo { display: block; max-height: 40px; width: auto; max-width: 160px; }
+.brandLogo { display: block; flex: none; max-height: 40px; width: auto; max-width: 160px; object-fit: contain; }
+/* #553: a phone has no room for a wide logo and the name. The name stays the accessible name of the link (aria-label). */
+@media (max-width: 767.98px) { .brandLogo { flex: 0 1 auto; min-width: 0; } .brandLogo + span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
 .nav { display: none; align-items: center; gap: var(--space-2); }
 .navLink, .menuLink { display: inline-flex; align-items: center; min-height: var(--touch-target-mobile); padding: 0 var(--space-3);
   color: var(--text-secondary); font-size: var(--font-size-14); font-weight: var(--font-weight-medium); text-decoration: none; border-radius: var(--radius-sm); }
@@ -97,6 +99,7 @@ button.menuButton { border: 0; background: transparent; color: inherit; font-fam
 .dateInput, .select { min-width: 0;  min-height: var(--input-height); padding: 0 var(--input-padding-x); font: inherit; font-size: var(--font-size-16); color: var(--text-primary);
   background: var(--surface-default); border: var(--border-width-hairline) solid var(--border-default); border-radius: var(--radius-md); width: 100%; min-width: 0; }
 .hint { font-size: var(--font-size-14); color: var(--text-secondary); margin: var(--space-2) 0 0; }
+.hint + .grid { margin-top: var(--space-4); }
 /* Date range (PUB-01/02): one compact field on a phone, „Od” | „Do” from 768 px with the action below, all in one row from 1024 px
    (at 768 px the hero column is about 350 px wide, too narrow for a date and its padding in a third of it). */
 .rangeRow { display: grid; gap: var(--space-2); grid-template-columns: minmax(0, 1fr); grid-template-areas: "single" "hint" "error" "action"; align-items: end; }

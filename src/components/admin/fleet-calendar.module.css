@@ -51,11 +51,12 @@
 .cardLink { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--touch-target-mobile); padding: 0 var(--space-4); font-weight: var(--font-weight-semibold); color: var(--action-secondary-content);
   text-decoration: none; border: var(--border-width-hairline) solid var(--action-secondary-border); border-radius: var(--radius-md); }
 .cardLink:hover { background: var(--action-secondary-hover); }
-.gridWrap { display: none; }
+.gridWrap, .wideHint { display: none; } /* The cards have no days, so the hint about grey days belongs to the grid only (#553). */
 
 /* Wide: the grid scrolls inside its own region. */
 @container (min-width: 720px) {
   .cards { display: none; }
+  .wideHint { display: inline; }
   .gridWrap { display: block; overflow-x: auto; overscroll-behavior-x: contain; background: var(--surface-default); border: var(--border-width-hairline) solid var(--border-default); }
 }
 .grid { min-width: calc(240px + var(--cols) * 44px); }

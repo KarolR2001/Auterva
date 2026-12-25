@@ -46,11 +46,14 @@
   align-items: center;
   gap: var(--space-3);
 }
-@media (min-width: 768px) {
+/* #553: next to the 240 px sidebar the actions fit beside the title only from 1024 px. */
+@media (min-width: 1024px) {
   .header {
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: start;
   }
+}
+@media (min-width: 768px) {
   .title {
     font-size: var(--font-size-40);
     line-height: var(--line-height-48);

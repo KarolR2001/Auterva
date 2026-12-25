@@ -115,6 +115,18 @@ const mount = () => render(<VehicleCalendar vehicleId={VEHICLE} today={TODAY} ti
 const day = (text: RegExp | string) => screen.findByRole("button", { name: text });
 
 describe("#39 kalendarz pojazdu", () => {
+  it("nieudane wczytanie pojazdu albo miesiąca nie mówi o niezapisanej zmianie (#553)", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new TypeError("offline"))));
+    mount();
+    expect(await screen.findByText("Nie udało się wczytać kalendarza.")).toBeInTheDocument();
+    expect(document.body).toHaveTextContent("Brak połączenia z serwerem. Sprawdź internet i spróbuj ponownie.");
+    cleanup();
+    install({ blocks: [], calls: [], fail: ({ url }) => { if (url.includes("/availability/")) throw new TypeError("offline"); return null; } });
+    mount();
+    expect((await screen.findAllByText(/Sprawdź internet i spróbuj ponownie\./)).length).toBeGreaterThan(0);
+    expect(document.body).not.toHaveTextContent("nie została zapisana");
+  });
+
   it("pokazuje Serwis, jeden dzień i granice włącznie z odpowiedzi serwera, bez pól prywatnych w komórkach", async () => {
     const server: Server = { blocks: [block({ from: "2026-11-12", to: "2026-11-14" })], calls: [] };
     install(server); mount();
