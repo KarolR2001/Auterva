@@ -4,3 +4,5 @@
 072eb71455b5459c8bba67ae4f14b16e043a3977:tests/unit/observability-redaction.test.ts:generic-api-key:17
 # Publiczny przykladowy naglowek Sec-WebSocket-Key (RFC 6455) w tescie przekazywania /ws z #426 (commit a890bd8), zweryfikowane lokalnie gitleaks 8.30.1:
 a890bd8d16adeb4bc4f276f78eef2e27bc4d6e7e:tests/integration/ws-upgrade-proxy.test.ts:generic-api-key:70
+# Fikcyjny UUID idempotencji w tescie Brevo z #558; zastapiony randomUUID() w nastepnym commicie. Tylko ten fingerprint historyczny.
+0e1b7073996a0b443cebdfe4702a3d49c21f199e:tests/unit/jobs-provider.test.ts:generic-api-key:28

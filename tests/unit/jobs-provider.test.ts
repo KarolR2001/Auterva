@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { expect, test, vi } from "vitest";
 import { createBrevoProvider, createResendProvider } from "../../src/modules/jobs/provider";
 
@@ -25,7 +26,7 @@ test("uncertain response retries same key; invalid payload is terminal", async (
   expect(await invalid.send(mail, "job-one")).toEqual({ kind: "permanent" });
 });
 
-const brevoKey = "a1b2c3d4-e5f6-4a1b-8c2d-3e4f5a6b7c8d";
+const idempotencyId = randomUUID();
 
 test("Brevo sends a plain-text security message with JSON idempotency and tracking consent disabled", async () => {
   const fetcher = vi.fn(async (input: string, init: RequestInit) => {
@@ -33,7 +34,7 @@ test("Brevo sends a plain-text security message with JSON idempotency and tracki
     expect(init.method).toBe("POST");
     return new Response(JSON.stringify({ messageId: "<fixture@brevo.test>" }), { status: 201 });
   });
-  const result = await createBrevoProvider("fixture-api-key", "no-reply@mail.example.test", fetcher).send(mail, brevoKey);
+  const result = await createBrevoProvider("fixture-api-key", "no-reply@mail.example.test", fetcher).send(mail, idempotencyId);
   expect(result).toEqual({ kind: "accepted", providerId: "<fixture@brevo.test>" });
   const [url, request] = fetcher.mock.calls[0]!;
   expect(url).toBe("https://api.brevo.com/v3/smtp/email");
@@ -43,26 +44,26 @@ test("Brevo sends a plain-text security message with JSON idempotency and tracki
   expect(JSON.parse(String(request.body))).toEqual({
     sender: { email: "no-reply@mail.example.test" },
     to: [{ email: "qa@example.test", contactPixelTrackingConsent: false }],
-    subject: "Test", textContent: "Test body", headers: { idempotencyKey: brevoKey },
+    subject: "Test", textContent: "Test body", headers: { idempotencyKey: idempotencyId },
   });
 });
 
 test("Brevo duplicate and ambiguous response do not count as acceptance", async () => {
   const duplicate = createBrevoProvider("fixture-api-key", "no-reply@mail.example.test", async () =>
     new Response(JSON.stringify({ code: "duplicate_parameter", message: "fixture" }), { status: 400 }));
-  expect(await duplicate.send(mail, brevoKey)).toEqual({ kind: "uncertain" });
+  expect(await duplicate.send(mail, idempotencyId)).toEqual({ kind: "uncertain" });
   const timeout = createBrevoProvider("fixture-api-key", "no-reply@mail.example.test", async () => {
     throw new Error("fixture network timeout");
   });
-  expect(await timeout.send(mail, brevoKey)).toEqual({ kind: "uncertain" });
+  expect(await timeout.send(mail, idempotencyId)).toEqual({ kind: "uncertain" });
   for (const response of [new Response("{}", { status: 201 }), new Response("{}", { status: 429 }),
     new Response("{}", { status: 503 })]) {
     const provider = createBrevoProvider("fixture-api-key", "no-reply@mail.example.test", async () => response);
-    expect(await provider.send(mail, brevoKey)).toEqual({ kind: "uncertain" });
+    expect(await provider.send(mail, idempotencyId)).toEqual({ kind: "uncertain" });
   }
   const rejected = createBrevoProvider("fixture-api-key", "no-reply@mail.example.test", async () =>
     new Response(JSON.stringify({ code: "invalid_parameter" }), { status: 400 }));
-  expect(await rejected.send(mail, brevoKey)).toEqual({ kind: "permanent" });
+  expect(await rejected.send(mail, idempotencyId)).toEqual({ kind: "permanent" });
 });
 
 test("Brevo rejects an invalid sender or non-UUID provider key before network dispatch", async () => {
