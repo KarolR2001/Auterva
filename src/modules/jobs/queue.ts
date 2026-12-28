@@ -3,7 +3,7 @@ import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 
 export type ClaimedJob = { id: string; leaseToken: string; attempts: number; lockedUntil: Date };
 
-async function syncInvitationOutcomes(db: PrismaClient): Promise<void> {
+async function syncInvitationOutcomes(db: PrismaClient | Prisma.TransactionClient): Promise<void> {
   await db.$executeRaw`
     UPDATE "Invitation" AS invitation SET "deliveryStatus" = job.status
       FROM "Job" AS job
@@ -100,24 +100,33 @@ export async function failJob(db: PrismaClient | Prisma.TransactionClient, claim
   return result.length === 1;
 }
 
-export async function startMailAttempt(db: PrismaClient, claim: ClaimedJob, now: Date): Promise<boolean> {
+export async function startMailAttempt(db: PrismaClient, claim: ClaimedJob, now: Date,
+  deliveryPolicy: "idempotent-24h" | "single-attempt" = "idempotent-24h"): Promise<boolean> {
   // Resend keys last 24h. Reserve 10s HTTP timeout plus 5s scheduling margin.
+  // Brevo's 30-minute key does not return the original message ID on duplicate.
+  // Persist its dispatch marker before HTTP so a crash or provider switch cannot replay it.
   const cutoff = new Date(now.getTime() - (24 * 60 * 60_000 - 15_000));
   const rows = await db.$queryRaw<{ id: string }[]>`
     UPDATE "Job"
-       SET "firstSendAt" = COALESCE("firstSendAt", ${now})
+       SET "firstSendAt" = COALESCE("firstSendAt", ${now}),
+           "errorCode" = CASE WHEN ${deliveryPolicy} = 'single-attempt'
+             THEN 'MAIL_BREVO_ATTEMPT' ELSE "errorCode" END
      WHERE id = ${claim.id}::uuid AND status = 'RUNNING'
        AND "leaseToken" = ${claim.leaseToken}::uuid AND "lockedUntil" > ${now}
-       AND ("firstSendAt" IS NULL OR "firstSendAt" > ${cutoff})
+       AND "errorCode" IS DISTINCT FROM 'MAIL_BREVO_ATTEMPT'
+       AND (${deliveryPolicy} = 'single-attempt' AND "firstSendAt" IS NULL
+         OR ${deliveryPolicy} = 'idempotent-24h' AND ("firstSendAt" IS NULL OR "firstSendAt" > ${cutoff}))
      RETURNING id
   `;
   return rows.length === 1;
 }
 
 export async function quarantineMailJob(db: PrismaClient, claim: ClaimedJob, now: Date): Promise<boolean> {
-  const result = await db.job.updateMany({ where: { id: claim.id, status: "RUNNING",
-    leaseToken: claim.leaseToken, lockedUntil: { gt: now }, firstSendAt: { not: null } },
-  data: { status: "UNCERTAIN", errorCode: "MAIL_OUTCOME_UNKNOWN", leaseToken: null, lockedUntil: null } });
-  if (result.count > 0) await syncInvitationOutcomes(db);
-  return result.count === 1;
+  return db.$transaction(async (tx) => {
+    const result = await tx.job.updateMany({ where: { id: claim.id, status: "RUNNING",
+      leaseToken: claim.leaseToken, lockedUntil: { gt: now }, firstSendAt: { not: null } },
+    data: { status: "UNCERTAIN", errorCode: "MAIL_OUTCOME_UNKNOWN", leaseToken: null, lockedUntil: null } });
+    if (result.count > 0) await syncInvitationOutcomes(tx);
+    return result.count === 1;
+  });
 }
