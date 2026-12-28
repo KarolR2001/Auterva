@@ -9,11 +9,11 @@ import { metrics, names } from "@/modules/observability/metrics";
 
 // Failure series exist at 0 from the start, so the first provider failure is a measurable increase for alert rules.
 for (const kind of ["MAIL_INVITATION", "MAIL_PASSWORD_RESET", "MAIL_REMINDER"]) {
-  for (const result of ["transient", "permanent"]) metrics.inc(names.mail, "Mail provider outcomes", { kind, result }, 0);
+  for (const result of ["transient", "permanent", "uncertain"]) metrics.inc(names.mail, "Mail provider outcomes", { kind, result }, 0);
 }
 
 export type MailProviderResult = { kind: "accepted"; providerId: string } |
-  { kind: "transient" | "permanent" };
+  { kind: "transient" | "permanent" | "uncertain" };
 export type MailProvider = { send(mail: MailPayload, idempotencyKey: string): Promise<MailProviderResult> };
 export type WorkerContext = {
   key: Buffer;
@@ -21,6 +21,8 @@ export type WorkerContext = {
   mode: "development" | "preview" | "staging" | "production";
   allowedRecipients: ReadonlySet<string>;
   provider: MailProvider;
+  /** Brevo has a 30-minute deduplication TTL and no confirmatory duplicate response. */
+  deliveryPolicy?: "single-attempt";
   clock?: () => Date;
   /** Controlled concurrency-test hook; never configured by the worker entrypoint. */
   afterPayloadRead?: () => Promise<void>;
@@ -97,6 +99,10 @@ export async function processClaimedJob(db: PrismaClient, claim: ClaimedJob, con
     if (!job || job.status !== "RUNNING" || job.leaseToken !== claim.leaseToken) return;
     if (job.organizationId) currentLogContext().organizationId = job.organizationId;
     if (attempt === 0) await context.afterPayloadRead?.();
+    if (job.firstSendAt && job.errorCode === "MAIL_BREVO_ATTEMPT") {
+      await quarantineMailJob(db, claim, currentTime());
+      return;
+    }
     let code: string | null = null;
     let mail: MailPayload | null = null;
     if (!job.kind.startsWith("MAIL_") || job.kind === "RATE_LIMIT_SWEEP") {
@@ -119,20 +125,21 @@ export async function processClaimedJob(db: PrismaClient, claim: ClaimedJob, con
   if (!ready) return;
   const { job, mail } = ready;
   const dispatchAt = currentTime();
-  if (!(await startMailAttempt(db, claim, dispatchAt))) {
+  if (!(await startMailAttempt(db, claim, dispatchAt,
+    context.deliveryPolicy === "single-attempt" ? "single-attempt" : "idempotent-24h"))) {
     await quarantineMailJob(db, claim, dispatchAt);
     return;
   }
   let result: MailProviderResult;
   try { result = await context.provider.send(mail, job.id); }
-  catch { result = { kind: "transient" }; }
+  catch { result = { kind: context.deliveryPolicy === "single-attempt" ? "uncertain" : "transient" }; }
   metrics.inc(names.mail, "Mail provider outcomes", { kind: job.kind, result: result.kind });
   await context.afterProviderResponse?.();
   const completedAt = currentTime();
   if (result.kind === "accepted") {
     await db.$transaction(async (tx) => {
       const updated = await tx.$queryRaw<{ id: string }[]>`
-        UPDATE "Job" SET status = 'SENT', "providerId" = ${result.providerId},
+        UPDATE "Job" SET status = 'SENT', "providerId" = ${result.providerId}, "errorCode" = NULL,
           "completedAt" = ${completedAt}, "leaseToken" = NULL, "lockedUntil" = NULL,
           payload = jsonb_build_object('digest', payload->>'digest')
         WHERE id = ${claim.id}::uuid AND status = 'RUNNING'
@@ -144,6 +151,10 @@ export async function processClaimedJob(db: PrismaClient, claim: ClaimedJob, con
           data: { deliveryStatus: "SENT" } });
       }
     });
+    return;
+  }
+  if (result.kind === "uncertain" || context.deliveryPolicy === "single-attempt" && result.kind === "transient") {
+    await quarantineMailJob(db, claim, completedAt);
     return;
   }
   await db.$transaction(async (tx) => {

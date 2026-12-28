@@ -1,4 +1,4 @@
-import { createLocalSinkProvider, createResendProvider } from "./provider";
+import { createBrevoProvider, createLocalSinkProvider, createResendProvider } from "./provider";
 import type { WorkerContext } from "./processor";
 
 export function parseMailPayloadKey(value: string | undefined): Buffer {
@@ -18,6 +18,11 @@ export function getWorkerMailContext(env: Record<string, string | undefined> = p
     if (!env.RESEND_API_KEY || !env.MAIL_FROM) throw new Error("Resend configuration is incomplete");
     return { key, mode, allowedRecipients: new Set(allowed),
       provider: createResendProvider(env.RESEND_API_KEY, env.MAIL_FROM) };
+  }
+  if (env.MAIL_PROVIDER === "brevo") {
+    if (!env.BREVO_API_KEY || !env.MAIL_FROM) throw new Error("Brevo configuration is incomplete");
+    return { key, mode, allowedRecipients: new Set(allowed), deliveryPolicy: "single-attempt" as const,
+      provider: createBrevoProvider(env.BREVO_API_KEY, env.MAIL_FROM) };
   }
   if (env.MAIL_PROVIDER === "sink" && mode !== "production")
     return { key, mode, allowedRecipients: new Set(allowed), provider: createLocalSinkProvider() };
